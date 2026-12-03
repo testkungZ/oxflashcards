@@ -1578,7 +1578,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let activeAudioDuckRelease = null;
   let speakResetTimer = null;
   let speakRequestSeq = 0;
-  let preferHumanAudio = storage.get('ox3k_human_audio', true) !== false;
+  let preferHumanAudio = storage.get('ox3k_human_audio_v2', false) === true;
   const SPEECH_RATE_STORAGE_KEY = 'ox3k_speech_rate_v1';
   const VALID_SPEECH_RATES = [0.75, 0.9, 1, 1.15];
   let speechRateScale = (() => {
@@ -1910,6 +1910,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     syncReadingComfortUI();
     syncMotionModeUI();
+    if (typeof onReadingComfortChangedHook === 'function') onReadingComfortChangedHook();
   }
 
   function initReadingComfort() {
@@ -2115,6 +2116,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let onGoogleUiRefreshHook = null;
   let onGetLearnStreakDatesHook = null;
   let onRenderLearnDashboardHook = null;
+  let onReadingComfortChangedHook = null;
 
   const NAV_ORDER = ['learn', 'practice', 'quiz', 'dictionary', 'dashboard', 'profile', 'more'];
   const FOCUS_SCREENS = new Set(['app', 'quiz', 'lesson']);
@@ -5504,7 +5506,18 @@ document.addEventListener('DOMContentLoaded', () => {
         return wasBusy;
     }
 
-    /** Score Web Speech voices cleanly so Neural / Natural / Google / Enhanced voices win over legacy robotic OS voices. */
+    function findGoogleUsVoice(voices = getAllSpeechVoices()) {
+        if (!Array.isArray(voices) || voices.length === 0) return null;
+        return voices.find(v => {
+            if (!v) return false;
+            const name = String(v.name || '').trim();
+            const uri = String(v.voiceURI || '');
+            if (!name || failedVoiceUris.has(uri) || failedVoiceUris.has(name)) return false;
+            return /^google us english$/i.test(name) || name.toLowerCase().includes('google us english');
+        }) || null;
+    }
+
+    /** Score Web Speech voices cleanly so Google US English / Neural / Natural voices win over legacy robotic OS voices. */
     function scoreWebSpeechVoice(v, accent = 'US') {
         if (!v) return -9999;
         const lang = String(v.lang || '').replace('_', '-').toLowerCase();
@@ -5512,6 +5525,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const name = String(v.name || '');
         const uri = String(v.voiceURI || '');
         const low = name.toLowerCase();
+        if (low.includes('google us english') && !failedVoiceUris.has(uri) && !failedVoiceUris.has(name)) {
+            return 1000;
+        }
         const wantLang = accent === 'UK' ? 'en-gb' : 'en-us';
         const otherLang = accent === 'UK' ? 'en-us' : 'en-gb';
 
@@ -5531,15 +5547,15 @@ document.addEventListener('DOMContentLoaded', () => {
             score += isAppleTouchDevice ? 15 : 90;
         }
 
-        // Clear high-quality system voices on macOS / iOS / Android
+        // Clear high-quality system voices on macOS / iOS / Android / Windows / Chrome
         const clearNativeRe = accent === 'UK'
-            ? /\b(sonia|libby|ryan|daniel|kate|serena|oliver|arthur|martha)\b/i
-            : /\b(aria|jenny|guy|andrew|ava|emma|samantha|alex|allison|nicky|aaron)\b/i;
-        if (clearNativeRe.test(name)) score += 65;
+            ? /\b(sonia|libby|ryan|daniel|kate|serena|oliver|arthur|martha|google uk english)\b/i
+            : /\b(aria|jenny|guy|andrew|ava|emma|brian|samantha|alex|allison|nicky|aaron|google us english)\b/i;
+        if (clearNativeRe.test(name)) score += 75;
 
-        // Demote legacy SAPI5 robotic desktop voices unless nothing else is available
+        // Strongly demote legacy SAPI5 robotic desktop voices unless nothing else is available
         if (/\b(zira|david|mark|hazel|george|susan|richard|heera)\b/i.test(name) && !low.includes('natural')) {
-            score -= 45;
+            score -= 110;
         }
         if (v.localService === false && (low.includes('natural') || low.includes('google'))) {
             score += 8;
@@ -5549,6 +5565,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function getRankedVoicesForAccent(accent = 'US') {
         const all = getAllSpeechVoices();
+        const googleUs = findGoogleUsVoice(all);
+        if (googleUs) {
+            return [{
+                voice: googleUs,
+                score: 1500,
+                badge: '★ Google',
+                lang: String(googleUs.lang || 'en-US').replace('_', '-')
+            }];
+        }
         const wantPrefix = accent === 'UK' ? 'en-gb' : 'en-us';
         const ranked = all
             .filter(v => String(v.lang || '').replace('_', '-').toLowerCase().startsWith('en'))
@@ -5570,6 +5595,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function pickBestVoiceForAccent(accent = 'US', preferLocal = false) {
         const all = getAllSpeechVoices();
+        const googleUs = findGoogleUsVoice(all);
+        if (googleUs) return googleUs;
         if (!preferLocal) {
             const savedUri = preferredVoiceUris[accent];
             if (savedUri) {
@@ -5617,6 +5644,10 @@ document.addEventListener('DOMContentLoaded', () => {
      * @returns {{ voiceA: SpeechSynthesisVoice|null, voiceB: SpeechSynthesisVoice|null, pitchA: number, pitchB: number }}
      */
     function pickDialogueVoicePair(accent = preferredAccent) {
+        const googleUs = findGoogleUsVoice();
+        if (googleUs) {
+            return { voiceA: googleUs, voiceB: googleUs, pitchA: 1.04, pitchB: 0.92 };
+        }
         const ranked = getRankedVoicesForAccent(accent);
         const voiceA = ranked[0]?.voice || null;
         const distinct = voiceA
@@ -5648,7 +5679,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    /** Optional CDN audio resolver for Phase B pre-generated studio Neural audio files */
+    /** Optional CDN audio resolver for studio audio files if configured */
     function resolveCdnAudioUrl(cleanText, targetAccent = 'US') {
         const base = typeof /** @type {any} */ (window).OX_AUDIO_CDN_BASE === 'string'
             ? /** @type {any} */ (window).OX_AUDIO_CDN_BASE.trim().replace(/\/+$/, '')
@@ -5678,7 +5709,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (exact) utterance.voice = exact;
         utterance.pitch = 1.0;
 
-        const baseRate = text.includes(' ') ? 0.92 : 0.88;
+        const baseRate = text.includes(' ') ? 0.96 : 0.95;
         const rawRate = (typeof rateOverride === 'number' && rateOverride >= 0.4 && rateOverride <= 2.0)
             ? rateOverride
             : (baseRate * speechRateScale);
@@ -5941,15 +5972,16 @@ document.addEventListener('DOMContentLoaded', () => {
         return playAudioUrlWithGuard(audioUrl, btn, rateOverride, reqSeq);
     }
 
-    /** Silently warm dictionary audio cache for upcoming card/lesson words so playback feels instant. */
+    /** Silently warm dictionary audio cache for upcoming card/lesson words when human MP3 is enabled. */
     let lastPrefetchKey = '';
     function prefetchWordAudio(wordText, accentOverride = null) {
-        if (!preferHumanAudio || navigator.onLine === false) return;
+        if (!preferHumanAudio) return;
         const clean = String(wordText || '').trim().toLowerCase();
-        if (!clean || /\s/.test(clean) || clean.length > 24) return;
+        if (!clean) return;
         const targetAccent = accentOverride || preferredAccent;
         const cacheKey = `${clean}|${targetAccent}`;
-        if (audioUrlCache.has(cacheKey) || lastPrefetchKey === cacheKey) return;
+        if (lastPrefetchKey === cacheKey) return;
+        if (navigator.onLine === false || /\s/.test(clean) || clean.length > 24 || audioUrlCache.has(cacheKey)) return;
         lastPrefetchKey = cacheKey;
         fetchDictionaryAudioUrl(clean, targetAccent, 1400).catch(() => { });
     }
@@ -6271,44 +6303,51 @@ document.addEventListener('DOMContentLoaded', () => {
         const clean = String(text).trim();
         if (!clean) return;
 
+        const rateOverride = opts && typeof opts.rate === 'number' ? opts.rate : null;
+        const langOverride = opts && typeof opts.lang === 'string' ? opts.lang : null;
+        const targetAccent = resolveTargetAccent(langOverride);
+        const reqSeq = ++speakRequestSeq;
+
         // Synchronously stop prior playback, then unlock & recover audio engines inside the direct user gesture (crucial on iPadOS / iOS)
         ensurePlaybackAudioSession();
         SoundFX.resumeIfNeeded();
         flushTileSpeechQueue(false);
         stopActiveAudioPlayback();
         const didCancel = safeCancelSpeech();
-        if (preferHumanAudio && !clean.includes(' ') && navigator.onLine !== false && !(audioUrlCache.has(`${clean.toLowerCase()}|${resolveTargetAccent(opts?.lang || null)}`))) {
+
+        const dictCacheKey = `${clean.toLowerCase()}|${targetAccent}`;
+        const hasSyncAudioUrl = Boolean(preferHumanAudio && !clean.includes(' ') && navigator.onLine !== false && typeof audioUrlCache.get(dictCacheKey) === 'string' && audioUrlCache.get(dictCacheKey));
+        if (preferHumanAudio && !hasSyncAudioUrl && navigator.onLine !== false && !clean.includes(' ')) {
             unlockHtmlAudioSync();
         }
-
-        const rateOverride = opts && typeof opts.rate === 'number' ? opts.rate : null;
-        const langOverride = opts && typeof opts.lang === 'string' ? opts.lang : null;
-        const targetAccent = resolveTargetAccent(langOverride);
-        const reqSeq = ++speakRequestSeq;
 
         const btn = targetBtn || (btnQuizSpeak && btnQuizSpeak.offsetParent !== null ? btnQuizSpeak : (btnSpeak && btnSpeak.offsetParent !== null ? btnSpeak : null));
         if (btn) setSpeakingState(btn, clean.includes(' ') ? 4500 : 2800);
 
+        const fallbackToDictOrSpeech = () => {
+            if (reqSeq !== speakRequestSeq) return;
+            if (!clean.includes(' ') && navigator.onLine !== false) {
+                tryPlayDictionaryMp3(clean, btn, rateOverride, targetAccent, reqSeq).then(dictOk => {
+                    if (!dictOk && reqSeq === speakRequestSeq) speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq, false, didCancel);
+                }).catch(() => {
+                    if (reqSeq === speakRequestSeq) speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq, false, didCancel);
+                });
+            } else {
+                speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq, false, didCancel);
+            }
+        };
+
         const cdnUrl = preferHumanAudio && navigator.onLine !== false ? resolveCdnAudioUrl(clean, targetAccent) : null;
         if (cdnUrl) {
             playAudioUrlWithGuard(cdnUrl, btn, rateOverride, reqSeq).then(played => {
-                if (!played && reqSeq === speakRequestSeq) {
-                    if (!clean.includes(' ')) {
-                        tryPlayDictionaryMp3(clean, btn, rateOverride, targetAccent, reqSeq).then(dictOk => {
-                            if (!dictOk && reqSeq === speakRequestSeq) speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq, false, didCancel);
-                        }).catch(() => speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq, false, didCancel));
-                    } else {
-                        speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq, false, didCancel);
-                    }
-                }
-            }).catch(() => speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq, false, didCancel));
+                if (!played && reqSeq === speakRequestSeq) fallbackToDictOrSpeech();
+            }).catch(fallbackToDictOrSpeech);
             return;
         }
 
         if (preferHumanAudio && !clean.includes(' ') && navigator.onLine !== false) {
-            const cacheKey = `${clean.toLowerCase()}|${targetAccent}`;
-            if (audioUrlCache.has(cacheKey)) {
-                const cachedUrl = audioUrlCache.get(cacheKey);
+            if (audioUrlCache.has(dictCacheKey)) {
+                const cachedUrl = audioUrlCache.get(dictCacheKey);
                 if (typeof cachedUrl === 'string' && cachedUrl) {
                     // Synchronous fast path preserves exact iOS/iPadOS user-gesture token
                     playAudioUrlWithGuard(cachedUrl, btn, rateOverride, reqSeq).then(played => {
@@ -10037,39 +10076,742 @@ document.addEventListener('DOMContentLoaded', () => {
         done: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
     };
 
-    const MASCOT_SVG = `<svg class="ox-mascot-svg" width="96" height="96" viewBox="0 0 96 96" fill="none" aria-hidden="true">
-    <ellipse cx="48" cy="86" rx="28" ry="5.5" fill="rgba(15,23,42,0.14)"/>
-    <g class="ox-body-float">
-      <g class="ox-wing-l">
-        <path d="M24 48c-8 4-9 18-1 22 4 2 7-4 6-12Z" fill="#16a34a"/>
-      </g>
-      <g class="ox-wing-r">
-        <path d="M72 48c8 4 9 18 1 22-4 2-7-4-6-12Z" fill="#16a34a"/>
-      </g>
-      <path d="M28 28l-6-8 10 4Z" fill="#15803d"/>
-      <path d="M68 28l6-8-10 4Z" fill="#15803d"/>
-      <rect x="24" y="27" width="48" height="51" rx="24" fill="#22c55e"/>
-      <path d="M31 30c0-11 34-11 34 0" fill="#16a34a"/>
-      <ellipse cx="48" cy="60" rx="14" ry="12" fill="#86efac" opacity="0.55"/>
-      <g class="ox-eyes">
-        <circle cx="38" cy="46" r="10.2" fill="#fff"/>
-        <circle cx="58" cy="46" r="10.2" fill="#fff"/>
-        <circle cx="39" cy="46" r="4.6" fill="#0f172a"/>
-        <circle cx="57" cy="46" r="4.6" fill="#0f172a"/>
-        <circle cx="40.6" cy="44.2" r="1.7" fill="#fff"/>
-        <circle cx="58.6" cy="44.2" r="1.7" fill="#fff"/>
-      </g>
-      <circle cx="29" cy="54" r="3.4" fill="#fda4af" opacity="0.7"/>
-      <circle cx="67" cy="54" r="3.4" fill="#fda4af" opacity="0.7"/>
-      <path d="M43.5 53.5h9l-4.5 6.5-4.5-6.5Z" fill="#f59e0b"/>
-      <g class="ox-book-pages">
-        <rect x="27" y="65" width="42" height="14" rx="4.5" fill="#0284c7"/>
-        <rect x="29" y="64" width="18" height="12" rx="2.5" fill="#f8fafc"/>
-        <rect x="49" y="64" width="18" height="12" rx="2.5" fill="#e2e8f0"/>
-        <path d="M48 64v15" stroke="#0369a1" stroke-width="2"/>
-      </g>
-    </g>
-  </svg>`;
+    let oxOwlSvgSeq = 0;
+
+    // 5 Casts x 10 Rigged 2.5D Scenes for Learn Path Curve Pockets
+    const OX_PATH_CAST_SCENES = [
+      { castId: 'oxowl', sceneId: 'owl-books', name: 'OxOwl' },
+      { castId: 'lin', sceneId: 'lin-tablet', name: 'Lin' },
+      { castId: 'teo', sceneId: 'teo-coffee', name: 'Teo' },
+      { castId: 'vikram', sceneId: 'vikram-net', name: 'Vikram' },
+      { castId: 'lucy', sceneId: 'lucy-cheer', name: 'Lucy' },
+      { castId: 'oxowl', sceneId: 'owl-music', name: 'OxOwl' },
+      { castId: 'lin', sceneId: 'lin-kick', name: 'Lin' },
+      { castId: 'teo', sceneId: 'teo-juggle', name: 'Teo' },
+      { castId: 'oxowl', sceneId: 'owl-fly', name: 'OxOwl' },
+      { castId: 'vikram', sceneId: 'vikram-trophy', name: 'Vikram' }
+    ];
+
+    const OX_SCENE_PAIR_CYCLES = [
+      [[0, 1], [2, 3], [4, 5], [6, 7], [8, 9]],
+      [[5, 1], [7, 4], [2, 9], [0, 6], [3, 8]]
+    ];
+
+    /**
+     * Deterministically pick upper (right pocket) and lower (left pocket) mascot scenes for a unit.
+     * Ensures upper and lower never share the same castId or sceneId, rotates across all 5 casts & 10 scenes,
+     * and applies gentle topic/node affinity without starving rotation.
+     */
+    function pickUnitMascotSlots(unit, secNum = 1) {
+      const unitNum = Math.max(1, Number(unit?.unitNumber || 1));
+      const secOffset = Math.max(0, Number(secNum || 1) - 1);
+      const flatIdx = (unitNum - 1) + secOffset * 2;
+      const cycle = OX_SCENE_PAIR_CYCLES[Math.floor(flatIdx / 5) % OX_SCENE_PAIR_CYCLES.length];
+      let [uIdx, lIdx] = cycle[flatIdx % 5];
+
+      const nodes = Array.isArray(unit?.nodes) ? unit.nodes : [];
+      const hasUpperAudio = nodes.slice(0, 4).some(n => n && n.nodeType === 'audio');
+      const hasLowerBoss = nodes.slice(4).some(n => n && (n.nodeType === 'boss' || n.isBoss));
+
+      // Gentle affinity swap only when it preserves distinct castId and doesn't collapse rotation
+      if (hasUpperAudio && (flatIdx % 5 === 2) && unit?.topicId === 'society') {
+        uIdx = 5; // owl-music
+        if (lIdx === 5 || OX_PATH_CAST_SCENES[lIdx].castId === 'oxowl') lIdx = 4;
+      } else if (hasLowerBoss && (flatIdx % 5 === 4)) {
+        lIdx = 9; // vikram-trophy near boss node
+        if (OX_PATH_CAST_SCENES[uIdx].castId === 'vikram') uIdx = 8;
+      }
+
+      let upper = OX_PATH_CAST_SCENES[uIdx];
+      let lower = OX_PATH_CAST_SCENES[lIdx];
+      if (!lower || lower.sceneId === upper.sceneId || lower.castId === upper.castId) {
+        lower = OX_PATH_CAST_SCENES.find(s => s.sceneId !== upper.sceneId && s.castId !== upper.castId) || OX_PATH_CAST_SCENES[1];
+      }
+      return { upper, lower };
+    }
+
+    /**
+     * Render a 2.5D Duolingo-grade rigged mascot scene SVG (viewBox 0 0 180 180).
+     * Uses global #oxg-* gradients in index.html #ox-mascot-defs (never duplicates <defs>).
+     * @param {string} castId
+     * @param {string} sceneId
+     * @param {'left'|'right'} [side]
+     */
+    function renderPathMascotScene(castId, sceneId, side = 'right') {
+      const wrapDir = (inner, mirrorOnRight = false) => {
+        const flip = mirrorOnRight && side === 'right';
+        return flip ? `<g transform="translate(180 0) scale(-1 1)">${inner}</g>` : inner;
+      };
+
+      let body = '';
+      switch (sceneId) {
+        case 'owl-fly': {
+          const inner = `
+            <ellipse class="ox-shadow" cx="90" cy="162" rx="34" ry="7" fill="url(#oxg-shadow)"/>
+            <g class="ox-fx-1">
+              <path d="M22 64h22M16 82h26M26 100h18" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round" opacity="0.78"/>
+            </g>
+            <g class="ox-fx-2">
+              <path d="M144 36l2.5-6.5 2.5 6.5 6.5 2.5-6.5 2.5-2.5 6.5-2.5-6.5-6.5-2.5 6.5-2.5Z" fill="url(#oxg-gold)"/>
+              <circle cx="34" cy="42" r="3.2" fill="#4ade80" opacity="0.85"/>
+              <circle cx="152" cy="112" r="2.8" fill="#38bdf8" opacity="0.8"/>
+            </g>
+            <g class="ox-fx-3">
+              <path d="M40 124c6-2 11 1 13 6" stroke="#86efac" stroke-width="2.4" stroke-linecap="round" opacity="0.7"/>
+            </g>
+            <g class="ox-rig-root">
+              <g class="ox-leg-l">
+                <rect x="69" y="122" width="9" height="14" rx="4.5" fill="url(#oxg-owl-beak)" stroke="#b45309" stroke-width="1.2"/>
+              </g>
+              <g class="ox-leg-r">
+                <rect x="92" y="122" width="9" height="14" rx="4.5" fill="url(#oxg-owl-beak)" stroke="#b45309" stroke-width="1.2"/>
+              </g>
+              <g class="ox-wing-l">
+                <path d="M53 72C30 50 18 62 24 83c5 16 20 19 30 9Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M31 70c4 5 9 11 16 14" stroke="#86efac" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+              </g>
+              <g class="ox-wing-r">
+                <path d="M123 72C146 50 158 62 152 83c-5 16-20 19-30 9Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M145 70c-4 5-9 11-16 14" stroke="#86efac" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+              </g>
+              <g class="ox-torso">
+                <rect x="52" y="42" width="72" height="84" rx="36" fill="url(#oxg-owl-body)" stroke="#15803d" stroke-width="1.8"/>
+                <path d="M62 49c10-6 26-8 40-3" stroke="rgba(255,255,255,0.42)" stroke-width="3" stroke-linecap="round"/>
+                <ellipse cx="88" cy="100" rx="23" ry="18" fill="url(#oxg-owl-belly)"/>
+                <path d="M76 95c4 3 8 3 12 0M88 95c4 3 8 3 12 0M82 104c4 3 8 3 12 0" stroke="#16a34a" stroke-width="1.8" stroke-linecap="round" opacity="0.45"/>
+              </g>
+              <g class="ox-head">
+                <path d="M58 44c-6-9-10-15-6-19 5-3 13 4 18 11Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.4" stroke-linejoin="round"/>
+                <path d="M118 44c6-9 10-15 6-19-5-3-13 4-18 11Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.4" stroke-linejoin="round"/>
+                <path d="M58 44c4-11 56-11 60 0" fill="url(#oxg-owl-wing)"/>
+                <g class="ox-eyes">
+                  <circle cx="74" cy="65" r="13.5" fill="#ffffff" stroke="#15803d" stroke-width="1.5"/>
+                  <circle cx="102" cy="65" r="13.5" fill="#ffffff" stroke="#15803d" stroke-width="1.5"/>
+                  <circle cx="76.5" cy="65" r="6.2" fill="#0f172a"/>
+                  <circle cx="104.5" cy="65" r="6.2" fill="#0f172a"/>
+                  <circle cx="78.8" cy="62.2" r="2.3" fill="#ffffff"/>
+                  <circle cx="106.8" cy="62.2" r="2.3" fill="#ffffff"/>
+                  <circle cx="74.5" cy="67.5" r="1.1" fill="#ffffff" opacity="0.8"/>
+                  <circle cx="102.5" cy="67.5" r="1.1" fill="#ffffff" opacity="0.8"/>
+                </g>
+                <circle cx="59" cy="76" r="4.8" fill="#fda4af" opacity="0.72"/>
+                <circle cx="117" cy="76" r="4.8" fill="#fda4af" opacity="0.72"/>
+                <g class="ox-mouth">
+                  <path d="M82 74h12l-6 9-6-9Z" fill="url(#oxg-owl-beak)" stroke="#b45309" stroke-width="1.3" stroke-linejoin="round"/>
+                </g>
+              </g>
+            </g>`;
+          body = wrapDir(inner, true);
+          break;
+        }
+        case 'owl-music': {
+          body = `
+            <ellipse class="ox-shadow" cx="90" cy="161" rx="40" ry="7.5" fill="url(#oxg-shadow)"/>
+            <g class="ox-fx-1">
+              <path d="M30 56v-19l14-4v19" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="26" cy="57" r="4.8" fill="#38bdf8"/>
+              <circle cx="40" cy="53" r="4.8" fill="#38bdf8"/>
+            </g>
+            <g class="ox-fx-2">
+              <path d="M144 48v-20l11-3" stroke="#a855f7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="140" cy="49" r="4.8" fill="#a855f7"/>
+            </g>
+            <g class="ox-fx-3">
+              <path d="M148 82v-16l9-2" stroke="#f59e0b" stroke-width="2.6" stroke-linecap="round"/>
+              <circle cx="144" cy="83" r="4" fill="#f59e0b"/>
+            </g>
+            <g class="ox-rig-root">
+              <g class="ox-leg-l">
+                <rect x="67" y="138" width="13" height="16" rx="6" fill="url(#oxg-owl-beak)" stroke="#b45309" stroke-width="1.4"/>
+              </g>
+              <g class="ox-leg-r">
+                <rect x="100" y="138" width="13" height="16" rx="6" fill="url(#oxg-owl-beak)" stroke="#b45309" stroke-width="1.4"/>
+              </g>
+              <g class="ox-wing-l">
+                <path d="M51 86c-16 8-17 31-3 38 7 3 12-5 10-20Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.6"/>
+                <path d="M47 94c-6 5-6 18 0 21" stroke="#86efac" stroke-width="1.8" stroke-linecap="round" opacity="0.5"/>
+              </g>
+              <g class="ox-wing-r">
+                <path d="M129 86c16 8 17 31 3 38-7 3-12-5-10-20Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.6"/>
+                <path d="M133 94c6 5 6 18 0 21" stroke="#86efac" stroke-width="1.8" stroke-linecap="round" opacity="0.5"/>
+              </g>
+              <g class="ox-torso">
+                <rect x="52" y="48" width="76" height="94" rx="38" fill="url(#oxg-owl-body)" stroke="#15803d" stroke-width="1.8"/>
+                <ellipse cx="90" cy="113" rx="24" ry="20" fill="url(#oxg-owl-belly)"/>
+                <path d="M77 107c4 3 9 3 13 0M90 107c4 3 9 3 13 0" stroke="#16a34a" stroke-width="1.8" stroke-linecap="round" opacity="0.4"/>
+              </g>
+              <g class="ox-head">
+                <path d="M58 50c-5-8-8-14-5-18 4-3 11 4 16 10Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.4"/>
+                <path d="M122 50c5-8 8-14 5-18-4-3-11 4-16 10Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.4"/>
+                <path d="M48 68c0-25 84-25 84 0" stroke="#1e293b" stroke-width="7.5" stroke-linecap="round"/>
+                <path d="M52 62c6-17 70-17 76 0" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" opacity="0.7"/>
+                <g class="ox-prop">
+                  <rect x="40" y="59" width="14" height="27" rx="7" fill="url(#oxg-book-blue)" stroke="#0f172a" stroke-width="1.8"/>
+                  <rect x="126" y="59" width="14" height="27" rx="7" fill="url(#oxg-book-blue)" stroke="#0f172a" stroke-width="1.8"/>
+                  <rect x="43" y="64" width="4" height="14" rx="2" fill="rgba(255,255,255,0.45)"/>
+                  <rect x="129" y="64" width="4" height="14" rx="2" fill="rgba(255,255,255,0.45)"/>
+                </g>
+                <g class="ox-eyes">
+                  <circle cx="74" cy="74" r="13.5" fill="#ffffff" stroke="#15803d" stroke-width="1.4"/>
+                  <circle cx="106" cy="74" r="13.5" fill="#ffffff" stroke="#15803d" stroke-width="1.4"/>
+                  <path d="M66 75c4-7 12-7 16 0" stroke="#0f172a" stroke-width="3.6" stroke-linecap="round"/>
+                  <path d="M98 75c4-7 12-7 16 0" stroke="#0f172a" stroke-width="3.6" stroke-linecap="round"/>
+                </g>
+                <circle cx="60" cy="85" r="4.8" fill="#fda4af" opacity="0.82"/>
+                <circle cx="120" cy="85" r="4.8" fill="#fda4af" opacity="0.82"/>
+                <g class="ox-mouth">
+                  <path d="M83 83c4 7 10 7 14 0Z" fill="url(#oxg-owl-beak)" stroke="#b45309" stroke-width="1.5" stroke-linejoin="round"/>
+                </g>
+              </g>
+            </g>`;
+          break;
+        }
+        case 'owl-books': {
+          body = `
+            <ellipse class="ox-shadow" cx="90" cy="166" rx="52" ry="7.5" fill="url(#oxg-shadow)"/>
+            <g class="ox-prop">
+              <rect x="34" y="142" width="112" height="18" rx="6" fill="url(#oxg-book-coral)" stroke="#9f1239" stroke-width="1.5"/>
+              <rect x="44" y="146" width="94" height="10" rx="3" fill="#fff1f2" opacity="0.88"/>
+              <rect x="40" y="124" width="102" height="18" rx="6" fill="url(#oxg-book-purple)" stroke="#5b21b6" stroke-width="1.5"/>
+              <rect x="48" y="128" width="84" height="10" rx="3" fill="#f5f3ff" opacity="0.88"/>
+              <rect x="36" y="106" width="108" height="18" rx="6" fill="url(#oxg-book-blue)" stroke="#1d4ed8" stroke-width="1.5"/>
+              <rect x="46" y="110" width="88" height="10" rx="3" fill="#eff6ff" opacity="0.9"/>
+              <path d="M44 109h92" stroke="rgba(255,255,255,0.4)" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <g class="ox-fx-1">
+              <path d="M30 46l2-5 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="url(#oxg-gold)"/>
+            </g>
+            <g class="ox-fx-2">
+              <circle cx="148" cy="52" r="3.4" fill="#38bdf8" opacity="0.85"/>
+              <circle cx="140" cy="36" r="2.2" fill="#facc15"/>
+            </g>
+            <g class="ox-rig-root">
+              <g class="ox-wing-l">
+                <path d="M52 60c-13 6-14 25-2 31 6 2.5 10-4 8-17Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.5"/>
+              </g>
+              <g class="ox-wing-r">
+                <path d="M128 60c13 6 14 25 2 31-6 2.5-10-4-8-17Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.5"/>
+              </g>
+              <g class="ox-torso">
+                <rect x="55" y="30" width="70" height="78" rx="35" fill="url(#oxg-owl-body)" stroke="#15803d" stroke-width="1.8"/>
+                <path d="M66 36c12-6 36-6 48 0" stroke="rgba(255,255,255,0.42)" stroke-width="2.6" stroke-linecap="round"/>
+                <ellipse cx="90" cy="84" rx="22" ry="17" fill="url(#oxg-owl-belly)"/>
+              </g>
+              <g class="ox-leg-l">
+                <rect x="69" y="102" width="11" height="10" rx="5" fill="url(#oxg-owl-beak)" stroke="#b45309" stroke-width="1.3"/>
+              </g>
+              <g class="ox-leg-r">
+                <rect x="100" y="102" width="11" height="10" rx="5" fill="url(#oxg-owl-beak)" stroke="#b45309" stroke-width="1.3"/>
+              </g>
+              <g class="ox-head">
+                <path d="M61 33c-5-8-8-12-4-16 4-2 11 3 15 9Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.4"/>
+                <path d="M119 33c5-8 8-12 4-16-4-2-11 3-15 9Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.4"/>
+                <g class="ox-eyes">
+                  <circle cx="76" cy="54" r="12.8" fill="#ffffff" stroke="#15803d" stroke-width="1.4"/>
+                  <circle cx="104" cy="54" r="12.8" fill="#ffffff" stroke="#15803d" stroke-width="1.4"/>
+                  <circle cx="77" cy="54" r="5.8" fill="#0f172a"/>
+                  <circle cx="103" cy="54" r="5.8" fill="#0f172a"/>
+                  <circle cx="79" cy="51.6" r="2.1" fill="#ffffff"/>
+                  <circle cx="105" cy="51.6" r="2.1" fill="#ffffff"/>
+                </g>
+                <circle cx="62" cy="65" r="4.2" fill="#fda4af" opacity="0.72"/>
+                <circle cx="118" cy="65" r="4.2" fill="#fda4af" opacity="0.72"/>
+                <g class="ox-mouth">
+                  <path d="M84 63h12l-6 8-6-8Z" fill="url(#oxg-owl-beak)" stroke="#b45309" stroke-width="1.2" stroke-linejoin="round"/>
+                </g>
+              </g>
+              <g class="ox-prop-fx">
+                <rect x="57" y="79" width="66" height="26" rx="7" fill="url(#oxg-book-green)" stroke="#15803d" stroke-width="1.4"/>
+                <rect x="61" y="77" width="27" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+                <rect x="92" y="77" width="27" height="22" rx="4" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+                <line x1="66" y1="84" x2="83" y2="84" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/>
+                <line x1="66" y1="90" x2="79" y2="90" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+                <line x1="97" y1="84" x2="114" y2="84" stroke="#22c55e" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M99 77v17l4-3.2 4 3.2V77Z" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="0.9"/>
+              </g>
+            </g>`;
+          break;
+        }
+        case 'lin-tablet': {
+          const inner = `
+            <ellipse class="ox-shadow" cx="92" cy="158" rx="56" ry="8" fill="url(#oxg-shadow)"/>
+            <g class="ox-fx-1">
+              <circle cx="136" cy="108" r="7" stroke="#38bdf8" stroke-width="2.2" opacity="0.75"/>
+            </g>
+            <g class="ox-fx-2">
+              <path d="M148 76l2-5 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="url(#oxg-gold)"/>
+            </g>
+            <g class="ox-rig-root">
+              <g class="ox-leg-l">
+                <path d="M36 125c-9-11-11-28-4-37 4-5 11-2 11 5 0 10 3 21 8 28Z" fill="#1e293b"/>
+                <rect x="24" y="78" width="19" height="11" rx="5.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+              </g>
+              <g class="ox-leg-r">
+                <path d="M51 129c-6-13-4-30 5-39 5-5 11-1 10 6-1 10 0 21 4 29Z" fill="#334155"/>
+                <rect x="44" y="80" width="19" height="11" rx="5.5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+              </g>
+              <g class="ox-torso">
+                <rect x="42" y="112" width="60" height="30" rx="15" fill="url(#oxg-shirt-lin)" stroke="#b91c1c" stroke-width="1.6"/>
+                <path d="M54 117h32" stroke="rgba(255,255,255,0.36)" stroke-width="2.5" stroke-linecap="round"/>
+              </g>
+              <g class="ox-arm-l">
+                <rect x="86" y="126" width="22" height="12" rx="6" fill="url(#oxg-skin-lin)" stroke="#d97706" stroke-width="1.3"/>
+              </g>
+              <g class="ox-prop">
+                <rect x="114" y="108" width="42" height="32" rx="7" fill="#1e293b" stroke="#0f172a" stroke-width="1.6"/>
+                <g class="ox-prop-fx">
+                  <rect x="119" y="113" width="32" height="22" rx="4" fill="url(#oxg-screen)"/>
+                  <line x1="124" y1="120" x2="144" y2="120" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+                  <line x1="124" y1="127" x2="138" y2="127" stroke="rgba(255,255,255,0.75)" stroke-width="2.2" stroke-linecap="round"/>
+                </g>
+              </g>
+              <g class="ox-arm-r">
+                <path d="M94 118c11-4 23-2 31 5 4 3 1 9-4 8-8-2-17-3-25 0Z" fill="url(#oxg-skin-lin)" stroke="#d97706" stroke-width="1.3"/>
+              </g>
+              <g class="ox-head">
+                <rect x="68" y="58" width="48" height="50" rx="23" fill="url(#oxg-skin-lin)" stroke="#d97706" stroke-width="1.6"/>
+                <path d="M68 74c0-15 11-22 24-22s24 7 24 22c-6-5-14-8-24-8s-18 3-24 8Z" fill="#0f172a"/>
+                <rect x="67" y="69" width="50" height="8" rx="4" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.2"/>
+                <g class="ox-eyes">
+                  <circle cx="84" cy="86" r="4" fill="#0f172a"/>
+                  <circle cx="105" cy="86" r="4" fill="#0f172a"/>
+                  <circle cx="85.4" cy="84.5" r="1.5" fill="#ffffff"/>
+                  <circle cx="106.4" cy="84.5" r="1.5" fill="#ffffff"/>
+                </g>
+                <circle cx="75" cy="94" r="4.2" fill="#fda4af" opacity="0.72"/>
+                <circle cx="111" cy="94" r="4.2" fill="#fda4af" opacity="0.72"/>
+                <g class="ox-mouth">
+                  <path d="M88 96c5 5 11 5 16 0" stroke="#9f1239" stroke-width="2.6" stroke-linecap="round"/>
+                </g>
+              </g>
+            </g>`;
+          body = wrapDir(inner, true);
+          break;
+        }
+        case 'lin-kick': {
+          const inner = `
+            <ellipse class="ox-shadow" cx="84" cy="162" rx="40" ry="7.5" fill="url(#oxg-shadow)"/>
+            <g class="ox-fx-1">
+              <path d="M52 46c-14-3-22-1-28 5 7 3 15 2 24-1Z" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.1"/>
+              <path d="M52 51c-12 2-19 7-23 13 7 1 14-3 21-9Z" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.1"/>
+            </g>
+            <g class="ox-fx-2">
+              <path d="M148 76l4-10 4 10 10 4-10 4-4 10-4-10-10-4 10-4Z" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1"/>
+            </g>
+            <g class="ox-fx-3">
+              <path d="M132 58l14-7M136 104l14 6" stroke="#ff6b6b" stroke-width="2.8" stroke-linecap="round" opacity="0.75"/>
+            </g>
+            <g class="ox-rig-root">
+              <g class="ox-leg-l">
+                <rect x="65" y="114" width="14" height="34" rx="7" fill="#1e293b"/>
+                <rect x="62" y="143" width="22" height="11" rx="5.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+              </g>
+              <g class="ox-leg-r">
+                <path d="M88 112l44-24c6-3 11 2 9 8l-6 9-40 19Z" fill="#334155"/>
+                <rect x="128" y="80" width="22" height="12" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+              </g>
+              <g class="ox-arm-l">
+                <rect x="38" y="80" width="14" height="28" rx="7" fill="url(#oxg-shirt-lin)" stroke="#b91c1c" stroke-width="1.4"/>
+                <circle cx="45" cy="109" r="6" fill="url(#oxg-skin-lin)" stroke="#d97706" stroke-width="1.2"/>
+              </g>
+              <g class="ox-torso">
+                <rect x="54" y="75" width="44" height="44" rx="18" fill="url(#oxg-shirt-lin)" stroke="#b91c1c" stroke-width="1.6"/>
+                <path d="M62 82c8-3 18-3 26 0" stroke="rgba(255,255,255,0.4)" stroke-width="2.4" stroke-linecap="round"/>
+              </g>
+              <g class="ox-arm-r">
+                <rect x="93" y="76" width="28" height="13" rx="6.5" fill="url(#oxg-shirt-lin)" stroke="#b91c1c" stroke-width="1.4"/>
+                <circle cx="122" cy="82.5" r="6" fill="url(#oxg-skin-lin)" stroke="#d97706" stroke-width="1.2"/>
+              </g>
+              <g class="ox-head">
+                <rect x="54" y="30" width="46" height="48" rx="22" fill="url(#oxg-skin-lin)" stroke="#d97706" stroke-width="1.6"/>
+                <path d="M54 46c0-15 10-21 23-21s23 6 23 21c-6-5-14-7-23-7s-17 2-23 7Z" fill="#0f172a"/>
+                <rect x="53" y="42" width="48" height="8" rx="4" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.2"/>
+                <g class="ox-eyes">
+                  <circle cx="71" cy="57" r="3.8" fill="#0f172a"/>
+                  <circle cx="89" cy="57" r="3.8" fill="#0f172a"/>
+                  <circle cx="72.4" cy="55.6" r="1.4" fill="#ffffff"/>
+                  <circle cx="90.4" cy="55.6" r="1.4" fill="#ffffff"/>
+                  <path d="M64 49l10 2.5M96 49l-10 2.5" stroke="#78350f" stroke-width="2.2" stroke-linecap="round"/>
+                </g>
+                <g class="ox-mouth">
+                  <path d="M72 67c5 6 13 6 18 0Z" fill="#e11d48" stroke="#9f1239" stroke-width="1.5" stroke-linejoin="round"/>
+                </g>
+              </g>
+            </g>`;
+          body = wrapDir(inner, true);
+          break;
+        }
+        case 'teo-coffee': {
+          body = `
+            <ellipse class="ox-shadow" cx="92" cy="162" rx="54" ry="8" fill="url(#oxg-shadow)"/>
+            <g class="ox-prop">
+              <rect x="20" y="138" width="44" height="17" rx="5" fill="url(#oxg-book-coral)" stroke="#9f1239" stroke-width="1.4"/>
+              <rect x="25" y="142" width="34" height="9" rx="2.5" fill="#fff1f2" opacity="0.88"/>
+              <rect x="22" y="121" width="42" height="17" rx="5" fill="url(#oxg-book-purple)" stroke="#5b21b6" stroke-width="1.4"/>
+              <rect x="26" y="125" width="32" height="9" rx="2.5" fill="#f5f3ff" opacity="0.88"/>
+              <rect x="19" y="104" width="46" height="17" rx="5" fill="url(#oxg-book-green)" stroke="#15803d" stroke-width="1.4"/>
+              <rect x="25" y="108" width="34" height="9" rx="2.5" fill="#f0fdf4" opacity="0.88"/>
+              <rect x="23" y="87" width="42" height="17" rx="5" fill="url(#oxg-book-blue)" stroke="#1d4ed8" stroke-width="1.4"/>
+              <rect x="27" y="91" width="32" height="9" rx="2.5" fill="#eff6ff" opacity="0.9"/>
+            </g>
+            <g class="ox-fx-1">
+              <path d="M138 82c-4-7 4-12 0-19" stroke="#cbd5e1" stroke-width="2.8" stroke-linecap="round" opacity="0.85"/>
+            </g>
+            <g class="ox-fx-2">
+              <path d="M148 80c-4-7 4-12 0-19" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" opacity="0.78"/>
+            </g>
+            <g class="ox-rig-root">
+              <g class="ox-leg-l">
+                <rect x="81" y="114" width="14" height="34" rx="7" fill="#312e81"/>
+                <rect x="78" y="143" width="21" height="11" rx="5.5" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.4"/>
+              </g>
+              <g class="ox-leg-r">
+                <rect x="103" y="114" width="14" height="34" rx="7" fill="#1e1b4b"/>
+                <rect x="101" y="143" width="21" height="11" rx="5.5" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.4"/>
+              </g>
+              <g class="ox-arm-l">
+                <path d="M77 80c-12 2-21 5-25 10" stroke="url(#oxg-shirt-teo)" stroke-width="14" stroke-linecap="round"/>
+                <circle cx="51" cy="90" r="6.5" fill="url(#oxg-skin-teo)" stroke="#c2410c" stroke-width="1.2"/>
+              </g>
+              <g class="ox-torso">
+                <rect x="74" y="75" width="49" height="45" rx="19" fill="url(#oxg-shirt-teo)" stroke="#3730a3" stroke-width="1.6"/>
+                <path d="M87 76l12 12 12-12" stroke="#e0e7ff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+              <g class="ox-arm-r">
+                <rect x="115" y="84" width="22" height="13" rx="6.5" fill="url(#oxg-shirt-teo)" stroke="#3730a3" stroke-width="1.4"/>
+                <rect x="131" y="85" width="23" height="24" rx="6" fill="url(#oxg-mug)" stroke="#94a3b8" stroke-width="1.5"/>
+                <path d="M154 90c5 0 6 12 0 12" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+                <ellipse cx="142.5" cy="88" rx="9" ry="2.6" fill="#78350f"/>
+              </g>
+              <g class="ox-head">
+                <rect x="76" y="29" width="46" height="48" rx="22" fill="url(#oxg-skin-teo)" stroke="#c2410c" stroke-width="1.6"/>
+                <path d="M75 45c0-15 10-22 24-22s24 7 24 22c-6-6-13-9-24-9s-18 3-24 9Z" fill="#1e293b"/>
+                <path d="M83 25c5-4 13-5 19-1" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+                <g class="ox-eyes">
+                  <circle cx="91" cy="54" r="3.6" fill="#0f172a"/>
+                  <circle cx="111" cy="54" r="3.6" fill="#0f172a"/>
+                  <circle cx="92.2" cy="52.6" r="1.3" fill="#ffffff"/>
+                  <circle cx="112.2" cy="52.6" r="1.3" fill="#ffffff"/>
+                </g>
+                <rect x="81" y="46" width="18" height="14" rx="4.5" stroke="#0f172a" stroke-width="2.4" fill="rgba(255,255,255,0.22)"/>
+                <rect x="103" y="46" width="18" height="14" rx="4.5" stroke="#0f172a" stroke-width="2.4" fill="rgba(255,255,255,0.22)"/>
+                <line x1="99" y1="52" x2="103" y2="52" stroke="#0f172a" stroke-width="2.4"/>
+                <g class="ox-fx-3">
+                  <line x1="85" y1="57" x2="94" y2="49" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.85"/>
+                  <line x1="107" y1="57" x2="116" y2="49" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.85"/>
+                </g>
+                <g class="ox-mouth">
+                  <path d="M93 66c5 4 10 4 15 0" stroke="#7c2d12" stroke-width="2.4" stroke-linecap="round"/>
+                </g>
+              </g>
+            </g>`;
+          break;
+        }
+        case 'teo-juggle': {
+          body = `
+            <ellipse class="ox-shadow" cx="90" cy="164" rx="40" ry="7.5" fill="url(#oxg-shadow)"/>
+            <g class="ox-fx-1">
+              <rect x="28" y="34" width="28" height="22" rx="6" fill="#ffffff" stroke="#22c55e" stroke-width="2.2"/>
+              <text x="42" y="49" text-anchor="middle" font-size="11.5" font-weight="900" fill="#15803d">A1</text>
+            </g>
+            <g class="ox-fx-2">
+              <rect x="76" y="14" width="28" height="22" rx="6" fill="#ffffff" stroke="#f59e0b" stroke-width="2.2"/>
+              <text x="90" y="29" text-anchor="middle" font-size="11.5" font-weight="900" fill="#b45309">A2</text>
+            </g>
+            <g class="ox-fx-3">
+              <rect x="124" y="34" width="28" height="22" rx="6" fill="#ffffff" stroke="#8b5cf6" stroke-width="2.2"/>
+              <text x="138" y="49" text-anchor="middle" font-size="11.5" font-weight="900" fill="#6d28d9">B1</text>
+            </g>
+            <g class="ox-rig-root">
+              <g class="ox-leg-l">
+                <rect x="70" y="122" width="14" height="31" rx="7" fill="#312e81"/>
+                <rect x="66" y="148" width="21" height="11" rx="5.5" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.4"/>
+              </g>
+              <g class="ox-leg-r">
+                <rect x="96" y="122" width="14" height="31" rx="7" fill="#1e1b4b"/>
+                <rect x="93" y="148" width="21" height="11" rx="5.5" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.4"/>
+              </g>
+              <g class="ox-arm-l">
+                <path d="M64 92c-12-4-20-13-22-22" stroke="url(#oxg-shirt-teo)" stroke-width="13" stroke-linecap="round"/>
+                <circle cx="41" cy="68" r="6.5" fill="url(#oxg-skin-teo)" stroke="#c2410c" stroke-width="1.2"/>
+              </g>
+              <g class="ox-arm-r">
+                <path d="M116 92c12-4 20-13 22-22" stroke="url(#oxg-shirt-teo)" stroke-width="13" stroke-linecap="round"/>
+                <circle cx="139" cy="68" r="6.5" fill="url(#oxg-skin-teo)" stroke="#c2410c" stroke-width="1.2"/>
+              </g>
+              <g class="ox-torso">
+                <rect x="64" y="83" width="52" height="44" rx="20" fill="url(#oxg-shirt-teo)" stroke="#3730a3" stroke-width="1.6"/>
+                <path d="M78 84l12 11 12-11" stroke="#e0e7ff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+              <g class="ox-head">
+                <rect x="67" y="40" width="46" height="46" rx="22" fill="url(#oxg-skin-teo)" stroke="#c2410c" stroke-width="1.6"/>
+                <path d="M67 55c0-14 10-20 23-20s23 6 23 20c-6-5-13-8-23-8s-17 3-23 8Z" fill="#1e293b"/>
+                <g class="ox-eyes">
+                  <circle cx="81" cy="63" r="3.6" fill="#0f172a"/>
+                  <circle cx="99" cy="63" r="3.6" fill="#0f172a"/>
+                  <circle cx="82.2" cy="61.6" r="1.3" fill="#ffffff"/>
+                  <circle cx="100.2" cy="61.6" r="1.3" fill="#ffffff"/>
+                </g>
+                <rect x="72" y="56" width="16" height="13" rx="4" stroke="#0f172a" stroke-width="2.3" fill="rgba(255,255,255,0.22)"/>
+                <rect x="92" y="56" width="16" height="13" rx="4" stroke="#0f172a" stroke-width="2.3" fill="rgba(255,255,255,0.22)"/>
+                <line x1="88" y1="62" x2="92" y2="62" stroke="#0f172a" stroke-width="2.3"/>
+                <g class="ox-mouth">
+                  <path d="M81 74c5 6 13 6 18 0Z" fill="#e11d48" stroke="#9f1239" stroke-width="1.4" stroke-linejoin="round"/>
+                </g>
+              </g>
+            </g>`;
+          break;
+        }
+        case 'vikram-net': {
+          const inner = `
+            <ellipse class="ox-shadow" cx="76" cy="162" rx="42" ry="7.5" fill="url(#oxg-shadow)"/>
+            <g class="ox-fx-1">
+              <circle cx="144" cy="48" r="6" fill="url(#oxg-gold)"/>
+              <ellipse cx="139" cy="43" rx="4.5" ry="2.5" fill="#fef08a" opacity="0.85"/>
+              <ellipse cx="149" cy="43" rx="4.5" ry="2.5" fill="#fef08a" opacity="0.85"/>
+            </g>
+            <g class="ox-fx-2">
+              <circle cx="154" cy="78" r="4.8" fill="url(#oxg-gold)"/>
+              <ellipse cx="150" cy="74" rx="3.8" ry="2" fill="#fef08a" opacity="0.85"/>
+              <ellipse cx="158" cy="74" rx="3.8" ry="2" fill="#fef08a" opacity="0.85"/>
+            </g>
+            <g class="ox-fx-3">
+              <circle cx="128" cy="30" r="2.8" fill="#facc15"/>
+              <circle cx="160" cy="60" r="2.2" fill="#38bdf8"/>
+            </g>
+            <g class="ox-rig-root">
+              <g class="ox-leg-l">
+                <rect x="52" y="118" width="14" height="32" rx="7" fill="#0369a1"/>
+                <rect x="46" y="145" width="22" height="11" rx="5.5" fill="#334155" stroke="#0f172a" stroke-width="1.3"/>
+              </g>
+              <g class="ox-leg-r">
+                <rect x="78" y="118" width="14" height="32" rx="7" fill="#0284c7"/>
+                <rect x="76" y="145" width="22" height="11" rx="5.5" fill="#334155" stroke="#0f172a" stroke-width="1.3"/>
+              </g>
+              <g class="ox-arm-l">
+                <rect x="34" y="84" width="14" height="26" rx="7" fill="url(#oxg-shirt-vikram)" stroke="#be185d" stroke-width="1.4"/>
+                <circle cx="41" cy="111" r="6" fill="url(#oxg-skin-vikram)" stroke="#b45309" stroke-width="1.2"/>
+              </g>
+              <g class="ox-torso">
+                <rect x="47" y="79" width="50" height="44" rx="19" fill="url(#oxg-shirt-vikram)" stroke="#be185d" stroke-width="1.6"/>
+                <path d="M56 85c9-3 23-3 32 0" stroke="rgba(255,255,255,0.38)" stroke-width="2.4" stroke-linecap="round"/>
+              </g>
+              <g class="ox-arm-r">
+                <path d="M91 88l26-14" stroke="url(#oxg-shirt-vikram)" stroke-width="13" stroke-linecap="round"/>
+                <circle cx="117" cy="74" r="6" fill="url(#oxg-skin-vikram)" stroke="#b45309" stroke-width="1.2"/>
+                <g class="ox-prop">
+                  <line x1="112" y1="80" x2="144" y2="48" stroke="#b45309" stroke-width="4.2" stroke-linecap="round"/>
+                  <ellipse cx="144" cy="48" rx="16" ry="11" stroke="#38bdf8" stroke-width="3" fill="rgba(186,230,253,0.42)"/>
+                  <path d="M132 54c-4 14 2 22 14 14 8-5 12-12 10-20" stroke="#93c5fd" stroke-width="1.8" fill="rgba(224,242,254,0.35)"/>
+                </g>
+              </g>
+              <g class="ox-head">
+                <rect x="49" y="34" width="46" height="48" rx="22" fill="url(#oxg-skin-vikram)" stroke="#b45309" stroke-width="1.6"/>
+                <ellipse cx="72" cy="34" rx="25" ry="15" fill="url(#oxg-turban-vikram)" stroke="#0369a1" stroke-width="1.5"/>
+                <path d="M53 33c11-7 27-7 38 0" stroke="rgba(255,255,255,0.45)" stroke-width="2.6" stroke-linecap="round"/>
+                <circle cx="72" cy="26" r="4.8" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.1"/>
+                <g class="ox-eyes">
+                  <circle cx="64" cy="56" r="3.6" fill="#0f172a"/>
+                  <circle cx="82" cy="56" r="3.6" fill="#0f172a"/>
+                  <circle cx="65.2" cy="54.6" r="1.3" fill="#ffffff"/>
+                  <circle cx="83.2" cy="54.6" r="1.3" fill="#ffffff"/>
+                </g>
+                <path d="M50 61c0 17 9 26 22 26s22-9 22-26c-5 5-13 8-22 8s-17-3-22-8Z" fill="#1e293b"/>
+                <g class="ox-mouth">
+                  <path d="M64 68c5 5 11 5 16 0" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+                </g>
+              </g>
+            </g>`;
+          body = wrapDir(inner, true);
+          break;
+        }
+        case 'vikram-trophy': {
+          body = `
+            <ellipse class="ox-shadow" cx="90" cy="164" rx="42" ry="7.5" fill="url(#oxg-shadow)"/>
+            <g class="ox-fx-1">
+              <path d="M32 42l2.5-6 2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5Z" fill="url(#oxg-gold)"/>
+            </g>
+            <g class="ox-fx-2">
+              <path d="M148 34l2-5 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#f472b6"/>
+            </g>
+            <g class="ox-fx-3">
+              <circle cx="44" cy="76" r="3.2" fill="#38bdf8"/>
+              <circle cx="152" cy="86" r="3" fill="#4ade80"/>
+            </g>
+            <g class="ox-rig-root">
+              <g class="ox-leg-l">
+                <rect x="66" y="120" width="14" height="33" rx="7" fill="#0369a1"/>
+                <rect x="62" y="148" width="22" height="11" rx="5.5" fill="#334155" stroke="#0f172a" stroke-width="1.3"/>
+              </g>
+              <g class="ox-leg-r">
+                <rect x="94" y="120" width="14" height="33" rx="7" fill="#0284c7"/>
+                <rect x="91" y="148" width="22" height="11" rx="5.5" fill="#334155" stroke="#0f172a" stroke-width="1.3"/>
+              </g>
+              <g class="ox-arm-l">
+                <path d="M61 90c-11 4-15 16-8 23" stroke="url(#oxg-shirt-vikram)" stroke-width="13" stroke-linecap="round"/>
+                <circle cx="53" cy="113" r="6" fill="url(#oxg-skin-vikram)" stroke="#b45309" stroke-width="1.2"/>
+              </g>
+              <g class="ox-torso">
+                <rect x="61" y="82" width="52" height="44" rx="20" fill="url(#oxg-shirt-vikram)" stroke="#be185d" stroke-width="1.6"/>
+              </g>
+              <g class="ox-arm-r">
+                <path d="M111 90c11-7 18-16 20-26" stroke="url(#oxg-shirt-vikram)" stroke-width="13" stroke-linecap="round"/>
+                <circle cx="131" cy="63" r="6" fill="url(#oxg-skin-vikram)" stroke="#b45309" stroke-width="1.2"/>
+                <g class="ox-prop">
+                  <path d="M120 34h24v13c0 8-5 14-12 14s-12-6-12-14V34Z" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.5"/>
+                  <path d="M120 37c-6 0-7 9-1 11M144 37c6 0 7 9 1 11" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/>
+                  <rect x="129" y="60" width="6" height="8" fill="#d97706"/>
+                  <rect x="123" y="67" width="18" height="5" rx="2.5" fill="#b45309"/>
+                  <path class="ox-prop-fx" d="M126 39v10" stroke="rgba(255,255,255,0.65)" stroke-width="2.4" stroke-linecap="round"/>
+                </g>
+              </g>
+              <g class="ox-head">
+                <rect x="64" y="36" width="46" height="48" rx="22" fill="url(#oxg-skin-vikram)" stroke="#b45309" stroke-width="1.6"/>
+                <ellipse cx="87" cy="36" rx="25" ry="15" fill="url(#oxg-turban-vikram)" stroke="#0369a1" stroke-width="1.5"/>
+                <circle cx="87" cy="28" r="4.8" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.1"/>
+                <g class="ox-eyes">
+                  <path d="M72 58c3-5 8-5 11 0" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                  <path d="M91 58c3-5 8-5 11 0" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                </g>
+                <path d="M65 63c0 17 9 26 22 26s22-9 22-26c-5 5-13 8-22 8s-17-3-22-8Z" fill="#1e293b"/>
+                <g class="ox-mouth">
+                  <path d="M78 70c5 6 13 6 18 0Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+                </g>
+              </g>
+            </g>`;
+          break;
+        }
+        case 'lucy-cheer':
+        default: {
+          const inner = `
+            <ellipse class="ox-shadow" cx="88" cy="164" rx="40" ry="7.5" fill="url(#oxg-shadow)"/>
+            <g class="ox-fx-1">
+              <path d="M142 48c7 5 9 14 4 22" stroke="#fb7185" stroke-width="3.2" stroke-linecap="round"/>
+              <path d="M152 42c10 8 12 22 5 33" stroke="#facc15" stroke-width="3" stroke-linecap="round"/>
+            </g>
+            <g class="ox-fx-2">
+              <path d="M30 48l2.2-5.5 2.2 5.5 5.5 2.2-5.5 2.2-2.2 5.5-2.2-5.5-5.5-2.2 5.5-2.2Z" fill="#38bdf8"/>
+            </g>
+            <g class="ox-fx-3">
+              <circle cx="150" cy="92" r="3" fill="#a855f7"/>
+              <circle cx="34" cy="96" r="2.6" fill="#4ade80"/>
+            </g>
+            <g class="ox-rig-root">
+              <g class="ox-leg-l">
+                <rect x="65" y="118" width="13" height="31" rx="6.5" fill="#92400e"/>
+                <rect x="61" y="144" width="20" height="11" rx="5.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+              </g>
+              <g class="ox-leg-r">
+                <rect x="92" y="118" width="13" height="31" rx="6.5" fill="#78350f"/>
+                <rect x="89" y="144" width="20" height="11" rx="5.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+              </g>
+              <g class="ox-arm-l">
+                <path d="M61 88c-12-7-18-17-19-28" stroke="url(#oxg-shirt-lucy)" stroke-width="13" stroke-linecap="round"/>
+                <circle cx="42" cy="58" r="6" fill="url(#oxg-skin-lucy)" stroke="#d97706" stroke-width="1.2"/>
+              </g>
+              <g class="ox-torso">
+                <rect x="60" y="81" width="50" height="42" rx="19" fill="url(#oxg-shirt-lucy)" stroke="#b45309" stroke-width="1.6"/>
+                <path d="M74 82c7 6 15 6 22 0" stroke="#fef3c7" stroke-width="3.6" stroke-linecap="round"/>
+              </g>
+              <g class="ox-arm-r">
+                <path d="M108 88c11-6 18-13 21-22" stroke="url(#oxg-shirt-lucy)" stroke-width="13" stroke-linecap="round"/>
+                <circle cx="129" cy="65" r="6" fill="url(#oxg-skin-lucy)" stroke="#d97706" stroke-width="1.2"/>
+                <g class="ox-prop">
+                  <path d="M124 62l22-14 6 16-24 6Z" fill="url(#oxg-book-coral)" stroke="#9f1239" stroke-width="1.4" stroke-linejoin="round"/>
+                  <ellipse cx="149" cy="56" rx="4" ry="8.5" fill="#fef08a" stroke="#b45309" stroke-width="1.2"/>
+                </g>
+              </g>
+              <g class="ox-head">
+                <circle cx="63" cy="34" r="10" fill="#1e293b"/>
+                <circle cx="107" cy="34" r="10" fill="#1e293b"/>
+                <rect x="62" y="34" width="46" height="48" rx="22" fill="url(#oxg-skin-lucy)" stroke="#d97706" stroke-width="1.6"/>
+                <path d="M62 49c0-14 10-21 23-21s23 7 23 21c-6-5-13-8-23-8s-17 3-23 8Z" fill="#1e293b"/>
+                <g class="ox-eyes">
+                  <circle cx="76" cy="57" r="3.8" fill="#0f172a"/>
+                  <circle cx="94" cy="57" r="3.8" fill="#0f172a"/>
+                  <circle cx="77.3" cy="55.6" r="1.4" fill="#ffffff"/>
+                  <circle cx="95.3" cy="55.6" r="1.4" fill="#ffffff"/>
+                </g>
+                <circle cx="68" cy="65" r="4" fill="#fda4af" opacity="0.82"/>
+                <circle cx="102" cy="65" r="4" fill="#fda4af" opacity="0.82"/>
+                <g class="ox-mouth">
+                  <path d="M77 67c5 7 11 7 16 0Z" fill="#e11d48" stroke="#9f1239" stroke-width="1.5" stroke-linejoin="round"/>
+                </g>
+              </g>
+            </g>`;
+          body = wrapDir(inner, true);
+          break;
+        }
+      }
+
+      return `<svg class="ox-mascot-svg ox-scene-${escapeHtml(sceneId)}" width="100%" height="100%" viewBox="0 0 180 180" fill="none" aria-hidden="true">${body}</svg>`;
+    }
+
+    function renderOxOwlSvg(opts = {}) {
+      const mode = opts.mode || 'path';
+      const mood = opts.mood || 'calm';
+      const isHappy = mood === 'happy';
+      const isRetry = mood === 'retry';
+      ++oxOwlSvgSeq;
+
+      if (mode === 'cast') {
+        const badgeHtml = opts.badgeHtml || '';
+        const sparklesSvg = opts.sparklesSvg || '';
+        const eyesSvg = isHappy
+          ? `<g>
+            <circle cx="43" cy="48" r="10.8" fill="#ffffff" stroke="#15803d" stroke-width="1.2"/>
+            <circle cx="67" cy="48" r="10.8" fill="#ffffff" stroke="#15803d" stroke-width="1.2"/>
+            <path d="M37 49c3-5 9-5 12 0" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+            <path d="M61 49c3-5 9-5 12 0" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+          </g>`
+          : `<g class="ox-eyes">
+            <circle cx="43" cy="49" r="10.8" fill="#ffffff" stroke="#15803d" stroke-width="1.2"/>
+            <circle cx="67" cy="49" r="10.8" fill="#ffffff" stroke="#15803d" stroke-width="1.2"/>
+            <circle cx="43.8" cy="49" r="5" fill="#0f172a"/>
+            <circle cx="66.2" cy="49" r="5" fill="#0f172a"/>
+            <circle cx="45.6" cy="46.8" r="1.9" fill="#ffffff"/>
+            <circle cx="68" cy="46.8" r="1.9" fill="#ffffff"/>
+            <circle cx="42" cy="51.2" r="0.9" fill="#ffffff" opacity="0.8"/>
+            <circle cx="64.4" cy="51.2" r="0.9" fill="#ffffff" opacity="0.8"/>
+            ${isRetry ? '<path d="M35 39l13 3M75 39l-13 3" stroke="#14532d" stroke-width="2.5" stroke-linecap="round"/>' : ''}
+          </g>`;
+        const beakMouth = isHappy
+          ? '<path d="M47 57c5 7 11 7 16 0Z" fill="url(#oxg-owl-beak)" stroke="#b45309" stroke-width="1.8" stroke-linejoin="round"/>'
+          : isRetry
+            ? '<path d="M49 62c4-2.5 8-2.5 12 0" stroke="#b45309" stroke-width="2.4" stroke-linecap="round" fill="none"/>'
+            : '<path d="M50 57.5h10l-5 6.5-5-6.5Z" fill="url(#oxg-owl-beak)" stroke="#b45309" stroke-width="1.1" stroke-linejoin="round"/>';
+        return `${badgeHtml}<svg class="ox-mascot-svg" width="94" height="108" viewBox="0 0 110 124" fill="none" aria-hidden="true">
+          ${sparklesSvg}
+          <ellipse cx="55" cy="115" rx="28" ry="6" fill="url(#oxg-shadow)"/>
+          <g class="ox-body-float">
+            <rect x="40" y="96" width="10" height="15" rx="5" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.1"/>
+            <rect x="60" y="96" width="10" height="15" rx="5" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.1"/>
+            <g class="ox-wing-l">
+              <path d="M26 55c-11 6-12 24-2 29 5 2.5 8-4 7-15Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.3"/>
+              <path d="M25 61c-5 4-5.5 14-0.5 17" stroke="#86efac" stroke-width="1.6" stroke-linecap="round" opacity="0.55"/>
+            </g>
+            <g class="ox-wing-r">
+              <path d="M84 55c11 6 12 24 2 29-5 2.5-8-4-7-15Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.3"/>
+              <path d="M85 61c5 4 5.5 14 0.5 17" stroke="#86efac" stroke-width="1.6" stroke-linecap="round" opacity="0.55"/>
+            </g>
+            <path d="M31 28c-5-6-8-10-6-13 3-2 9 3 13 8Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.2"/>
+            <path d="M79 28c5-6 8-10 6-13-3-2-9 3-13 8Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.2"/>
+            <rect x="26" y="25" width="58" height="76" rx="29" fill="url(#oxg-owl-body)" stroke="#15803d" stroke-width="1.5"/>
+            <path d="M36 31c10-5 28-5 38 0" stroke="rgba(255,255,255,0.42)" stroke-width="2.4" stroke-linecap="round"/>
+            <ellipse cx="55" cy="79" rx="18" ry="15" fill="url(#oxg-owl-belly)"/>
+            <path d="M33 27c0-11.5 44-11.5 44 0" fill="url(#oxg-owl-wing)"/>
+            <path d="M47 22c3 4 5 5 8 5s5-1 8-5" stroke="#86efac" stroke-width="1.5" stroke-linecap="round" opacity="0.5"/>
+            ${eyesSvg}
+            <circle cx="33" cy="57" r="3.8" fill="#fda4af" opacity="${isHappy ? '0.88' : '0.65'}"/>
+            <circle cx="77" cy="57" r="3.8" fill="#fda4af" opacity="${isHappy ? '0.88' : '0.65'}"/>
+            ${beakMouth}
+          </g>
+        </svg>`;
+      }
+
+      return renderPathMascotScene('oxowl', 'owl-books', 'right');
+    }
+    const MASCOT_SVG = renderOxOwlSvg({ mode: 'path' });
 
     /* =========================================================
      * Render Learn Path & Modals (Guidebook + Treasure Chest)
@@ -10253,8 +10995,15 @@ document.addEventListener('DOMContentLoaded', () => {
         lastRenderedPathSig = sig;
 
         const secNum = { A1: 1, A2: 2, B1: 3, B2: 4 }[sec] || 1;
-        const html = units.map((unit) => {
+        const html = units.map((unit, unitIndex) => {
             const unlocked = isUnitUnlocked(unit);
+            const { upper, lower } = pickUnitMascotSlots(unit, secNum);
+            const upperDelay = ((unitIndex * 0.73) % 3.1).toFixed(2);
+            const lowerDelay = (((unitIndex * 0.73) + 1.45) % 3.1).toFixed(2);
+            const upperMascotHtml = `<button type="button" class="unit-mascot slot-upper side-right scene-${escapeHtml(upper.sceneId)} cast-${escapeHtml(upper.castId)}" data-unit-mascot="${escapeHtml(unit.id)}" data-cast-id="${escapeHtml(upper.castId)}" data-scene-id="${escapeHtml(upper.sceneId)}" style="--ox-phase-delay: -${upperDelay}s" title="แตะ ${escapeHtml(upper.name)} เพื่อรับกำลังใจ" aria-label="แตะมาสคอต ${escapeHtml(upper.name)} เพื่อรับกำลังใจ">${renderPathMascotScene(upper.castId, upper.sceneId, 'right')}</button>`;
+            const lowerMascotHtml = unit.nodes.length >= 6
+                ? `<button type="button" class="unit-mascot slot-lower side-left scene-${escapeHtml(lower.sceneId)} cast-${escapeHtml(lower.castId)}" data-unit-mascot="${escapeHtml(unit.id)}" data-cast-id="${escapeHtml(lower.castId)}" data-scene-id="${escapeHtml(lower.sceneId)}" style="--ox-phase-delay: -${lowerDelay}s" title="แตะ ${escapeHtml(lower.name)} เพื่อรับกำลังใจ" aria-label="แตะมาสคอต ${escapeHtml(lower.name)} เพื่อรับกำลังใจ">${renderPathMascotScene(lower.castId, lower.sceneId, 'left')}</button>`
+                : '';
 
             const nodesHtml = unit.nodes.map((node, nIdx) => {
                 const offsetX = PATH_CURVE_OFFSETS[nIdx % PATH_CURVE_OFFSETS.length];
@@ -10340,7 +11089,8 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
           </header>
           <div class="unit-path-track">
-            <button type="button" class="unit-mascot" data-unit-mascot="${escapeHtml(unit.id)}" title="แตะ OxOwl เพื่อรับกำลังใจ" aria-label="แตะมาสคอต OxOwl เพื่อรับกำลังใจ">${MASCOT_SVG}</button>
+            ${upperMascotHtml}
+            ${lowerMascotHtml}
             ${nodesHtml}
           </div>
         </article>`;
@@ -10446,12 +11196,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const rawTh = String(w.exampleTranslation || `${w.word} มีความหมายว่า ${w.translation}`).trim();
             const escapedW = escapeRegExpStr(w.word.trim());
             const re = new RegExp(`\\b(${escapedW}(?:s|es|ed|ing|d)?)\\b`, 'i');
-            const chipHtml = (matched) => `<button type="button" class="story-word-chip" data-story-widx="${wIdx}" title="แตะเพื่อฟังเสียงและดูความหมาย: ${escapeHtml(w.translation)}">${escapeHtml(matched)}</button>`;
+            const chipHtml = (matched) => `<button type="button" class="story-word-chip" data-story-widx="${wIdx}" title="แตะเพื่อฟังเสียงและดูความหมาย: ${escapeHtml(w.translation)}">${escapeHtml(String(matched || '').trim())}</button>`;
 
             let highlightedHtml = '';
             if (re.test(rawEx)) {
                 const parts = rawEx.split(re);
-                highlightedHtml = parts.map((part, pIdx) => (pIdx === 1 ? chipHtml(part) : escapeHtml(part))).join('');
+                highlightedHtml = parts.map((part, pIdx) => (pIdx === 1 ? chipHtml(part) : escapeHtml(part))).join('').replace(/(<\/button>)\s+([.,?!;:])/g, '$1$2');
             } else {
                 highlightedHtml = `${escapeHtml(rawEx)} (${chipHtml(w.word)})`;
             }
@@ -10543,6 +11293,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const isCompleted = Array.isArray(learnState.completedStories) && learnState.completedStories.includes(unit.id);
         if (titleEl) titleEl.textContent = story.title;
         if (doneBadge) doneBadge.hidden = !isCompleted;
+        sentHost.classList.remove('is-hide-th');
+        const toggleThBtn = $('btn-gb-story-toggle-th');
+        if (toggleThBtn) {
+            toggleThBtn.classList.add('is-active');
+            toggleThBtn.innerHTML = `${oxIcon('eye-off', 14)} ซ่อนคำแปล`;
+        }
         if (wordPop) {
             wordPop.hidden = true;
             wordPop.innerHTML = '';
@@ -10622,6 +11378,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const wIdx = Number(chip.dataset.storyWidx);
             const w = wordsData[wIdx];
             if (!w) return;
+            if (isStoryPlaying) stopStoryAudioPlayback();
             speakWordOverride(w.word, true, chip);
             if (wordPop) {
                 const wKey = keyOf(w);
@@ -10766,6 +11523,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!sentHost || !(btn instanceof HTMLElement)) return;
         const hiddenNow = sentHost.classList.toggle('is-hide-th');
         btn.classList.toggle('is-active', !hiddenNow);
+        btn.innerHTML = hiddenNow
+            ? `${oxIcon('eye', 14)} แสดงคำแปล`
+            : `${oxIcon('eye-off', 14)} ซ่อนคำแปล`;
         SoundFX.tick();
     });
     $('btn-gb-story-listen')?.addEventListener('click', async () => {
@@ -10786,6 +11546,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!isStoryPlaying || storyPlayToken !== myTok) break;
             rows.forEach((r, i) => r.classList.toggle('is-speaking', i === sIdx));
             const row = rows[sIdx];
+            if (row instanceof HTMLElement) {
+                row.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
+            }
             const text = (row instanceof HTMLElement && row.dataset.plainEn) ? row.dataset.plainEn : (row.querySelector('.gb-story-en')?.textContent || '');
             if (text.trim()) {
                 await speakSentenceAsync(text, null, {
@@ -10977,15 +11740,51 @@ document.addEventListener('DOMContentLoaded', () => {
         const mascotBtn = e.target.closest('.unit-mascot');
         if (mascotBtn instanceof HTMLElement) {
             SoundFX.mascot();
-            const quotes = [
-                'สู้ๆ นะ! ฝึกวันละนิดก็เก่งขึ้นได้ทุกวัน',
-                'เคล็ดลับ: แตะคำที่ขีดเส้นใต้เพื่อดูคำใบ้ได้นะ',
-                'ผ่านด่านแล้วลองโหมดตำนาน +40 XP ดูสิ!',
-                'เยี่ยมเลย! ไปต่อกันอีกสักด่านไหม?'
-            ];
+            const castId = mascotBtn.dataset.castId || 'oxowl';
+            const castQuotesMap = {
+                oxowl: [
+                    'ฮูก! ฝึกวันละนิด ศัพท์ Oxford 3000 ก็แม่นเป๊ะ!',
+                    'เคล็ดลับจาก OxOwl: แตะคำที่ขีดเส้นใต้เพื่อดูคำใบ้ได้นะ',
+                    'ผ่านด่านแล้วลองโหมดตำนาน +40 XP ดูสิ ฮูก!',
+                    'เยี่ยมมาก! บินไปลุยด่านถัดไปกับฉันไหม?'
+                ],
+                lin: [
+                    'สู้เต็มแรง! ลุยด่านนี้ให้จบในรวดเดียวเลย!',
+                    'พลาดไม่เป็นไร แค่ตั้งหลักแล้วลองใหม่อีกรอบ!',
+                    'จังหวะดีมาก! เก็บคอมโบต่อเนื่องไปเลยนะ',
+                    'ฝึกทุกวันเหมือนซ้อมกีฬา เดี๋ยวก็คล่องปรื๋อ!'
+                ],
+                teo: [
+                    'จิบกาแฟแล้วค่อยๆ จำบริบทของคำ จะแม่นขึ้นเยอะเลย',
+                    'ทริคจำศัพท์: อ่านออกเสียงตามพร้อมจำประโยคตัวอย่าง',
+                    'ค่อยๆ เรียงคำทีละตัว สมองกำลังเชื่อมโยงอยู่!',
+                    'ทบทวนซ้ำแบบเว้นระยะคือกุญแจสู่ความจำระยะยาวนะ'
+                ],
+                vikram: [
+                    'ยอดเยี่ยม! เราไปจับคำศัพท์ใหม่ๆ เพิ่มกันเถอะ!',
+                    'ทุกคำที่จำได้ คือก้าวสำคัญสู่ถ้วยรางวัล!',
+                    'เก่งมากเพื่อน! ด่านบอสอยู่ไม่ไกลเกินเอื้อมแล้ว',
+                    'ลองฟังเสียงช้า 0.62x ดูสิ ฟังออกชัดทุกพยางค์เลย'
+                ],
+                lucy: [
+                    'เย้! เก่งสุดๆ ไปเลย ฉันเชียร์อยู่ตรงนี้นะ!',
+                    'เปิดเรื่องสั้นอ่านทบทวนคำศัพท์ก็สนุกไม่แพ้กันนะ',
+                    'ว้าว ความคืบหน้าพุ่งไวมาก ลุยต่ออีกสักด่านไหม?',
+                    'ภูมิใจในตัวเธอเลย! วันนี้เก็บ XP ได้เพียบแน่'
+                ]
+            };
+            const castBurstColors = {
+                oxowl: ['#22c55e', '#4ade80', '#facc15', '#38bdf8'],
+                lin: ['#ef4444', '#facc15', '#fb923c', '#38bdf8'],
+                teo: ['#6366f1', '#38bdf8', '#f59e0b', '#a855f7'],
+                vikram: ['#ec4899', '#38bdf8', '#facc15', '#22c55e'],
+                lucy: ['#f59e0b', '#fb7185', '#38bdf8', '#4ade80']
+            };
+            const quotes = castQuotesMap[castId] || castQuotesMap.oxowl;
             mascotBtn.classList.remove('is-cheering');
             void mascotBtn.offsetWidth;
             mascotBtn.classList.add('is-cheering');
+            OxMotion.burst(mascotBtn, { colors: castBurstColors[castId] || castBurstColors.oxowl, count: 9, spread: 56 });
             let pop = mascotBtn.querySelector('.mascot-speech-pop');
             if (pop) pop.remove();
             pop = document.createElement('span');
@@ -10999,7 +11798,7 @@ document.addEventListener('DOMContentLoaded', () => {
             anyMascot._speechTimer = setTimeout(() => {
                 mascotBtn.classList.remove('is-cheering');
                 if (pop && pop.parentNode) pop.remove();
-            }, 2600);
+            }, 2400);
             return;
         }
         const stageBtn = e.target.closest('[data-stage-id]');
@@ -11251,13 +12050,13 @@ document.addEventListener('DOMContentLoaded', () => {
         return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 
-    // 1. Cast SVG Characters (Full-Figure Expressive Vector Mascots x 3 Moods: calm | happy | retry)
+    // 1. Cast SVG Characters (Full-Figure 2.5D Expressive Vector Mascots x 3 Moods: calm | happy | retry)
     const OX_CAST_PALETTES = [
-        { name: 'OxOwl', skin: '#22c55e', accent: '#16a34a', shirt: '#38bdf8', pants: '#0369a1', shoes: '#1e293b', isOwl: true },
-        { name: 'Lin', skin: '#fde68a', accent: '#f59e0b', shirt: '#ff4b4b', pants: '#dc2626', shoes: '#f8fafc', headband: '#facc15', isOwl: false },
-        { name: 'Teo', skin: '#fdba74', accent: '#ea580c', shirt: '#6366f1', pants: '#312e81', shoes: '#f1f5f9', glasses: true, collar: '#e0e7ff' },
-        { name: 'Vikram', skin: '#f5c28b', accent: '#0ea5e9', shirt: '#ec4899', pants: '#0284c7', shoes: '#475569', turban: '#0ea5e9', beard: '#1e293b' },
-        { name: 'Lucy', skin: '#fed7aa', accent: '#d97706', shirt: '#fbbf24', pants: '#d97706', shoes: '#78350f', buns: '#1e293b' }
+        { id: 'oxowl', name: 'OxOwl', skin: 'url(#oxg-owl-body)', accent: '#16a34a', shirt: 'url(#oxg-book-blue)', pants: '#0369a1', shoes: '#1e293b', isOwl: true },
+        { id: 'lin', name: 'Lin', skin: 'url(#oxg-skin-lin)', skinStroke: '#d97706', accent: '#f59e0b', shirt: 'url(#oxg-shirt-lin)', shirtStroke: '#b91c1c', pants: '#1e293b', shoes: '#ffffff', headband: 'url(#oxg-gold)', isOwl: false },
+        { id: 'teo', name: 'Teo', skin: 'url(#oxg-skin-teo)', skinStroke: '#c2410c', accent: '#ea580c', shirt: 'url(#oxg-shirt-teo)', shirtStroke: '#3730a3', pants: '#312e81', shoes: '#f1f5f9', glasses: true, collar: '#e0e7ff' },
+        { id: 'vikram', name: 'Vikram', skin: 'url(#oxg-skin-vikram)', skinStroke: '#b45309', accent: '#0ea5e9', shirt: 'url(#oxg-shirt-vikram)', shirtStroke: '#be185d', pants: '#0284c7', shoes: '#334155', turban: 'url(#oxg-turban-vikram)', beard: '#1e293b' },
+        { id: 'lucy', name: 'Lucy', skin: 'url(#oxg-skin-lucy)', skinStroke: '#d97706', accent: '#d97706', shirt: 'url(#oxg-shirt-lucy)', shirtStroke: '#b45309', pants: '#78350f', shoes: '#ffffff', buns: '#1e293b' }
     ];
 
     function renderCastAvatar(castIdx = 0, mood = 'calm', reactText = '') {
@@ -11269,7 +12068,7 @@ document.addEventListener('DOMContentLoaded', () => {
             : '';
         const sparklesSvg = isHappy
             ? `<g class="ox-cast-sparkles">
-        <path d="M12 20l2-5 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#facc15"/>
+        <path d="M12 20l2-5 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="url(#oxg-gold)"/>
         <path d="M90 18l1.6-4 1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6Z" fill="#58cc02"/>
         <circle cx="94" cy="54" r="2.8" fill="#1cb0f6"/>
         <circle cx="10" cy="60" r="2.5" fill="#fb923c"/>
@@ -11277,54 +12076,22 @@ document.addEventListener('DOMContentLoaded', () => {
             : '';
 
         if (p.isOwl) {
-            const eyesSvg = isHappy
-                ? `<g>
-          <circle cx="43" cy="48" r="10.5" fill="#fff"/>
-          <circle cx="67" cy="48" r="10.5" fill="#fff"/>
-          <path d="M37 49c3-5 9-5 12 0" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round" fill="none"/>
-          <path d="M61 49c3-5 9-5 12 0" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round" fill="none"/>
-         </g>`
-                : `<g class="ox-eyes">
-          <circle cx="43" cy="49" r="10.5" fill="#fff"/>
-          <circle cx="67" cy="49" r="10.5" fill="#fff"/>
-          <circle cx="44" cy="49" r="4.6" fill="#0f172a"/>
-          <circle cx="66" cy="49" r="4.6" fill="#0f172a"/>
-          <circle cx="45.8" cy="47.2" r="1.6" fill="#fff"/>
-          <circle cx="67.8" cy="47.2" r="1.6" fill="#fff"/>
-          ${isRetry ? '<path d="M35 39l13 3M75 39l-13 3" stroke="#15803d" stroke-width="2.5" stroke-linecap="round"/>' : ''}
-         </g>`;
-            const beakMouth = isHappy
-                ? '<path d="M47 57c5 7 11 7 16 0Z" fill="#f59e0b" stroke="#d97706" stroke-width="1.8" stroke-linejoin="round"/>'
-                : isRetry
-                    ? '<path d="M49 62c4-2.5 8-2.5 12 0" stroke="#d97706" stroke-width="2.4" stroke-linecap="round" fill="none"/>'
-                    : '<path d="M50 58h10l-5 6-5-6Z" fill="#f59e0b"/>';
-            return `${badgeHtml}<svg class="ox-mascot-svg" width="94" height="108" viewBox="0 0 110 124" fill="none" aria-hidden="true">
-        ${sparklesSvg}
-        <ellipse cx="55" cy="115" rx="28" ry="6" fill="rgba(15,23,42,0.12)"/>
-        <g class="ox-body-float">
-          <rect x="40" y="96" width="10" height="15" rx="5" fill="#f59e0b"/>
-          <rect x="60" y="96" width="10" height="15" rx="5" fill="#f59e0b"/>
-          <g class="ox-wing-l"><path d="M26 55c-11 6-12 24-2 29 5 2.5 8-4 7-15Z" fill="${p.accent}"/></g>
-          <g class="ox-wing-r"><path d="M84 55c11 6 12 24 2 29-5 2.5-8-4-7-15Z" fill="${p.accent}"/></g>
-          <rect x="26" y="25" width="58" height="76" rx="29" fill="${p.skin}"/>
-          <ellipse cx="55" cy="79" rx="18" ry="15" fill="rgba(255,255,255,0.22)"/>
-          <path d="M33 27c0-12 44-12 44 0" fill="${p.accent}"/>
-          ${eyesSvg}
-          ${isHappy ? '<circle cx="33" cy="57" r="4" fill="#fda4af" opacity="0.88"/><circle cx="77" cy="57" r="4" fill="#fda4af" opacity="0.88"/>' : ''}
-          ${beakMouth}
-        </g>
-      </svg>`;
+            return renderOxOwlSvg({ mode: 'cast', mood, badgeHtml, sparklesSvg });
         }
 
         const humanEyes = isHappy
-            ? `<path d="M38 47c3-5 8-5 11 0" stroke="#0f172a" stroke-width="3" stroke-linecap="round" fill="none"/>
-       <path d="M61 47c3-5 8-5 11 0" stroke="#0f172a" stroke-width="3" stroke-linecap="round" fill="none"/>`
+            ? `<g class="ox-eyes">
+        <path d="M38 47c3-5 8-5 11 0" stroke="#0f172a" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <path d="M61 47c3-5 8-5 11 0" stroke="#0f172a" stroke-width="3" stroke-linecap="round" fill="none"/>
+       </g>`
             : `<g class="ox-eyes">
-        <circle cx="44" cy="46" r="3.5" fill="#0f172a"/>
-        <circle cx="66" cy="46" r="3.5" fill="#0f172a"/>
-        <circle cx="45.2" cy="44.8" r="1.2" fill="#fff"/>
-        <circle cx="67.2" cy="44.8" r="1.2" fill="#fff"/>
-        ${isRetry ? '<path d="M38 39l10 2.5M72 39l-10 2.5" stroke="#7c2d12" stroke-width="2.2" stroke-linecap="round"/>' : ''}
+        <circle cx="44" cy="46" r="3.8" fill="#0f172a"/>
+        <circle cx="66" cy="46" r="3.8" fill="#0f172a"/>
+        <circle cx="45.3" cy="44.5" r="1.4" fill="#ffffff"/>
+        <circle cx="67.3" cy="44.5" r="1.4" fill="#ffffff"/>
+        <circle cx="42.8" cy="47.5" r="0.7" fill="#ffffff" opacity="0.75"/>
+        <circle cx="64.8" cy="47.5" r="0.7" fill="#ffffff" opacity="0.75"/>
+        ${isRetry ? '<path d="M38 38.5l10 2.5M72 38.5l-10 2.5" stroke="#7c2d12" stroke-width="2.2" stroke-linecap="round"/>' : ''}
        </g>`;
         const mouthSvg = isHappy
             ? '<path d="M44 58c6 8 16 8 22 0Z" fill="#e11d48" stroke="#9f1239" stroke-width="1.8" stroke-linejoin="round"/>'
@@ -11332,42 +12099,53 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? '<path d="M47 63c4-3 12-3 16 0" stroke="#7c2d12" stroke-width="2.4" stroke-linecap="round" fill="none"/>'
                 : '<path d="M48 60c5 3.5 9 3.5 14 0" stroke="#7c2d12" stroke-width="2.4" stroke-linecap="round" fill="none"/>';
         const headwear = p.turban
-            ? `<ellipse cx="55" cy="24" rx="22" ry="13" fill="${p.turban}"/><circle cx="55" cy="18" r="4.5" fill="#38bdf8"/>`
+            ? `<ellipse cx="55" cy="24" rx="23" ry="13.5" fill="${p.turban}" stroke="#0369a1" stroke-width="1.4"/>
+               <path d="M38 22c10-6 24-6 34 0" stroke="rgba(255,255,255,0.45)" stroke-width="2.2" stroke-linecap="round"/>
+               <circle cx="55" cy="17.5" r="4.5" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1"/>`
             : p.headband
-                ? `<path d="M34 33c0-13 9-19 21-19s21 6 21 19Z" fill="#facc15"/><rect x="33" y="29" width="44" height="7" rx="3.5" fill="${p.headband}"/>`
+                ? `<path d="M34 33c0-13 9-19 21-19s21 6 21 19Z" fill="#0f172a"/>
+                   <rect x="33" y="29" width="44" height="7" rx="3.5" fill="${p.headband}" stroke="#b45309" stroke-width="1.1"/>`
                 : p.buns
-                    ? `<circle cx="55" cy="15" r="9" fill="${p.buns}"/><path d="M34 38c0-13 9-20 21-20s21 7 21 20c-5-5-12-7-21-7s-16 2-21 7Z" fill="${p.buns}"/>`
-                    : `<path d="M34 38c0-13 9-20 21-20s21 7 21 20c-5-5-12-7-21-7s-16 2-21 7Z" fill="${p.hair || '#1e293b'}"/>`;
+                    ? `<circle cx="35" cy="21" r="8.5" fill="${p.buns}"/>
+                       <circle cx="75" cy="21" r="8.5" fill="${p.buns}"/>
+                       <path d="M34 38c0-13 9-20 21-20s21 7 21 20c-5-5-12-7-21-7s-16 2-21 7Z" fill="${p.buns}"/>`
+                    : `<path d="M34 38c0-13 9-20 21-20s21 7 21 20c-5-5-12-7-21-7s-16 2-21 7Z" fill="#1e293b"/>`;
         const beardSvg = p.beard
             ? `<path d="M35 53c0 17 9 27 20 27s20-10 20-27c-5 5-12 8-20 8s-15-3-20-8Z" fill="${p.beard}"/>`
             : '';
         const glassesSvg = p.glasses
             ? `<rect x="35" y="40" width="16" height="12" rx="4" stroke="#0f172a" stroke-width="2.3" fill="rgba(255,255,255,0.28)"/>
          <rect x="59" y="40" width="16" height="12" rx="4" stroke="#0f172a" stroke-width="2.3" fill="rgba(255,255,255,0.28)"/>
-         <line x1="51" y1="45" x2="59" y2="45" stroke="#0f172a" stroke-width="2.3"/>`
+         <line x1="51" y1="45" x2="59" y2="45" stroke="#0f172a" stroke-width="2.3"/>
+         <line x1="39" y1="49" x2="46" y2="43" stroke="rgba(255,255,255,0.75)" stroke-width="1.8" stroke-linecap="round"/>
+         <line x1="63" y1="49" x2="70" y2="43" stroke="rgba(255,255,255,0.75)" stroke-width="1.8" stroke-linecap="round"/>`
             : '';
         const armsSvg = isHappy
-            ? `<g class="ox-wing-l"><rect x="14" y="46" width="13" height="28" rx="6.5" transform="rotate(-28 20 60)" fill="${p.shirt}"/></g>
-         <g class="ox-wing-r"><rect x="83" y="46" width="13" height="28" rx="6.5" transform="rotate(28 89 60)" fill="${p.shirt}"/></g>`
-            : `<g class="ox-wing-l"><rect x="19" y="70" width="13" height="24" rx="6.5" fill="${p.shirt}"/></g>
-         <g class="ox-wing-r"><rect x="78" y="70" width="13" height="24" rx="6.5" fill="${p.shirt}"/></g>`;
+            ? `<g class="ox-wing-l"><rect x="14" y="46" width="13" height="28" rx="6.5" transform="rotate(-28 20 60)" fill="${p.shirt}" stroke="${p.shirtStroke || '#1e293b'}" stroke-width="1.3"/></g>
+         <g class="ox-wing-r"><rect x="83" y="46" width="13" height="28" rx="6.5" transform="rotate(28 89 60)" fill="${p.shirt}" stroke="${p.shirtStroke || '#1e293b'}" stroke-width="1.3"/></g>`
+            : `<g class="ox-wing-l"><rect x="19" y="70" width="13" height="24" rx="6.5" fill="${p.shirt}" stroke="${p.shirtStroke || '#1e293b'}" stroke-width="1.3"/></g>
+         <g class="ox-wing-r"><rect x="78" y="70" width="13" height="24" rx="6.5" fill="${p.shirt}" stroke="${p.shirtStroke || '#1e293b'}" stroke-width="1.3"/></g>`;
 
         return `${badgeHtml}<svg class="ox-mascot-svg" width="94" height="108" viewBox="0 0 110 124" fill="none" aria-hidden="true">
       ${sparklesSvg}
-      <ellipse cx="55" cy="115" rx="28" ry="6" fill="rgba(15,23,42,0.12)"/>
+      <ellipse cx="55" cy="115" rx="28" ry="6" fill="url(#oxg-shadow)"/>
       <g class="ox-body-float">
         <rect x="37" y="96" width="13" height="17" rx="5" fill="${p.pants || '#334155'}"/>
         <rect x="60" y="96" width="13" height="17" rx="5" fill="${p.pants || '#334155'}"/>
-        <rect x="34" y="109" width="17" height="7" rx="3.5" fill="${p.shoes || '#1e293b'}"/>
-        <rect x="59" y="109" width="17" height="7" rx="3.5" fill="${p.shoes || '#1e293b'}"/>
+        <rect x="34" y="109" width="17" height="7" rx="3.5" fill="${p.shoes || '#1e293b'}" stroke="#cbd5e1" stroke-width="1"/>
+        <rect x="59" y="109" width="17" height="7" rx="3.5" fill="${p.shoes || '#1e293b'}" stroke="#cbd5e1" stroke-width="1"/>
         ${armsSvg}
-        <rect x="29" y="64" width="52" height="36" rx="18" fill="${p.shirt}"/>
+        <rect x="29" y="64" width="52" height="36" rx="18" fill="${p.shirt}" stroke="${p.shirtStroke || '#1e293b'}" stroke-width="1.4"/>
+        <path d="M38 69c9-3 25-3 34 0" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-linecap="round"/>
         ${p.collar ? `<path d="M44 65l11 10 11-10" stroke="${p.collar}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
-        <rect x="33" y="21" width="44" height="46" rx="21" fill="${p.skin}"/>
+        <circle cx="32" cy="46" r="4.5" fill="${p.skin}" stroke="${p.skinStroke || '#b45309'}" stroke-width="1.1"/>
+        <circle cx="78" cy="46" r="4.5" fill="${p.skin}" stroke="${p.skinStroke || '#b45309'}" stroke-width="1.1"/>
+        <rect x="33" y="21" width="44" height="46" rx="21" fill="${p.skin}" stroke="${p.skinStroke || '#b45309'}" stroke-width="1.4"/>
         ${headwear}
         ${humanEyes}
         ${glassesSvg}
-        ${isHappy ? '<circle cx="38" cy="54" r="3.6" fill="#fda4af" opacity="0.88"/><circle cx="72" cy="54" r="3.6" fill="#fda4af" opacity="0.88"/>' : ''}
+        <circle cx="38" cy="54" r="3.6" fill="#fda4af" opacity="${isHappy ? '0.88' : '0.52'}"/>
+        <circle cx="72" cy="54" r="3.6" fill="#fda4af" opacity="${isHappy ? '0.88' : '0.52'}"/>
         ${beardSvg}
         ${mouthSvg}
       </g>
@@ -13434,21 +14212,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const dlgTokenSet = (txt) => new Set(
       String(txt || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2 && !DLG_STOP_WORDS.has(t))
     );
-    const hasHighTokenOverlap = (cand) => {
+    const hasOverlapWithSet = (cand, promptSet) => {
       if (!cand || !cand.promptEn) return true;
       const cToks = dlgTokenSet(cand.promptEn);
       if (cToks.size === 0) return false;
-      for (const prevPrompt of usedDialogues) {
+      for (const prevPrompt of promptSet) {
         const pToks = dlgTokenSet(prevPrompt);
         if (pToks.size === 0) continue;
         let inter = 0;
         cToks.forEach(t => { if (pToks.has(t)) inter++; });
         const union = cToks.size + pToks.size - inter;
-        if (union > 0 && (inter / union) >= 0.72) return true;
+        if (union > 0 && (inter / union) >= 0.70) return true;
       }
       return false;
     };
-    const isFreshCurated = (d) => d && !usedDialogues.has(d.promptEn) && !hasHighTokenOverlap(d) && !recentSet.has(d.promptEn) && !globalRecentDlgSet.has(d.promptEn);
+    const hasHighTokenOverlap = (cand) => hasOverlapWithSet(cand, usedDialogues);
+    const hasGlobalNearDup = (cand) => hasOverlapWithSet(cand, globalRecentDlgSet);
+    const isFreshCurated = (d) => d && !usedDialogues.has(d.promptEn) && !hasHighTokenOverlap(d) && !hasGlobalNearDup(d) && !recentSet.has(d.promptEn) && !globalRecentDlgSet.has(d.promptEn);
     const isStageFreshCurated = (d) => d && !usedDialogues.has(d.promptEn) && !hasHighTokenOverlap(d) && !recentSet.has(d.promptEn);
     const isUnusedCurated = (d) => d && !usedDialogues.has(d.promptEn) && !hasHighTokenOverlap(d);
     const recordChoice = (dlg, matchesStepWord) => {
@@ -14398,7 +15178,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let lessonTransitionTimer = 0;
   function transitionToNextLessonStep() {
-    if (!activeLesson) return;
+    if (!activeLesson || activeLesson._isTransitioning) return;
+    activeLesson._isTransitioning = true;
+    safeCancelSpeech();
+    stopActiveAudioPlayback();
     const body = $('lesson-stage-body');
     clearTimeout(lessonTransitionTimer);
     if (!body || prefersReducedMotion()) {
@@ -14418,6 +15201,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderCurrentLessonStep() {
     if (!activeLesson) return;
+    activeLesson._isTransitioning = false;
     clearTimeout(lessonTransitionTimer);
     flushTileSpeechQueue(false);
     const body = $('lesson-stage-body');
@@ -14636,8 +15420,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
                         <div class="lesson-audio-tools">
                             <button type="button" class="glass-btn-icon small lesson-speak-uk-btn" title="ฟังสำเนียงอังกฤษ (UK)" aria-label="ฟังสำเนียง UK">UK</button>
-                            <button type="button" class="glass-btn-icon small lesson-speak-slow-btn" title="ฟังช้า (0.62x)" aria-label="ฟังเสียงช้า">${oxIcon('clock', 15)}</button>
-                            <button type="button" class="glass-btn-icon speak-btn lesson-speak-btn" aria-label="ฟังเสียงอ่าน">
+                            <button type="button" class="glass-btn-icon small lesson-speak-slow-btn" title="ฟังช้า 0.62x (กด S)" aria-label="ฟังเสียงช้า (กด S)">${oxIcon('clock', 15)}</button>
+                            <button type="button" class="glass-btn-icon speak-btn lesson-speak-btn" title="ฟังเสียงอ่าน (กด R)" aria-label="ฟังเสียงอ่าน (กด R)">
                                 ${oxIcon('speaker', 17)}
                             </button>
                         </div>
@@ -14657,6 +15441,7 @@ document.addEventListener('DOMContentLoaded', () => {
       body.querySelector('.lesson-speak-uk-btn')?.addEventListener('click', (e) => speakWordOverride(w.word, true, e.currentTarget, { lang: 'en-GB' }));
       body.querySelector('.lesson-speak-slow-btn')?.addEventListener('click', (e) => speakWordOverride(w.example || w.word, true, e.currentTarget, { rate: 0.62 }));
       const advanceIntro = () => {
+        if (!activeLesson || activeLesson._isTransitioning) return;
         if (!step._countedProgress) {
           step._countedProgress = true;
           activeLesson.clearedCount = Math.min(activeLesson.initialTotal || activeLesson.queue.length, (activeLesson.clearedCount || 0) + 1);
@@ -14806,8 +15591,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
                     <h2 class="lesson-prompt-heading" style="font-size:1.55rem;">${escapeHtml(w.translation)}</h2>
                     <div class="lesson-audio-tools">
-                        <button type="button" class="glass-btn-icon small lesson-speak-slow-btn" title="ฟังช้า (0.62x)" aria-label="ฟังเสียงช้า">${oxIcon('clock', 15)}</button>
-                        <button type="button" class="glass-btn-icon small speak-btn lesson-speak-btn" aria-label="ฟังคำใบ้เสียง">${oxIcon('speaker', 15)}</button>
+                        <button type="button" class="glass-btn-icon small lesson-speak-slow-btn" title="ฟังช้า 0.62x (กด S)" aria-label="ฟังเสียงช้า (กด S)">${oxIcon('clock', 15)}</button>
+                        <button type="button" class="glass-btn-icon small speak-btn lesson-speak-btn" title="ฟังคำใบ้เสียง (กด R)" aria-label="ฟังคำใบ้เสียง (กด R)">${oxIcon('speaker', 15)}</button>
                     </div>
                 </div>
                 ${sentenceHtml}
@@ -14848,8 +15633,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         <button type="button" class="lesson-cast-avatar" data-cast-idx="${Number(step.castIdx || 0)}" title="แตะเพื่อรับกำลังใจ">${renderCastAvatar(step.castIdx, 'calm')}</button>
                         <div class="lesson-speech-bubble">
                             <div class="lesson-audio-tools">
-                                <button type="button" class="glass-btn-icon small speak-btn lesson-speak-btn" aria-label="ฟังประโยค">${oxIcon('speaker', 15)}</button>
-                                <button type="button" class="glass-btn-icon small lesson-speak-slow-btn" title="ฟังช้า (0.62x)" aria-label="ฟังเสียงช้า">${oxIcon('clock', 15)}</button>
+                                <button type="button" class="glass-btn-icon small speak-btn lesson-speak-btn" title="ฟังประโยค (กด R)" aria-label="ฟังประโยค (กด R)">${oxIcon('speaker', 15)}</button>
+                                <button type="button" class="glass-btn-icon small lesson-speak-slow-btn" title="ฟังช้า 0.62x (กด S)" aria-label="ฟังเสียงช้า (กด S)">${oxIcon('clock', 15)}</button>
                             </div>
                             <span>${renderHintableSentenceHtml(dlg.promptEn)}<small class="lesson-dialogue-th" hidden>${escapeHtml(dlg.promptTh)}</small></span>
                         </div>
@@ -14967,10 +15752,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 <span class="lesson-prompt-tag">ฝึกฟัง & เรียงวลี${retryTag}</span>
                 <h2 class="lesson-prompt-heading">แตะคำที่คุณได้ยิน</h2>
                 <div class="lesson-audio-duo">
-                    <button type="button" class="lesson-spk-btn-3d lesson-spk-normal" aria-label="ฟังเสียงปกติ">
+                    <button type="button" class="lesson-spk-btn-3d lesson-spk-normal" title="ฟังเสียงปกติ (กด R)" aria-label="ฟังเสียงปกติ (กด R)">
                         <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
                     </button>
-                    <button type="button" class="lesson-spk-btn-3d lesson-spk-turtle" title="ฟังช้าลง (0.62x)" aria-label="ฟังเสียงช้าๆ">
+                    <button type="button" class="lesson-spk-btn-3d lesson-spk-turtle" title="ฟังช้าลง 0.62x (กด S)" aria-label="ฟังเสียงช้าๆ (กด S)">
                         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 10 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a8 8 0 1 0-16 0v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3l2-4h4Z"/><path d="M4.82 7.9 8 10"/><path d="M15.18 7.9 12 10"/><path d="M16.93 10H20a2 2 0 0 1 0 4H2"/></svg>
                     </button>
                 </div>
@@ -14994,7 +15779,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (step.type === 'order_en_to_th' || step.type === 'order_th_to_en') {
       const isThaiTarget = step.type === 'order_en_to_th';
       const bubbleHtml = isThaiTarget
-        ? `<div class="lesson-audio-tools"><button type="button" class="glass-btn-icon small speak-btn lesson-speak-btn" aria-label="ฟังเสียงประโยค">${oxIcon('speaker', 15)}</button><button type="button" class="glass-btn-icon small lesson-speak-slow-btn" title="ฟังช้า (0.62x)" aria-label="ฟังเสียงช้า">${oxIcon('clock', 15)}</button></div><span>${renderHintableSentenceHtml(step.promptEn)}</span>`
+        ? `<div class="lesson-audio-tools"><button type="button" class="glass-btn-icon small speak-btn lesson-speak-btn" title="ฟังเสียงประโยค (กด R)" aria-label="ฟังเสียงประโยค (กด R)">${oxIcon('speaker', 15)}</button><button type="button" class="glass-btn-icon small lesson-speak-slow-btn" title="ฟังช้า 0.62x (กด S)" aria-label="ฟังเสียงช้า (กด S)">${oxIcon('clock', 15)}</button></div><span>${renderHintableSentenceHtml(step.promptEn)}</span>`
         : `<span>${escapeHtml(step.promptTh)}</span>`;
       body.innerHTML = `
                 ${retryTag ? `<span class="lesson-prompt-tag">ทบทวนอีกครั้ง</span>` : ''}
@@ -15055,7 +15840,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (angle === 'th_to_en') {
       bubbleText = `<span>${escapeHtml(w.translation)}</span>`;
     } else {
-      bubbleText = `<button type="button" class="glass-btn-icon small speak-btn lesson-speak-btn" aria-label="ฟังเสียงอ่าน">${oxIcon('speaker', 15)}</button><span>${escapeHtml(w.word)} <small style="color:var(--text-muted); font-weight:600;">${escapeHtml(w.phonetic || '')}</small></span>`;
+      bubbleText = `<button type="button" class="glass-btn-icon small speak-btn lesson-speak-btn" title="ฟังเสียงอ่าน (กด R)" aria-label="ฟังเสียงอ่าน (กด R)">${oxIcon('speaker', 15)}</button><span>${escapeHtml(w.word)} <small style="color:var(--text-muted); font-weight:600;">${escapeHtml(w.phonetic || '')}</small></span>`;
     }
 
     const optsHtml = (step.options || []).map((optIdx, n) => {
@@ -15753,7 +16538,7 @@ document.addEventListener('DOMContentLoaded', () => {
         wordIdx: Number(wIdxStr),
         word: wordsData[Number(wIdxStr)],
         isCorrect: res === 'known'
-      })).filter(o => o.word);
+      })).filter(o => o.word).sort((a, b) => Number(a.isCorrect) - Number(b.isCorrect));
       const mistakeIndices = outcomeEntries.filter(o => !o.isCorrect).map(o => o.wordIdx);
       const wordsSummaryHtml = outcomeEntries.length > 0 ? `
                     <div class="lesson-complete-words">
@@ -15879,8 +16664,10 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   $('btn-lesson-continue')?.addEventListener('click', () => {
-    if (!activeLesson || !activeLesson.awaitingNext) return;
+    if (!activeLesson || !activeLesson.awaitingNext || activeLesson._isTransitioning) return;
     if (performance.now() - (activeLesson._feedbackShownAt || 0) < 260) return;
+    safeCancelSpeech();
+    stopActiveAudioPlayback();
     activeLesson.index++;
     if (activeLesson.index < activeLesson.queue.length) {
       SoundFX.next();
@@ -16061,7 +16848,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!inTextField && step.type === 'pair_match' && ['1', '2', '3', '4', '5', '6', '7', '8'].includes(e.key)) {
       const num = Number(e.key);
-      const colSel = num <= 4 ? '#lesson-pair-left .lesson-pair-card' : '#lesson-pair-right .lesson-pair-card';
+      const colSel = num <= 4 ? '#lesson-pair-grid .lesson-pair-tile.is-left' : '#lesson-pair-grid .lesson-pair-tile.is-right';
       const idx = num <= 4 ? (num - 1) : (num - 5);
       const cards = document.querySelectorAll(colSel);
       const targetCard = cards[idx];
@@ -16847,6 +17634,15 @@ document.addEventListener('DOMContentLoaded', () => {
       const sel = /** @type {HTMLSelectElement|null} */ ($(selId));
       if (!sel) return;
       const ranked = getRankedVoicesForAccent(accent);
+      const isGoogleLocked = ranked.length === 1 && /google us english/i.test(String(ranked[0]?.voice?.name || ''));
+      if (isGoogleLocked) {
+        const item = ranked[0];
+        const uri = item.voice.voiceURI || item.voice.name;
+        const shortName = item.voice.name.replace(/^Microsoft\s+/i, '');
+        sel.innerHTML = `<option value="${escapeHtml(uri)}">${escapeHtml(`${shortName} [${item.lang}] · ${item.badge}`)}</option>`;
+        sel.value = uri;
+        return;
+      }
       const best = ranked[0];
       const autoLabel = best
         ? `อัตโนมัติ (แนะนำ: ${best.voice.name.replace(/^Microsoft\s+/i, '').slice(0, 34)} · ${best.badge})`
@@ -16867,13 +17663,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const hintEl = $('prof-voice-hint');
     if (hintEl) {
-      const bestUs = getRankedVoicesForAccent('US')[0];
-      const bestUk = getRankedVoicesForAccent('UK')[0];
-      const hasHighQuality = (bestUs && bestUs.score >= 290) || (bestUk && bestUk.score >= 290);
-      if (hasHighQuality) {
-        hintEl.textContent = '✓ พบเสียง Neural / Natural คุณภาพสูงบนอุปกรณ์นี้แล้ว (ใช้งานอัตโนมัติสำหรับประโยค)';
+      const hasGoogleUs = Boolean(findGoogleUsVoice());
+      if (hasGoogleUs) {
+        hintEl.textContent = '✓ ใช้เสียง Google US English เป็นเสียงหลักเพื่อความชัดเจนและฟังง่ายที่สุด (มีเสียงสำรองอัตโนมัติบนอุปกรณ์ที่ไม่มี Google Voice)';
       } else {
-        hintEl.textContent = 'ใช้เสียงในเครื่องเป็นตัวสำรอง — หากใช้ Microsoft Edge หรือ Chrome จะมีเสียง Online Neural ที่เหมือนคนจริงยิ่งขึ้น';
+        const bestUs = getRankedVoicesForAccent('US')[0];
+        const bestUk = getRankedVoicesForAccent('UK')[0];
+        const hasHighQuality = (bestUs && bestUs.score >= 290) || (bestUk && bestUk.score >= 290);
+        hintEl.textContent = hasHighQuality
+          ? '✓ พบเสียง Neural / Natural คุณภาพสูงบนอุปกรณ์นี้แล้ว (ใช้งานอัตโนมัติ)'
+          : 'ใช้เสียงในเครื่องเป็นตัวสำรอง — หากใช้ Chrome หรือ Edge จะมีเสียง Google US English ที่ฟังชัดเจนยิ่งขึ้น';
       }
     }
   }
@@ -17463,10 +18262,10 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   $('more-human-audio-btn')?.addEventListener('click', () => {
     preferHumanAudio = !preferHumanAudio;
-    storage.set('ox3k_human_audio', preferHumanAudio);
+    storage.set('ox3k_human_audio_v2', preferHumanAudio);
     SoundFX.toggle(preferHumanAudio);
     renderProfile();
-    showToast(preferHumanAudio ? 'เปิดใช้เสียงเจ้าของภาษา MP3 ก่อนเสียงสังเคราะห์แล้ว' : 'เปลี่ยนเป็นใช้เสียงสังเคราะห์บนอุปกรณ์');
+    showToast(preferHumanAudio ? 'เปิดใช้เสียงเจ้าของภาษา MP3 ก่อนเสียงสังเคราะห์แล้ว' : 'เปลี่ยนเป็นใช้เสียง Google / สังเคราะห์บนอุปกรณ์');
   });
   ['US', 'UK'].forEach(acc => {
     const selId = acc === 'US' ? 'prof-voice-us' : 'prof-voice-uk';
@@ -17863,13 +18662,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!prefersReducedMotion()) {
       const obs = new IntersectionObserver((entries) => {
+        let revealedAny = false;
         entries.forEach(entry => {
           if (entry.isIntersecting) {
             entry.target.classList.remove('ox-reveal-pending');
             entry.target.classList.add('ox-revealed');
             obs.unobserve(entry.target);
+            revealedAny = true;
           }
         });
+        if (revealedAny) scheduleUnitPathTrails();
       }, { rootMargin: '180px 0px', threshold: 0.01 });
       learnHost._unitObserver = obs;
 
@@ -17883,6 +18685,11 @@ document.addEventListener('DOMContentLoaded', () => {
           u.classList.add('ox-revealed');
         }
       });
+    }
+    if (typeof ResizeObserver === 'function' && !learnHost._trailResizeObserver) {
+      const ro = new ResizeObserver(() => scheduleUnitPathTrails());
+      ro.observe(learnUnitsContainer);
+      learnHost._trailResizeObserver = ro;
     }
   }
 
@@ -17900,6 +18707,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   onRenderLearnDashboardHook = renderLearnDashboard;
+  onReadingComfortChangedHook = scheduleUnitPathTrails;
 
   onScreenShownHook = (name) => {
     if (name !== 'learn' && typeof closeNodePopover === 'function') closeNodePopover(false, true);
@@ -21382,6 +22190,23 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
   initGrammarAcademyBindings();
+
+  // Smart Boot Splash Real Readiness Gate: warm Web Speech voices & reveal immediately on first painted frame
+  (function scheduleBootSplashDismissal() {
+    try {
+      if (window.speechSynthesis && typeof window.speechSynthesis.getVoices === 'function') {
+        window.speechSynthesis.getVoices();
+      }
+    } catch (_) { }
+    const dismiss = /** @type {any} */ (window).__oxDismissBootSplash;
+    if (typeof dismiss !== 'function') return;
+    const fontsReady = (document.fonts && document.fonts.ready)
+      ? Promise.race([document.fonts.ready.catch(() => {}), new Promise(r => setTimeout(r, 350))])
+      : Promise.resolve();
+    fontsReady.then(() => {
+      requestAnimationFrame(() => dismiss());
+    });
+  })();
 
   // Expose Targeted Practice
   /** @type {any} */ (window).startTargetedPractice = function (category) {

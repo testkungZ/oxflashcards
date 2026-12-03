@@ -53,6 +53,181 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800;900&family=Prompt:wght@300;400;500;600;700;800;900&display=swap"
         rel="stylesheet">
+    <script>
+        (function () {
+            try {
+                var raw = localStorage.getItem('ox3k_theme_mode');
+                var mode = raw ? raw.replace(/^"+|"+$/g, '') : 'light';
+                var isDark = mode === 'dark' || (mode === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                if (isDark) document.documentElement.classList.add('ox-boot-dark');
+                var rawMm = localStorage.getItem('ox3k_motion_mode_v1');
+                var mm = rawMm ? rawMm.replace(/^"+|"+$/g, '') : '';
+                if (mm === 'off' || (!mm && localStorage.getItem('ox3k_reduce_motion') === 'true')) {
+                    document.documentElement.classList.add('ox-reduce-motion');
+                }
+            } catch (_) { }
+        })();
+    </script>
+    <style id="ox-boot-splash-critical">
+        #ox-boot-splash {
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            background: #f8fafc;
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.3s ease;
+        }
+        html.ox-boot-dark #ox-boot-splash,
+        body.dark-theme #ox-boot-splash {
+            background: #0b1120;
+        }
+        #ox-boot-splash.is-exiting {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        #ox-boot-splash .ox-bs-stage {
+            position: relative;
+            width: 128px;
+            height: 128px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: oxSplashEnter 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+        }
+        #ox-boot-splash.is-exiting .ox-bs-stage {
+            animation: oxSplashExitHop 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        #ox-boot-splash .ox-bs-svg {
+            width: 128px;
+            height: 128px;
+            overflow: visible;
+            display: block;
+        }
+        #ox-boot-splash .ox-bs-owl {
+            transform-box: fill-box;
+            transform-origin: center bottom;
+            animation: oxSplashBob 1.55s ease-in-out infinite;
+        }
+        #ox-boot-splash .ox-bs-shadow {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: oxSplashShadow 1.55s ease-in-out infinite;
+        }
+        #ox-boot-splash .ox-bs-wing-l {
+            transform-box: fill-box;
+            transform-origin: 85% 25%;
+            animation: oxSplashWingL 0.85s ease-in-out infinite;
+        }
+        #ox-boot-splash .ox-bs-wing-r {
+            transform-box: fill-box;
+            transform-origin: 15% 25%;
+            animation: oxSplashWingR 0.85s ease-in-out infinite;
+        }
+        #ox-boot-splash .ox-bs-eyes {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: oxSplashBlink 3.4s ease-in-out infinite;
+        }
+        #ox-boot-splash .ox-bs-note-1 {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: oxSplashNote1 1.7s ease-out infinite;
+        }
+        #ox-boot-splash .ox-bs-note-2 {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: oxSplashNote2 1.7s ease-out 0.65s infinite;
+        }
+        #ox-boot-splash .ox-boot-label {
+            font-family: 'Prompt', 'Inter', system-ui, -apple-system, sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 0.015em;
+            color: #64748b;
+            user-select: none;
+            animation: oxSplashLabelIn 0.36s ease-out 0.08s both, oxSplashTextPulse 1.8s ease-in-out 0.45s infinite;
+        }
+        html.ox-boot-dark #ox-boot-splash .ox-boot-label,
+        body.dark-theme #ox-boot-splash .ox-boot-label {
+            color: #94a3b8;
+        }
+        #app-shell.ox-app-entering {
+            animation: oxAppReveal 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        @keyframes oxSplashEnter {
+            0% { opacity: 0; transform: translateY(18px) scale(0.82); }
+            68% { opacity: 1; transform: translateY(-4px) scale(1.04); }
+            100% { opacity: 1; transform: none; }
+        }
+        @keyframes oxSplashLabelIn {
+            0% { opacity: 0; transform: translateY(8px); }
+            100% { opacity: 1; transform: none; }
+        }
+        @keyframes oxSplashBob {
+            0%, 100% { transform: translateY(0) scale(1.02, 0.97); }
+            45% { transform: translateY(-9px) scale(0.97, 1.035); }
+            72% { transform: translateY(-3px) scale(1, 1); }
+        }
+        @keyframes oxSplashShadow {
+            0%, 100% { transform: scaleX(1) scaleY(1); opacity: 0.9; }
+            45% { transform: scaleX(0.76) scaleY(0.78); opacity: 0.45; }
+        }
+        @keyframes oxSplashWingL {
+            0%, 100% { transform: rotate(4deg); }
+            50% { transform: rotate(-16deg); }
+        }
+        @keyframes oxSplashWingR {
+            0%, 100% { transform: rotate(-6deg); }
+            50% { transform: rotate(22deg); }
+        }
+        @keyframes oxSplashBlink {
+            0%, 44%, 49%, 100% { transform: scaleY(1); }
+            46.5% { transform: scaleY(0.1); }
+        }
+        @keyframes oxSplashNote1 {
+            0% { opacity: 0; transform: translate(0, 6px) scale(0.6) rotate(-10deg); }
+            25% { opacity: 1; }
+            80% { opacity: 0.85; transform: translate(8px, -14px) scale(1) rotate(8deg); }
+            100% { opacity: 0; transform: translate(11px, -20px) scale(0.85) rotate(14deg); }
+        }
+        @keyframes oxSplashNote2 {
+            0% { opacity: 0; transform: translate(0, 6px) scale(0.6) rotate(8deg); }
+            25% { opacity: 1; }
+            80% { opacity: 0.85; transform: translate(-6px, -15px) scale(1) rotate(-8deg); }
+            100% { opacity: 0; transform: translate(-9px, -21px) scale(0.85) rotate(-14deg); }
+        }
+        @keyframes oxSplashTextPulse {
+            0%, 100% { opacity: 0.65; }
+            50% { opacity: 1; }
+        }
+        @keyframes oxSplashExitHop {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-14px) scale(1.09); }
+        }
+        @keyframes oxAppReveal {
+            0% { opacity: 0.01; transform: translateY(10px) scale(0.992); }
+            100% { opacity: 1; transform: none; }
+        }
+        html.ox-reduce-motion #ox-boot-splash *,
+        html.ox-reduce-motion #app-shell.ox-app-entering {
+            animation: none !important;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #ox-boot-splash,
+            #ox-boot-splash *,
+            #app-shell.ox-app-entering {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+    </style>
     <link rel="stylesheet" href="styles.css">
 
     <!-- Google Analytics 4 (Measurement ID synced with Firebase config) -->
@@ -66,6 +241,114 @@
 </head>
 
 <body>
+    <!-- Smart Boot Splash (3-stage motion choreography, dismisses immediately when app is ready) -->
+    <div id="ox-boot-splash" role="status" aria-live="polite" aria-label="กำลังโหลด">
+        <div class="ox-bs-stage" aria-hidden="true">
+            <svg class="ox-bs-svg" width="128" height="128" viewBox="0 0 180 180" focusable="false">
+                <defs>
+                    <linearGradient id="oxbs-body" x1="20%" y1="5%" x2="85%" y2="95%">
+                        <stop offset="0%" stop-color="#4ade80"/>
+                        <stop offset="55%" stop-color="#22c55e"/>
+                        <stop offset="100%" stop-color="#15803d"/>
+                    </linearGradient>
+                    <linearGradient id="oxbs-belly" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#ecfdf5"/>
+                        <stop offset="100%" stop-color="#bbf7d0"/>
+                    </linearGradient>
+                    <linearGradient id="oxbs-wing" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#22c55e"/>
+                        <stop offset="100%" stop-color="#15803d"/>
+                    </linearGradient>
+                    <linearGradient id="oxbs-beak" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#fde047"/>
+                        <stop offset="100%" stop-color="#f59e0b"/>
+                    </linearGradient>
+                    <radialGradient id="oxbs-shadow" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="rgba(15,23,42,0.2)"/>
+                        <stop offset="70%" stop-color="rgba(15,23,42,0.08)"/>
+                        <stop offset="100%" stop-color="rgba(15,23,42,0)"/>
+                    </radialGradient>
+                </defs>
+                <ellipse class="ox-bs-shadow" cx="90" cy="156" rx="44" ry="9" fill="url(#oxbs-shadow)"/>
+                <g class="ox-bs-note-1">
+                    <path d="M133 34v-15l10-3v14" fill="none" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="130" cy="35" r="4" fill="#38bdf8"/>
+                    <circle cx="140" cy="31" r="3.6" fill="#38bdf8"/>
+                </g>
+                <g class="ox-bs-note-2">
+                    <path d="M150 47v-12l7-2" fill="none" stroke="#60a5fa" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="147.5" cy="48" r="3.4" fill="#60a5fa"/>
+                </g>
+                <g class="ox-bs-owl">
+                    <!-- Feet -->
+                    <ellipse cx="75" cy="147" rx="9" ry="4.5" fill="#f59e0b"/>
+                    <ellipse cx="105" cy="147" rx="9" ry="4.5" fill="#f59e0b"/>
+                    <!-- Wings -->
+                    <path class="ox-bs-wing-l" d="M44 92c-16 6-22 25-11 36 8 7 19 0 21-15Z" fill="url(#oxbs-wing)"/>
+                    <path class="ox-bs-wing-r" d="M136 84c17-6 27 8 19 24-6 11-18 10-23-5Z" fill="url(#oxbs-wing)"/>
+                    <!-- Round 2.5D Owl Body + Ear Tufts -->
+                    <path d="M51 54c-4-14 6-22 18-13 6-3 13-5 21-5s15 2 21 5c12-9 22-1 18 13 8 10 11 23 11 40 0 32-20 53-50 53s-50-21-50-53c0-17 3-30 11-40Z" fill="url(#oxbs-body)"/>
+                    <!-- Top specular rim -->
+                    <path d="M62 49c14-7 42-7 56 0" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="3.5" stroke-linecap="round"/>
+                    <!-- Belly -->
+                    <ellipse cx="90" cy="116" rx="31" ry="26" fill="url(#oxbs-belly)"/>
+                    <path d="M77 109q6 5 13 0q7 5 13 0" fill="none" stroke="#86efac" stroke-width="2.6" stroke-linecap="round"/>
+                    <path d="M82 121q8 5 16 0" fill="none" stroke="#86efac" stroke-width="2.6" stroke-linecap="round"/>
+                    <!-- Eye Mask -->
+                    <circle cx="71" cy="74" r="20" fill="#f0fdf4"/>
+                    <circle cx="109" cy="74" r="20" fill="#f0fdf4"/>
+                    <circle cx="71" cy="74" r="19" fill="none" stroke="rgba(21,128,61,0.16)" stroke-width="2"/>
+                    <circle cx="109" cy="74" r="19" fill="none" stroke="rgba(21,128,61,0.16)" stroke-width="2"/>
+                    <!-- Expressive Eyes -->
+                    <g class="ox-bs-eyes">
+                        <circle cx="73" cy="74" r="9.5" fill="#0f172a"/>
+                        <circle cx="107" cy="74" r="9.5" fill="#0f172a"/>
+                        <circle cx="76.5" cy="70.2" r="3.4" fill="#ffffff"/>
+                        <circle cx="110.5" cy="70.2" r="3.4" fill="#ffffff"/>
+                        <circle cx="70.5" cy="78" r="1.5" fill="rgba(255,255,255,0.6)"/>
+                        <circle cx="104.5" cy="78" r="1.5" fill="rgba(255,255,255,0.6)"/>
+                    </g>
+                    <!-- Rosy Cheeks -->
+                    <ellipse cx="56" cy="89" rx="6.5" ry="3.8" fill="rgba(251,113,133,0.45)"/>
+                    <ellipse cx="124" cy="89" rx="6.5" ry="3.8" fill="rgba(251,113,133,0.45)"/>
+                    <!-- Smile Beak -->
+                    <path d="M83 84c4-3 10-3 14 0l-7 11Z" fill="url(#oxbs-beak)" stroke="#d97706" stroke-width="1.4" stroke-linejoin="round"/>
+                </g>
+            </svg>
+        </div>
+        <div class="ox-boot-label">กำลังโหลด...</div>
+    </div>
+    <script>
+        (function () {
+            var dismissed = false;
+            window.__oxDismissBootSplash = function () {
+                if (dismissed) return;
+                dismissed = true;
+                clearTimeout(window.__oxBootFailsafe);
+                var splash = document.getElementById('ox-boot-splash');
+                var shell = document.getElementById('app-shell');
+                var reduced = document.documentElement.classList.contains('ox-reduce-motion') ||
+                    document.body.classList.contains('ox-motion-off') ||
+                    (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+                if (shell && !reduced) {
+                    shell.classList.add('ox-app-entering');
+                    setTimeout(function () { shell.classList.remove('ox-app-entering'); }, 420);
+                }
+                if (!splash) return;
+                if (reduced) {
+                    splash.remove();
+                    return;
+                }
+                splash.classList.add('is-exiting');
+                setTimeout(function () {
+                    if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
+                }, 320);
+            };
+            window.__oxBootFailsafe = setTimeout(function () {
+                if (typeof window.__oxDismissBootSplash === 'function') window.__oxDismissBootSplash();
+            }, 5000);
+        })();
+    </script>
     <!-- Background Animated Blobs -->
     <div class="blob blob-1"></div>
     <div class="blob blob-2"></div>
@@ -99,6 +382,106 @@
             <symbol id="ox-ico-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
             <symbol id="ox-ico-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></symbol>
             <symbol id="ox-ico-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+        </defs>
+    </svg>
+
+    <!-- Global Shared Mascot 2.5D Gradient Defs (must NOT use hidden/display:none or url(#oxg-*) paint servers fail in Chromium) -->
+    <svg id="ox-mascot-defs" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none">
+        <defs>
+            <!-- Owl -->
+            <linearGradient id="oxg-owl-body" x1="15%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stop-color="#4ade80"/>
+                <stop offset="52%" stop-color="#22c55e"/>
+                <stop offset="100%" stop-color="#15803d"/>
+            </linearGradient>
+            <linearGradient id="oxg-owl-belly" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#ecfdf5"/>
+                <stop offset="100%" stop-color="#bbf7d0"/>
+            </linearGradient>
+            <linearGradient id="oxg-owl-wing" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#22c55e"/>
+                <stop offset="100%" stop-color="#15803d"/>
+            </linearGradient>
+            <linearGradient id="oxg-owl-beak" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#fde047"/>
+                <stop offset="100%" stop-color="#f59e0b"/>
+            </linearGradient>
+
+            <!-- Skin tones -->
+            <linearGradient id="oxg-skin-lin" x1="15%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stop-color="#fef08a"/>
+                <stop offset="100%" stop-color="#fcd34d"/>
+            </linearGradient>
+            <linearGradient id="oxg-skin-teo" x1="15%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stop-color="#fed7aa"/>
+                <stop offset="100%" stop-color="#fb923c"/>
+            </linearGradient>
+            <linearGradient id="oxg-skin-vikram" x1="15%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stop-color="#fbd3a2"/>
+                <stop offset="100%" stop-color="#e09f67"/>
+            </linearGradient>
+            <linearGradient id="oxg-skin-lucy" x1="15%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stop-color="#ffedd5"/>
+                <stop offset="100%" stop-color="#fdba74"/>
+            </linearGradient>
+
+            <!-- Outfits -->
+            <linearGradient id="oxg-shirt-lin" x1="15%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stop-color="#ff6b6b"/>
+                <stop offset="100%" stop-color="#dc2626"/>
+            </linearGradient>
+            <linearGradient id="oxg-shirt-teo" x1="15%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stop-color="#818cf8"/>
+                <stop offset="100%" stop-color="#4f46e5"/>
+            </linearGradient>
+            <linearGradient id="oxg-shirt-vikram" x1="15%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stop-color="#f472b6"/>
+                <stop offset="100%" stop-color="#db2777"/>
+            </linearGradient>
+            <linearGradient id="oxg-turban-vikram" x1="15%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#0284c7"/>
+            </linearGradient>
+            <linearGradient id="oxg-shirt-lucy" x1="15%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stop-color="#fcd34d"/>
+                <stop offset="100%" stop-color="#d97706"/>
+            </linearGradient>
+
+            <!-- Props & FX -->
+            <linearGradient id="oxg-book-blue" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#60a5fa"/>
+                <stop offset="100%" stop-color="#2563eb"/>
+            </linearGradient>
+            <linearGradient id="oxg-book-green" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#4ade80"/>
+                <stop offset="100%" stop-color="#16a34a"/>
+            </linearGradient>
+            <linearGradient id="oxg-book-purple" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#c084fc"/>
+                <stop offset="100%" stop-color="#7c3aed"/>
+            </linearGradient>
+            <linearGradient id="oxg-book-coral" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fb7185"/>
+                <stop offset="100%" stop-color="#e11d48"/>
+            </linearGradient>
+            <linearGradient id="oxg-gold" x1="15%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stop-color="#fef08a"/>
+                <stop offset="52%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#b45309"/>
+            </linearGradient>
+            <linearGradient id="oxg-mug" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="100%" stop-color="#e2e8f0"/>
+            </linearGradient>
+            <linearGradient id="oxg-screen" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#67e8f9"/>
+                <stop offset="100%" stop-color="#3b82f6"/>
+            </linearGradient>
+            <radialGradient id="oxg-shadow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#0f172a" stop-opacity="0.22"/>
+                <stop offset="65%" stop-color="#0f172a" stop-opacity="0.08"/>
+                <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+            </radialGradient>
         </defs>
     </svg>
 
@@ -2119,13 +2502,13 @@
                                     <strong>เสียงเจ้าของภาษา (MP3) ก่อนเสียงสังเคราะห์</strong>
                                     <small>ดึงไฟล์เสียงคนจริงแยกสำเนียง US / UK อัตโนมัติเมื่อออนไลน์</small>
                                 </div>
-                                <button type="button" id="more-human-audio-btn" class="ox-switch is-on" role="switch" aria-checked="true" aria-label="เปิดหรือปิดเสียงเจ้าของภาษา MP3"><span class="ox-switch-thumb"></span></button>
+                                <button type="button" id="more-human-audio-btn" class="ox-switch" role="switch" aria-checked="false" aria-label="เปิดหรือปิดเสียงเจ้าของภาษา MP3"><span class="ox-switch-thumb"></span></button>
                             </div>
 
                             <div class="more-row vertical">
                                 <div class="more-row-info">
-                                    <strong>เลือกเสียงพูดประจำสำเนียง (สำหรับประโยคและออฟไลน์)</strong>
-                                    <small id="prof-voice-hint">แนะนำเสียงที่มีป้าย ★ Natural หรือ Google เพื่อความชัดเจนใกล้เคียงคนจริง</small>
+                                    <strong>เลือกเสียงพูดประจำสำเนียง (สำหรับคำศัพท์และประโยค)</strong>
+                                    <small id="prof-voice-hint">ใช้เสียง Google US English เป็นเสียงหลักเพื่อความชัดเจนและฟังง่ายที่สุด</small>
                                 </div>
                                 <div class="more-voice-row">
                                     <label class="more-voice-label" for="prof-voice-us">US</label>
@@ -2426,7 +2809,7 @@
                     <div class="gb-story-controls">
                         <span id="gb-story-done-badge" class="gb-story-done-badge" hidden><svg class="ox-icon" width="14" height="14" aria-hidden="true" focusable="false"><use href="#ox-ico-check"></use></svg> อ่านจบแล้ว (+15 XP)</span>
                         <button type="button" id="btn-gb-story-listen" class="btn glass-btn small-btn gb-story-btn" title="ฟังเสียงอ่านเรื่องสั้นทั้งหมด"><svg class="ox-icon" width="14" height="14" aria-hidden="true" focusable="false"><use href="#ox-ico-speaker"></use></svg> ฟังทั้งเรื่อง</button>
-                        <button type="button" id="btn-gb-story-toggle-th" class="btn glass-btn small-btn gb-story-btn is-active" title="แสดงหรือซ่อนคำแปลภาษาไทย"><span class="ox-emoji" aria-hidden="true">🇹🇭</span> คำแปลไทย</button>
+                        <button type="button" id="btn-gb-story-toggle-th" class="btn glass-btn small-btn gb-story-btn is-active" title="แสดงหรือซ่อนคำแปลภาษาไทย"><svg class="ox-icon" width="14" height="14" aria-hidden="true" focusable="false"><use href="#ox-ico-eye-off"></use></svg> ซ่อนคำแปล</button>
                     </div>
                 </div>
                 <p class="gb-story-hint">💡 แตะคำศัพท์ที่ไฮไลต์ในเนื้อเรื่องเพื่อฟังเสียงและดูความหมายทันที</p>

@@ -9256,26 +9256,67 @@ body.dark-theme .btn-jump-current {
 
 .unit-mascot {
     position: absolute;
-    right: 4%;
+    width: 156px;
+    height: 156px;
+    right: 3%;
+    left: auto;
     top: 48%;
     transform: translateY(-50%);
     background: transparent;
     border: none;
-    padding: 4px;
+    padding: 0;
     cursor: pointer;
-    opacity: 0.96;
-    filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.14));
-    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.22s ease;
+    opacity: 0.98;
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.22s ease, opacity 0.2s ease;
     z-index: 6;
     overflow: visible;
 }
 
-.unit-mascot:hover {
-    transform: translateY(calc(-50% - 4px)) scale(1.06);
-    filter: drop-shadow(0 12px 22px rgba(34, 197, 94, 0.28));
+.unit-mascot .ox-mascot-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
 }
 
-.unit-mascot:active {
+.unit-mascot.side-right {
+    right: 3%;
+    left: auto;
+}
+
+.unit-mascot.side-left {
+    left: 3%;
+    right: auto;
+}
+
+.unit-mascot.slot-upper.side-right {
+    right: 3%;
+    left: auto;
+    top: 24%;
+    transform: translateY(-50%);
+}
+
+.unit-mascot.slot-lower.side-left {
+    left: 3%;
+    right: auto;
+    top: 72%;
+    transform: translateY(-50%);
+}
+
+.unit-mascot:hover,
+.unit-mascot.side-right:hover,
+.unit-mascot.side-left:hover,
+.unit-mascot.slot-upper.side-right:hover,
+.unit-mascot.slot-lower.side-left:hover {
+    transform: translateY(calc(-50% - 4px)) scale(1.06);
+    filter: drop-shadow(0 8px 18px rgba(34, 197, 94, 0.24));
+}
+
+.unit-mascot:active,
+.unit-mascot.side-right:active,
+.unit-mascot.side-left:active,
+.unit-mascot.slot-upper.side-right:active,
+.unit-mascot.slot-lower.side-left:active {
     transform: translateY(calc(-50% + 1px)) scale(0.95);
 }
 
@@ -9348,13 +9389,26 @@ body.dark-theme .unit-path-trail .trail-seg-todo {
 }
 
 .path-node-caption {
+    position: relative;
+    z-index: 3;
     margin-top: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
     font-size: 0.75rem;
     font-weight: 700;
     color: var(--text-muted);
     text-align: center;
-    max-width: 126px;
+    max-width: 136px;
     line-height: 1.25;
+}
+
+body.dark-theme .path-node-caption {
+    background: var(--surface-1);
+    border-color: var(--border-subtle);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
 }
 
 .node-start-bubble {
@@ -9888,6 +9942,15 @@ body.dark-theme .lesson-opt-btn.is-selected {
     align-items: center;
     justify-content: center;
     transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.lesson-cast-avatar .ox-mascot-svg {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    display: block;
+    overflow: visible;
 }
 
 .lesson-cast-avatar.mood-happy {
@@ -11849,6 +11912,23 @@ body.dark-theme #more-screen .more-data-btn.btn-danger-outline:hover {
         padding: 8px 0 4px;
     }
 
+    .unit-mascot {
+        width: 130px;
+        height: 130px;
+    }
+
+    .unit-mascot.side-right,
+    .unit-mascot.slot-upper.side-right {
+        right: 2%;
+        left: auto;
+    }
+
+    .unit-mascot.side-left,
+    .unit-mascot.slot-lower.side-left {
+        left: 2%;
+        right: auto;
+    }
+
     .mobile-bottom-nav {
         display: grid;
         grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -11959,16 +12039,6 @@ body.dark-theme #more-screen .more-data-btn.btn-danger-outline:hover {
         font-size: 0.8rem;
     }
 
-    .unit-mascot {
-        right: 2px;
-        top: 52%;
-        transform: translateY(-50%) scale(0.76);
-    }
-
-    .unit-mascot:hover {
-        transform: translateY(calc(-50% - 3px)) scale(0.8);
-    }
-
     .lesson-feedback-bar {
         flex-direction: column;
         align-items: stretch;
@@ -12004,6 +12074,29 @@ body.dark-theme #more-screen .more-data-btn.btn-danger-outline:hover {
     .lesson-cast-avatar {
         width: 56px;
         height: 66px;
+    }
+}
+
+@media (max-width: 640px) {
+    .unit-mascot {
+        width: 102px;
+        height: 102px;
+    }
+
+    .unit-mascot.side-right,
+    .unit-mascot.slot-upper.side-right {
+        right: 2px;
+        left: auto;
+        top: 24%;
+        transform: translateY(-50%);
+    }
+
+    .unit-mascot.side-left,
+    .unit-mascot.slot-lower.side-left {
+        left: 2px;
+        right: auto;
+        top: 72%;
+        transform: translateY(-50%);
     }
 }
 
@@ -12459,34 +12552,98 @@ body.dark-theme .mobile-top-bar .glass-accent-pill {
     transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* 4. Animated Living Mascots & Interactive Expressions */
+/* 4. Animated Living Mascots & Interactive Expressions (Stage 2.0 Hierarchical Rigs) */
 .ox-mascot-svg {
     overflow: visible;
     display: block;
 }
 
-.ox-mascot-svg .ox-body-float {
+.ox-mascot-svg .ox-shadow,
+.ox-mascot-svg .ox-rig-root,
+.ox-mascot-svg .ox-body-float,
+.ox-mascot-svg .ox-torso,
+.ox-mascot-svg .ox-head,
+.ox-mascot-svg .ox-eyes,
+.ox-mascot-svg .ox-mouth,
+.ox-mascot-svg .ox-arm-l,
+.ox-mascot-svg .ox-arm-r,
+.ox-mascot-svg .ox-leg-l,
+.ox-mascot-svg .ox-leg-r,
+.ox-mascot-svg .ox-wing-l,
+.ox-mascot-svg .ox-wing-r,
+.ox-mascot-svg .ox-prop,
+.ox-mascot-svg .ox-prop-fx,
+.ox-mascot-svg .ox-fx-1,
+.ox-mascot-svg .ox-fx-2,
+.ox-mascot-svg .ox-fx-3 {
     transform-box: fill-box;
+    will-change: transform;
+}
+
+.ox-mascot-svg .ox-shadow {
+    transform-origin: center;
+    animation: oxShadowPulse 3s ease-in-out infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-mascot-svg .ox-rig-root,
+.ox-mascot-svg .ox-body-float {
     transform-origin: center bottom;
-    animation: oxIdleBob 2.9s ease-in-out infinite;
+    animation: oxIdleBob 3s ease-in-out infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-mascot-svg .ox-torso {
+    transform-origin: center bottom;
+    animation: oxTorsoBreathe 3s ease-in-out infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-mascot-svg .ox-head {
+    transform-origin: center bottom;
 }
 
 .ox-mascot-svg .ox-eyes {
-    transform-box: fill-box;
     transform-origin: center;
     animation: oxBlink 4.6s ease-in-out infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-mascot-svg .ox-mouth {
+    transform-origin: center;
+}
+
+.ox-mascot-svg .ox-arm-l {
+    transform-origin: 85% 20%;
+}
+
+.ox-mascot-svg .ox-arm-r {
+    transform-origin: 15% 20%;
+}
+
+.ox-mascot-svg .ox-leg-l,
+.ox-mascot-svg .ox-leg-r {
+    transform-origin: center 15%;
 }
 
 .ox-mascot-svg .ox-wing-l {
-    transform-box: fill-box;
     transform-origin: 90% 25%;
     animation: oxWingIdleL 3.2s ease-in-out infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
 }
 
 .ox-mascot-svg .ox-wing-r {
-    transform-box: fill-box;
     transform-origin: 10% 25%;
     animation: oxWingIdleR 3.2s ease-in-out infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-mascot-svg .ox-prop,
+.ox-mascot-svg .ox-prop-fx,
+.ox-mascot-svg .ox-fx-1,
+.ox-mascot-svg .ox-fx-2,
+.ox-mascot-svg .ox-fx-3 {
+    transform-origin: center;
 }
 
 .ox-mascot-svg .ox-book-pages {
@@ -12495,24 +12652,289 @@ body.dark-theme .mobile-top-bar .glass-accent-pill {
     animation: oxBookPulse 3s ease-in-out infinite;
 }
 
+/* Scene 1: owl-fly (Airborne hover, rapid alternate flaps, shrinking shadow, speed lines & sparkles) */
+.ox-scene-owl-fly .ox-rig-root {
+    animation: oxOwlFlyHover 1.7s ease-in-out infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-scene-owl-fly .ox-shadow {
+    animation: oxOwlFlyShadow 1.7s ease-in-out infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-scene-owl-fly .ox-wing-l {
+    animation: oxOwlFlapL 0.42s ease-in-out infinite alternate;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-scene-owl-fly .ox-wing-r {
+    animation: oxOwlFlapR 0.42s ease-in-out infinite alternate;
+    animation-delay: calc(var(--ox-phase-delay, 0s) + 0.14s);
+}
+
+.ox-scene-owl-fly .ox-fx-1 {
+    animation: oxFlySpeedLines 0.9s ease-in-out infinite;
+}
+
+.ox-scene-owl-fly .ox-fx-2 {
+    animation: oxSparklePop 1.05s ease-in-out infinite alternate;
+}
+
+/* Scene 2: owl-music (Rhythmic head-bob, squash bounce, rising fading notes) */
+.ox-scene-owl-music .ox-rig-root {
+    animation: oxMusicBounce 0.92s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-scene-owl-music .ox-head {
+    animation: oxMusicHeadBob 0.92s ease-in-out infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-scene-owl-music .ox-wing-l {
+    animation: oxWingIdleL 0.92s ease-in-out infinite;
+}
+
+.ox-scene-owl-music .ox-wing-r {
+    animation: oxWingIdleR 0.92s ease-in-out infinite;
+}
+
+.ox-scene-owl-music .ox-fx-1 {
+    animation: oxFloatNote 2.2s ease-out infinite;
+}
+
+.ox-scene-owl-music .ox-fx-2 {
+    animation: oxFloatNoteAlt 2.4s ease-out 0.65s infinite;
+}
+
+.ox-scene-owl-music .ox-fx-3 {
+    animation: oxFloatNote 2.6s ease-out 1.25s infinite;
+}
+
+/* Scene 3: owl-books (Sitting swaying legs, head tilt, glowing/flipping book page) */
+.ox-scene-owl-books .ox-head {
+    animation: oxBookHeadTilt 3.6s ease-in-out infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-scene-owl-books .ox-leg-l {
+    animation: oxLegSwayL 2.2s ease-in-out infinite;
+}
+
+.ox-scene-owl-books .ox-leg-r {
+    animation: oxLegSwayR 2.2s ease-in-out 0.55s infinite;
+}
+
+.ox-scene-owl-books .ox-prop-fx {
+    transform-origin: center bottom;
+    animation: oxBookPageFlip 2.6s ease-in-out infinite;
+}
+
+/* Scene 4: lin-tablet (Belly-down alternating leg kicks, tapping arm, screen glow) */
+.ox-scene-lin-tablet .ox-leg-l {
+    animation: oxKickAlternateL 1.15s ease-in-out infinite;
+}
+
+.ox-scene-lin-tablet .ox-leg-r {
+    animation: oxKickAlternateR 1.15s ease-in-out infinite;
+}
+
+.ox-scene-lin-tablet .ox-arm-r {
+    animation: oxTapTablet 1.4s ease-in-out infinite;
+}
+
+.ox-scene-lin-tablet .ox-prop-fx {
+    animation: oxScreenGlow 1.9s ease-in-out infinite alternate;
+}
+
+/* Scene 5: lin-kick (Dynamic kicking leg thrust, torso lean, fluttering headband, impact star) */
+.ox-scene-lin-kick .ox-rig-root {
+    animation: oxKickRootBounce 1.8s ease-in-out infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-scene-lin-kick .ox-torso {
+    animation: oxKickTorsoLean 1.8s ease-in-out infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-scene-lin-kick .ox-leg-r {
+    animation: oxDynamicKick 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-scene-lin-kick .ox-arm-l {
+    animation: oxKickArmGuard 1.8s ease-in-out infinite;
+}
+
+.ox-scene-lin-kick .ox-fx-1 {
+    transform-origin: 15% 50%;
+    animation: oxHeadbandFlutter 1.1s ease-in-out infinite alternate;
+}
+
+.ox-scene-lin-kick .ox-fx-2 {
+    animation: oxImpactStar 1.8s ease-out infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+/* Scene 6: teo-coffee (Leaning/sipping arm & head, curling rising steam, glasses glint) */
+.ox-scene-teo-coffee .ox-arm-r {
+    animation: oxCoffeeSipArm 3.2s ease-in-out infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-scene-teo-coffee .ox-head {
+    animation: oxCoffeeHeadNod 3.2s ease-in-out infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-scene-teo-coffee .ox-fx-1 {
+    animation: oxSteamCurl 2.5s ease-out infinite;
+}
+
+.ox-scene-teo-coffee .ox-fx-2 {
+    animation: oxSteamCurlAlt 2.7s ease-out 1.15s infinite;
+}
+
+.ox-scene-teo-coffee .ox-fx-3 {
+    animation: oxGlassesGlint 3.2s ease-in-out infinite;
+}
+
+/* Scene 7: teo-juggle (Juggling hand tosses, 3 cards orbiting in staggered arcs) */
+.ox-scene-teo-juggle .ox-rig-root {
+    animation: oxIdleBob 2.1s ease-in-out infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-scene-teo-juggle .ox-arm-l {
+    animation: oxJuggleHandL 1.4s ease-in-out infinite;
+}
+
+.ox-scene-teo-juggle .ox-arm-r {
+    animation: oxJuggleHandR 1.4s ease-in-out infinite;
+}
+
+.ox-scene-teo-juggle .ox-fx-1 {
+    animation: oxJuggleArc 2.1s ease-in-out infinite;
+}
+
+.ox-scene-teo-juggle .ox-fx-2 {
+    animation: oxJuggleArc 2.1s ease-in-out -0.7s infinite;
+}
+
+.ox-scene-teo-juggle .ox-fx-3 {
+    animation: oxJuggleArc 2.1s ease-in-out -1.4s infinite;
+}
+
+/* Scene 8: vikram-net (Sweeping arm + net, eager head lean, orbiting golden word-fireflies) */
+.ox-scene-vikram-net .ox-head {
+    animation: oxNetHeadLean 2.2s ease-in-out infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-scene-vikram-net .ox-arm-r,
+.ox-scene-vikram-net .ox-prop {
+    transform-origin: 20% 75%;
+    animation: oxNetSweep 2.2s ease-in-out infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-scene-vikram-net .ox-fx-1 {
+    animation: oxFireflyOrbit1 2.8s ease-in-out infinite;
+}
+
+.ox-scene-vikram-net .ox-fx-2 {
+    animation: oxFireflyOrbit2 3.1s ease-in-out infinite;
+}
+
+/* Scene 9: vikram-trophy (Proud bounce, lifting trophy, twinkling confetti stars) */
+.ox-scene-vikram-trophy .ox-rig-root {
+    animation: oxTrophyProudBounce 1.6s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-scene-vikram-trophy .ox-arm-r,
+.ox-scene-vikram-trophy .ox-prop {
+    transform-origin: 20% 80%;
+    animation: oxTrophyLift 1.6s ease-in-out infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-scene-vikram-trophy .ox-fx-1 {
+    animation: oxConfettiTwinkle 1.5s ease-in-out infinite alternate;
+}
+
+.ox-scene-vikram-trophy .ox-fx-2 {
+    animation: oxConfettiTwinkle 1.7s ease-in-out 0.45s infinite alternate;
+}
+
+.ox-scene-vikram-trophy .ox-fx-3 {
+    animation: oxConfettiTwinkle 1.6s ease-in-out 0.9s infinite alternate;
+}
+
+/* Scene 10: lucy-cheer (Joyful cheer jump, waving arms, pulsing megaphone/brush waves) */
+.ox-scene-lucy-cheer .ox-rig-root {
+    animation: oxCheerJump 1.45s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-scene-lucy-cheer .ox-shadow {
+    animation: oxCheerJumpShadow 1.45s ease-in-out infinite;
+    animation-delay: var(--ox-phase-delay, 0s);
+}
+
+.ox-scene-lucy-cheer .ox-arm-l {
+    animation: oxArmWaveL 0.9s ease-in-out infinite alternate;
+}
+
+.ox-scene-lucy-cheer .ox-arm-r {
+    animation: oxArmWaveR 0.9s ease-in-out infinite alternate;
+}
+
+.ox-scene-lucy-cheer .ox-fx-1 {
+    animation: oxCheerWavePulse 1.3s ease-out infinite;
+}
+
+.ox-scene-lucy-cheer .ox-fx-2 {
+    animation: oxCheerWavePulse 1.3s ease-out 0.45s infinite;
+}
+
+/* Tap-to-Cheer Boost */
+.unit-mascot.is-cheering .ox-mascot-svg .ox-rig-root,
 .unit-mascot.is-cheering .ox-mascot-svg .ox-body-float {
-    animation: oxMascotCelebrate 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+    animation: oxMascotCelebrate 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) 2;
 }
 
-.unit-mascot.is-cheering .ox-mascot-svg .ox-wing-l {
-    animation: oxWingCheerL 0.6s ease-in-out 2;
+.unit-mascot.is-cheering .ox-mascot-svg .ox-shadow {
+    animation: oxCheerJumpShadow 0.65s ease-in-out 2;
 }
 
-.unit-mascot.is-cheering .ox-mascot-svg .ox-wing-r {
-    animation: oxWingCheerR 0.6s ease-in-out 2;
+.unit-mascot.is-cheering .ox-mascot-svg .ox-wing-l,
+.unit-mascot.is-cheering .ox-mascot-svg .ox-arm-l {
+    animation: oxWingCheerL 0.46s ease-in-out 3 alternate;
+}
+
+.unit-mascot.is-cheering .ox-mascot-svg .ox-wing-r,
+.unit-mascot.is-cheering .ox-mascot-svg .ox-arm-r {
+    animation: oxWingCheerR 0.46s ease-in-out 3 alternate;
+}
+
+.unit-mascot.is-cheering .ox-mascot-svg .ox-prop,
+.unit-mascot.is-cheering .ox-mascot-svg .ox-prop-fx,
+.unit-mascot.is-cheering .ox-mascot-svg .ox-fx-1,
+.unit-mascot.is-cheering .ox-mascot-svg .ox-fx-2,
+.unit-mascot.is-cheering .ox-mascot-svg .ox-fx-3 {
+    animation: oxSparklePop 0.42s ease-in-out 3 alternate;
 }
 
 .mascot-speech-pop {
     position: absolute;
     bottom: calc(100% + 4px);
     right: 0;
+    left: auto;
     min-width: 132px;
-    max-width: 196px;
+    max-width: min(196px, calc(100vw - 24px));
     padding: 7px 11px;
     border-radius: 13px;
     background: #ffffff;
@@ -12526,12 +12948,24 @@ body.dark-theme .mobile-top-bar .glass-accent-pill {
     pointer-events: none;
     animation: oxPopReveal 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
     white-space: normal;
+    z-index: 8;
+}
+
+.unit-mascot.side-right .mascot-speech-pop {
+    right: 0;
+    left: auto;
+}
+
+.unit-mascot.side-left .mascot-speech-pop {
+    left: 0;
+    right: auto;
 }
 
 body.dark-theme .mascot-speech-pop {
     background: #1e293b;
     color: #f8fafc;
     border-color: rgba(74, 222, 128, 0.5);
+    box-shadow: 0 10px 24px rgba(2, 6, 23, 0.48);
 }
 
 /* Lesson Cast Avatar Active Reactions */
@@ -12566,18 +13000,22 @@ body.dark-theme .mascot-speech-pop {
     box-shadow: 0 4px 10px rgba(217, 119, 6, 0.3);
 }
 
+.lesson-cast-avatar.mood-happy .ox-mascot-svg .ox-rig-root,
 .lesson-cast-avatar.mood-happy .ox-mascot-svg .ox-body-float {
     animation: oxMascotCelebrate 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) infinite alternate;
 }
 
-.lesson-cast-avatar.mood-happy .ox-mascot-svg .ox-wing-l {
+.lesson-cast-avatar.mood-happy .ox-mascot-svg .ox-wing-l,
+.lesson-cast-avatar.mood-happy .ox-mascot-svg .ox-arm-l {
     animation: oxWingCheerL 0.45s ease-in-out infinite alternate;
 }
 
-.lesson-cast-avatar.mood-happy .ox-mascot-svg .ox-wing-r {
+.lesson-cast-avatar.mood-happy .ox-mascot-svg .ox-wing-r,
+.lesson-cast-avatar.mood-happy .ox-mascot-svg .ox-arm-r {
     animation: oxWingCheerR 0.45s ease-in-out infinite alternate;
 }
 
+.lesson-cast-avatar.mood-retry .ox-mascot-svg .ox-rig-root,
 .lesson-cast-avatar.mood-retry .ox-mascot-svg .ox-body-float {
     animation: oxMascotRetry 0.55s ease-in-out;
 }
@@ -12589,19 +13027,41 @@ body.dark-theme .mascot-speech-pop {
 }
 
 @keyframes oxIdleBob {
-
     0%,
     100% {
         transform: translateY(0) scaleY(1);
     }
 
     50% {
-        transform: translateY(-3px) scaleY(1.015);
+        transform: translateY(-3px) scaleY(1.018);
+    }
+}
+
+@keyframes oxTorsoBreathe {
+    0%,
+    100% {
+        transform: scaleX(1) scaleY(1);
+    }
+
+    50% {
+        transform: scaleX(1.015) scaleY(0.988);
+    }
+}
+
+@keyframes oxShadowPulse {
+    0%,
+    100% {
+        transform: scaleX(1) scaleY(1);
+        opacity: 0.92;
+    }
+
+    50% {
+        transform: scaleX(0.93) scaleY(0.95);
+        opacity: 0.78;
     }
 }
 
 @keyframes oxBlink {
-
     0%,
     46%,
     50%,
@@ -12617,7 +13077,6 @@ body.dark-theme .mascot-speech-pop {
 }
 
 @keyframes oxWingIdleL {
-
     0%,
     100% {
         transform: rotate(0deg);
@@ -12629,7 +13088,6 @@ body.dark-theme .mascot-speech-pop {
 }
 
 @keyframes oxWingIdleR {
-
     0%,
     100% {
         transform: rotate(0deg);
@@ -12641,7 +13099,6 @@ body.dark-theme .mascot-speech-pop {
 }
 
 @keyframes oxBookPulse {
-
     0%,
     100% {
         transform: scale(1);
@@ -12649,6 +13106,549 @@ body.dark-theme .mascot-speech-pop {
 
     50% {
         transform: scale(1.03);
+    }
+}
+
+@keyframes oxOwlFlyHover {
+    0%,
+    100% {
+        transform: translateY(0) rotate(-2deg);
+    }
+
+    50% {
+        transform: translateY(-10px) rotate(2deg);
+    }
+}
+
+@keyframes oxOwlFlyShadow {
+    0%,
+    100% {
+        transform: scaleX(0.84) scaleY(0.84);
+        opacity: 0.75;
+    }
+
+    50% {
+        transform: scaleX(0.65) scaleY(0.65);
+        opacity: 0.45;
+    }
+}
+
+@keyframes oxOwlFlapL {
+    0% {
+        transform: rotate(10deg) translateY(1px);
+    }
+
+    100% {
+        transform: rotate(-38deg) translateY(-4px);
+    }
+}
+
+@keyframes oxOwlFlapR {
+    0% {
+        transform: rotate(-10deg) translateY(1px);
+    }
+
+    100% {
+        transform: rotate(38deg) translateY(-4px);
+    }
+}
+
+@keyframes oxFlySpeedLines {
+    0%,
+    100% {
+        transform: translateY(0) scaleY(0.92);
+        opacity: 0.45;
+    }
+
+    50% {
+        transform: translateY(6px) scaleY(1.08);
+        opacity: 0.95;
+    }
+}
+
+@keyframes oxMusicBounce {
+    0%,
+    100% {
+        transform: translateY(0) scaleX(1.03) scaleY(0.96);
+    }
+
+    50% {
+        transform: translateY(-7px) scaleX(0.97) scaleY(1.04);
+    }
+}
+
+@keyframes oxMusicHeadBob {
+    0%,
+    100% {
+        transform: rotate(-5deg) translateY(0);
+    }
+
+    50% {
+        transform: rotate(6deg) translateY(-2px);
+    }
+}
+
+@keyframes oxFloatNote {
+    0% {
+        transform: translate(0, 4px) scale(0.75) rotate(-8deg);
+        opacity: 0;
+    }
+
+    25% {
+        opacity: 1;
+    }
+
+    100% {
+        transform: translate(5px, -16px) scale(1.06) rotate(8deg);
+        opacity: 0;
+    }
+}
+
+@keyframes oxFloatNoteAlt {
+    0% {
+        transform: translate(0, 4px) scale(0.72) rotate(8deg);
+        opacity: 0;
+    }
+
+    25% {
+        opacity: 1;
+    }
+
+    100% {
+        transform: translate(-6px, -15px) scale(1.04) rotate(-8deg);
+        opacity: 0;
+    }
+}
+
+@keyframes oxBookHeadTilt {
+    0%,
+    100% {
+        transform: rotate(0deg);
+    }
+
+    35% {
+        transform: rotate(-5deg) translateY(1px);
+    }
+
+    70% {
+        transform: rotate(4deg);
+    }
+}
+
+@keyframes oxLegSwayL {
+    0%,
+    100% {
+        transform: rotate(-4deg);
+    }
+
+    50% {
+        transform: rotate(7deg);
+    }
+}
+
+@keyframes oxLegSwayR {
+    0%,
+    100% {
+        transform: rotate(4deg);
+    }
+
+    50% {
+        transform: rotate(-7deg);
+    }
+}
+
+@keyframes oxBookPageFlip {
+    0%,
+    100% {
+        transform: scaleX(1) translateY(0);
+        opacity: 0.72;
+    }
+
+    50% {
+        transform: scaleX(0.84) translateY(-2px);
+        opacity: 1;
+    }
+}
+
+@keyframes oxKickAlternateL {
+    0%,
+    100% {
+        transform: rotate(-12deg) translateY(0);
+    }
+
+    50% {
+        transform: rotate(10deg) translateY(-3px);
+    }
+}
+
+@keyframes oxKickAlternateR {
+    0%,
+    100% {
+        transform: rotate(10deg) translateY(-3px);
+    }
+
+    50% {
+        transform: rotate(-12deg) translateY(0);
+    }
+}
+
+@keyframes oxTapTablet {
+    0%,
+    100% {
+        transform: translateY(0) rotate(0deg);
+    }
+
+    40% {
+        transform: translateY(-4px) rotate(-10deg);
+    }
+
+    70% {
+        transform: translateY(1px) rotate(4deg);
+    }
+}
+
+@keyframes oxScreenGlow {
+    0% {
+        transform: scale(0.97);
+        opacity: 0.65;
+    }
+
+    100% {
+        transform: scale(1.03);
+        opacity: 1;
+    }
+}
+
+@keyframes oxKickRootBounce {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    45% {
+        transform: translateY(-5px);
+    }
+}
+
+@keyframes oxKickTorsoLean {
+    0%,
+    100% {
+        transform: rotate(0deg);
+    }
+
+    45% {
+        transform: rotate(-9deg);
+    }
+}
+
+@keyframes oxDynamicKick {
+    0%,
+    100% {
+        transform: rotate(0deg) translateX(0);
+    }
+
+    40% {
+        transform: rotate(-28deg) translateX(4px);
+    }
+
+    65% {
+        transform: rotate(8deg) translateX(-1px);
+    }
+}
+
+@keyframes oxKickArmGuard {
+    0%,
+    100% {
+        transform: rotate(0deg);
+    }
+
+    45% {
+        transform: rotate(-14deg) translateY(-2px);
+    }
+}
+
+@keyframes oxHeadbandFlutter {
+    0% {
+        transform: rotate(-7deg) scaleX(0.95);
+    }
+
+    100% {
+        transform: rotate(11deg) scaleX(1.06);
+    }
+}
+
+@keyframes oxImpactStar {
+    0%,
+    20% {
+        transform: scale(0.55) rotate(0deg);
+        opacity: 0.25;
+    }
+
+    48% {
+        transform: scale(1.22) rotate(28deg);
+        opacity: 1;
+    }
+
+    100% {
+        transform: scale(0.65) rotate(45deg);
+        opacity: 0.25;
+    }
+}
+
+@keyframes oxCoffeeSipArm {
+    0%,
+    100% {
+        transform: translateY(0) rotate(0deg);
+    }
+
+    45%,
+    60% {
+        transform: translateY(-6px) rotate(-13deg);
+    }
+}
+
+@keyframes oxCoffeeHeadNod {
+    0%,
+    100% {
+        transform: rotate(0deg);
+    }
+
+    45%,
+    60% {
+        transform: rotate(5deg) translateY(1px);
+    }
+}
+
+@keyframes oxSteamCurl {
+    0% {
+        transform: translate(0, 4px) scale(0.85);
+        opacity: 0;
+    }
+
+    30% {
+        opacity: 0.85;
+    }
+
+    100% {
+        transform: translate(4px, -14px) scale(1.12);
+        opacity: 0;
+    }
+}
+
+@keyframes oxSteamCurlAlt {
+    0% {
+        transform: translate(0, 4px) scale(0.8);
+        opacity: 0;
+    }
+
+    30% {
+        opacity: 0.8;
+    }
+
+    100% {
+        transform: translate(-5px, -15px) scale(1.1);
+        opacity: 0;
+    }
+}
+
+@keyframes oxGlassesGlint {
+    0%,
+    72%,
+    100% {
+        transform: translateX(-3px) scale(0.85);
+        opacity: 0;
+    }
+
+    84% {
+        transform: translateX(3px) scale(1.05);
+        opacity: 0.95;
+    }
+}
+
+@keyframes oxJuggleHandL {
+    0%,
+    100% {
+        transform: translateY(0) rotate(0deg);
+    }
+
+    50% {
+        transform: translateY(-6px) rotate(-14deg);
+    }
+}
+
+@keyframes oxJuggleHandR {
+    0%,
+    100% {
+        transform: translateY(-6px) rotate(14deg);
+    }
+
+    50% {
+        transform: translateY(0) rotate(0deg);
+    }
+}
+
+@keyframes oxJuggleArc {
+    0% {
+        transform: translate(-18px, 6px) rotate(-12deg) scale(0.95);
+        opacity: 0.92;
+    }
+
+    25% {
+        transform: translate(0, -14px) rotate(4deg) scale(1.05);
+        opacity: 1;
+    }
+
+    50% {
+        transform: translate(18px, 6px) rotate(12deg) scale(0.95);
+        opacity: 0.92;
+    }
+
+    75% {
+        transform: translate(0, 12px) rotate(-4deg) scale(0.9);
+        opacity: 0.85;
+    }
+
+    100% {
+        transform: translate(-18px, 6px) rotate(-12deg) scale(0.95);
+        opacity: 0.92;
+    }
+}
+
+@keyframes oxNetHeadLean {
+    0%,
+    100% {
+        transform: rotate(-2deg) translateX(0);
+    }
+
+    50% {
+        transform: rotate(6deg) translateX(3px);
+    }
+}
+
+@keyframes oxNetSweep {
+    0%,
+    100% {
+        transform: rotate(-14deg);
+    }
+
+    50% {
+        transform: rotate(16deg);
+    }
+}
+
+@keyframes oxFireflyOrbit1 {
+    0%,
+    100% {
+        transform: translate(0, 0) scale(0.9);
+        opacity: 0.72;
+    }
+
+    50% {
+        transform: translate(8px, -10px) scale(1.18);
+        opacity: 1;
+    }
+}
+
+@keyframes oxFireflyOrbit2 {
+    0%,
+    100% {
+        transform: translate(0, 0) scale(1.1);
+        opacity: 0.95;
+    }
+
+    50% {
+        transform: translate(-8px, 8px) scale(0.85);
+        opacity: 0.65;
+    }
+}
+
+@keyframes oxTrophyProudBounce {
+    0%,
+    100% {
+        transform: translateY(0) scale(1);
+    }
+
+    50% {
+        transform: translateY(-6px) scale(1.03);
+    }
+}
+
+@keyframes oxTrophyLift {
+    0%,
+    100% {
+        transform: translateY(0) rotate(-3deg);
+    }
+
+    50% {
+        transform: translateY(-7px) rotate(4deg);
+    }
+}
+
+@keyframes oxConfettiTwinkle {
+    0% {
+        transform: translateY(2px) scale(0.8) rotate(-10deg);
+        opacity: 0.55;
+    }
+
+    100% {
+        transform: translateY(-4px) scale(1.18) rotate(12deg);
+        opacity: 1;
+    }
+}
+
+@keyframes oxCheerJump {
+    0%,
+    100% {
+        transform: translateY(0) scaleX(1.02) scaleY(0.98);
+    }
+
+    45% {
+        transform: translateY(-10px) scaleX(0.97) scaleY(1.04);
+    }
+}
+
+@keyframes oxCheerJumpShadow {
+    0%,
+    100% {
+        transform: scaleX(1) scaleY(1);
+        opacity: 0.9;
+    }
+
+    45% {
+        transform: scaleX(0.72) scaleY(0.72);
+        opacity: 0.5;
+    }
+}
+
+@keyframes oxArmWaveL {
+    0% {
+        transform: rotate(-8deg);
+    }
+
+    100% {
+        transform: rotate(-34deg) translateY(-3px);
+    }
+}
+
+@keyframes oxArmWaveR {
+    0% {
+        transform: rotate(8deg);
+    }
+
+    100% {
+        transform: rotate(34deg) translateY(-3px);
+    }
+}
+
+@keyframes oxCheerWavePulse {
+    0% {
+        transform: scale(0.84);
+        opacity: 0.92;
+    }
+
+    100% {
+        transform: scale(1.22);
+        opacity: 0;
     }
 }
 
@@ -12691,7 +13691,6 @@ body.dark-theme .mascot-speech-pop {
 }
 
 @keyframes oxMascotRetry {
-
     0%,
     100% {
         transform: rotate(0deg);
@@ -13246,11 +14245,10 @@ body.dark-theme .learn-sec-bar-row {
     .lesson-star-pop,
     .mascot-speech-pop,
     .modal-overlay.show .modal-dialog,
-    .ox-mascot-svg .ox-body-float,
-    .ox-mascot-svg .ox-eyes,
-    .ox-mascot-svg .ox-wing-l,
-    .ox-mascot-svg .ox-wing-r,
-    .ox-mascot-svg .ox-book-pages,
+    .unit-mascot,
+    .unit-mascot *,
+    .ox-mascot-svg,
+    .ox-mascot-svg *,
     .ox-cast-sparkles,
     .path-node-crown,
     .path-node-btn.node-chest.is-current,
@@ -14415,6 +15413,7 @@ body.dark-theme .wi-translation {
 body.is-hidden-tab *,
 body.is-hidden-tab *::before,
 body.is-hidden-tab *::after,
+.unit-block.is-offscreen .unit-mascot,
 .unit-block.is-offscreen .unit-mascot *,
 .unit-block.is-offscreen .path-node-btn,
 .unit-block.is-offscreen .path-node-btn::after,
@@ -15635,7 +16634,39 @@ body.dark-theme #lesson-screen .lesson-cast-row.is-right .lesson-speech-bubble::
 #lesson-screen .lesson-audio-tools {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+#lesson-screen .lesson-audio-tools > button,
+#lesson-screen .lesson-audio-tools .lesson-speak-uk-btn,
+#lesson-screen .lesson-audio-tools .lesson-speak-slow-btn,
+#lesson-screen .lesson-audio-tools .lesson-speak-btn {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    padding: 0;
+    border-radius: 12px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+#lesson-screen .lesson-audio-tools .lesson-speak-uk-btn {
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+}
+
+#lesson-screen .lesson-audio-tools .speak-btn {
+    box-shadow: 0 3px 10px rgba(59, 130, 246, 0.22);
+}
+
+#lesson-screen .lesson-audio-tools .speak-btn:hover {
+    transform: translateY(-1px) scale(1.04);
+    box-shadow: 0 5px 14px rgba(59, 130, 246, 0.30);
 }
 
 #lesson-screen .lesson-speech-bubble .speak-btn,
@@ -15643,6 +16674,7 @@ body.dark-theme #lesson-screen .lesson-cast-row.is-right .lesson-speech-bubble::
     color: #1cb0f6;
     background: rgba(28, 176, 246, 0.1);
     border-color: rgba(28, 176, 246, 0.22);
+    box-shadow: none;
 }
 
 #lesson-screen .hint-word-btn {
@@ -18617,6 +19649,13 @@ body.dark-theme .gb-story-eyebrow {
 body.dark-theme .gb-story-done-badge {
     color: #34d399;
 }
+.gb-story-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+}
 .gb-story-btn.is-active,
 .gb-story-btn.is-playing {
     background: var(--primary);
@@ -18633,7 +19672,9 @@ body.dark-theme .gb-story-done-badge {
     flex-direction: column;
     gap: 8px;
 }
+#gb-story-sentences .gb-story-sent-row,
 .gb-story-sent-row {
+    text-align: left;
     padding: 10px 12px;
     border-radius: 12px;
     background: rgba(255, 255, 255, 0.72);
@@ -18666,8 +19707,9 @@ body.dark-theme .gb-story-sent-row {
 .story-word-chip {
     display: inline-flex;
     align-items: center;
-    padding: 1px 7px;
-    margin: 0 1px;
+    padding: 1px 6px;
+    margin: 0;
+    vertical-align: baseline;
     border-radius: 7px;
     font-weight: 800;
     font-size: 0.93rem;
@@ -23499,6 +24541,15 @@ body.ox-motion-off *::after {
     scroll-behavior: auto !important;
 }
 
+body.ox-motion-off .unit-mascot *,
+html.ox-reduce-motion .unit-mascot *,
+body.ox-motion-off #ox-boot-splash *,
+html.ox-reduce-motion #ox-boot-splash *,
+body.ox-motion-off #app-shell.ox-app-entering,
+html.ox-reduce-motion #app-shell.ox-app-entering {
+    animation: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
 
     *,
@@ -23507,5 +24558,9 @@ body.ox-motion-off *::after {
         animation: none !important;
         transition: none !important;
         scroll-behavior: auto !important;
+    }
+
+    .unit-mascot * {
+        animation: none !important;
     }
 }

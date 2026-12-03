@@ -1,4 +1,4 @@
-const CACHE_NAME = 'oxflashcards-v394';
+const CACHE_NAME = 'oxflashcards-v399';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const STATIC_ASSETS = [
   './grammar-curriculum-v2.js',
   './grammar-exam-data.js',
   './grammar-dialogues.js',
+  './audio-pack-index.json',
   './og-image.png',
   './icon-192.png',
   './icon-512.png',
@@ -46,7 +47,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Never intercept non-GET requests (e.g. Firestore writes / Auth POSTs)
+  // Never intercept non-GET requests
   if (event.request.method !== 'GET') return;
 
   let reqUrl;

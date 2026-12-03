@@ -3176,7 +3176,7 @@ const wordsData = [
     "word": "as",
     "partOfSpeech": "preposition",
     "translation": "ในฐานะ, เนื่องจาก, ขณะที่",
-    "definition": "A very poisonous metallic element that has three allotropic forms; arsenic and arsenic compounds are used as herbicides and insecticides and various alloys; found in arsenopyrite and orpiment and realgar",
+    "definition": "Used to describe a person's role, function, or comparison, or two actions happening together",
     "example": "He works as a teacher.",
     "exampleTranslation": "เขาทำงานในฐานะครู",
     "phonetic": "/ˈæz/",
@@ -3686,7 +3686,7 @@ const wordsData = [
     "word": "at",
     "partOfSpeech": "preposition",
     "translation": "ที่ ณ",
-    "definition": "A highly unstable radioactive element (the heaviest of the halogen series); a decay product of uranium and thorium",
+    "definition": "Expressing a specific location, point, or time",
     "example": "We meet at the station.",
     "exampleTranslation": "เราเจอกันที่สถานี",
     "phonetic": "/ˈæt/",
@@ -5813,7 +5813,7 @@ const wordsData = [
   {
     "word": "bear",
     "partOfSpeech": "noun",
-    "translation": "ค้ำรับ พยุง หนุน แบก รับภาระ",
+    "translation": "หมี",
     "definition": "Massive plantigrade carnivorous or omnivorous mammals with long shaggy coats and strong claws",
     "example": "I saw a bear in the zoo.",
     "exampleTranslation": "ฉันเห็นหมีในสวนสัตว์",
@@ -5824,8 +5824,8 @@ const wordsData = [
       "bear responsibility"
     ],
     "synonyms": [
-      "endure",
-      "tolerate"
+      "grizzly",
+      "cub"
     ],
     "topic": "nature",
     "thTokens": [
@@ -10619,7 +10619,7 @@ const wordsData = [
     "word": "can",
     "partOfSpeech": "verb",
     "translation": "สามารถ, ทำได้",
-    "definition": "Preserve in a can or tin",
+    "definition": "To be able to; used to express ability, possibility, or permission",
     "example": "I can swim.",
     "exampleTranslation": "ฉันว่ายน้ำได้",
     "phonetic": "/kˈæn/",
@@ -10636,9 +10636,8 @@ const wordsData = [
       "can help"
     ],
     "synonyms": [
-      "tin",
-      "displace",
-      "fire"
+      "be able to",
+      "may"
     ],
     "usageTip": "Modal verb ตามด้วย V.inf เสมอ (ห้ามเติม to หรือ -s เช่น She can swim.)",
     "grammarPattern": "Modal Verb + V.inf เสมอ (ห้ามใส่ to หรือเติม -s)",
@@ -11590,7 +11589,7 @@ const wordsData = [
     "word": "CD",
     "partOfSpeech": "noun",
     "translation": "แผ่นซีดี",
-    "definition": "A soft bluish-white ductile malleable toxic bivalent metallic element; occurs in association with zinc ores",
+    "definition": "Compact disc; a small circular optical disc used to store music or digital data",
     "example": "I like to listen to this CD.",
     "exampleTranslation": "ฉันชอบฟังซีดีแผ่นนี้",
     "phonetic": "/sˈidˈi/",
@@ -18998,8 +18997,8 @@ const wordsData = [
   },
   {
     "word": "could",
-    "partOfSpeech": "noun",
-    "translation": "สามารถ (กริยาช่อง 2 ของ)",
+    "partOfSpeech": "verb",
+    "translation": "สามารถ (กริยาช่อง 2 ของ can)",
     "definition": "Past form of can, used to indicate possibility",
     "example": "Could you please help me?",
     "exampleTranslation": "คุณช่วยฉันหน่อยได้ไหม?",
@@ -20728,7 +20727,7 @@ const wordsData = [
   {
     "word": "current",
     "partOfSpeech": "adjective",
-    "translation": "กระแสน้ำ กระแสลม",
+    "translation": "ปัจจุบัน, ในตอนนี้",
     "definition": "Occurring in or belonging to the present time",
     "example": "What is your current job?",
     "exampleTranslation": "งานปัจจุบันของคุณคืออะไร?",
@@ -35815,9 +35814,9 @@ const wordsData = [
   },
   {
     "word": "fine",
-    "partOfSpeech": "noun",
-    "translation": "ดี",
-    "definition": "Money extracted as a penalty",
+    "partOfSpeech": "adjective",
+    "translation": "สบายดี, ดี",
+    "definition": "In good health; feeling well or satisfactory",
     "example": "I am feeling fine today.",
     "exampleTranslation": "วันนี้ฉันรู้สึกสบายดี",
     "phonetic": "/fˈaɪn/",
@@ -35829,7 +35828,7 @@ const wordsData = [
     "synonyms": [
       "excellent",
       "good",
-      "mulct"
+      "well"
     ],
     "wordFamily": [
       "final",
@@ -42304,7 +42303,7 @@ const wordsData = [
     "word": "he",
     "partOfSpeech": "pronoun",
     "translation": "เขา (ผู้ชาย)",
-    "definition": "A very light colorless element that is one of the six inert gasses; the most difficult gas to liquefy; occurs in economically extractable amounts in certain natural gases (as those found in Texas and Kansas)",
+    "definition": "Used to refer to a male person or animal previously mentioned or easily identified",
     "example": "He is my brother.",
     "exampleTranslation": "เขาเป็นพี่ชายของฉัน",
     "phonetic": "/hˈi/",
@@ -44937,7 +44936,7 @@ const wordsData = [
     "word": "I",
     "partOfSpeech": "pronoun",
     "translation": "ฉัน ผม",
-    "definition": "A nonmetallic element belonging to the halogens; used especially in medicine and photography and in dyes; occurs naturally only in combination in small quantities (as in sea water or rocks)",
+    "definition": "Used by a speaker to refer to himself or herself",
     "example": "I love you.",
     "exampleTranslation": "ฉันรักคุณ",
     "phonetic": "/ˈaɪ/",
@@ -46151,7 +46150,7 @@ const wordsData = [
     "word": "in",
     "partOfSpeech": "preposition",
     "translation": "ใน",
-    "definition": "A unit of length equal to one twelfth of a foot",
+    "definition": "Expressing position inside an area, container, or period of time",
     "example": "The cat is in the box.",
     "exampleTranslation": "แมวอยู่ในกล่อง",
     "phonetic": "/ɪn/",
@@ -49058,7 +49057,7 @@ const wordsData = [
   {
     "word": "iron",
     "partOfSpeech": "noun",
-    "translation": "รีดผ้า",
+    "translation": "เหล็ก",
     "definition": "A heavy ductile magnetic metallic element; is silver-white in pure form but readily rusts; used in construction and tools and armament; plays a role in the transport of oxygen by the blood",
     "example": "This box is made of iron.",
     "exampleTranslation": "กล่องใบนี้ทำจากเหล็ก",
@@ -49230,7 +49229,7 @@ const wordsData = [
     "word": "it",
     "partOfSpeech": "pronoun",
     "translation": "มัน (ใช้แทนสิ่งของ, สัตว์)",
-    "definition": "The branch of engineering that deals with the use of computers and telecommunications to retrieve and store and transmit information",
+    "definition": "Used to refer to a thing, animal, idea, or situation previously mentioned",
     "example": "It is raining.",
     "exampleTranslation": "ฝนกำลังตก",
     "phonetic": "/ˈɪt/",
@@ -51211,7 +51210,7 @@ const wordsData = [
   {
     "word": "land",
     "partOfSpeech": "verb",
-    "translation": "พื้นที่",
+    "translation": "ลงจอด, ขึ้นฝั่ง",
     "definition": "Reach or come to rest",
     "example": "The airplane will land soon.",
     "exampleTranslation": "เครื่องบินกำลังจะลงจอดในไม่ช้า",
@@ -52183,9 +52182,9 @@ const wordsData = [
   },
   {
     "word": "left",
-    "partOfSpeech": "verb",
-    "translation": "ด้านซ้าย เลี้ยวซ้าย",
-    "definition": "Go away from a place",
+    "partOfSpeech": "adverb",
+    "translation": "ทางซ้าย, ด้านซ้าย",
+    "definition": "On or toward the left side; the opposite of right",
     "example": "Turn left at the next corner.",
     "exampleTranslation": "เลี้ยวซ้ายที่หัวมุมถัดไป",
     "phonetic": "/lˈɛft/",
@@ -52195,9 +52194,8 @@ const wordsData = [
       "left side"
     ],
     "synonyms": [
-      "westward",
       "portside",
-      "leave"
+      "westward"
     ],
     "topic": "basics",
     "thTokens": [
@@ -53264,7 +53262,7 @@ const wordsData = [
   {
     "word": "live",
     "partOfSpeech": "verb",
-    "translation": "มี, ชีวิตอยู่",
+    "translation": "อาศัยอยู่, มีชีวิตอยู่",
     "definition": "Inhabit or live in; be an inhabitant of",
     "example": "Where do you live?",
     "exampleTranslation": "คุณอาศัยอยู่ที่ไหน?",
@@ -55649,8 +55647,8 @@ const wordsData = [
   {
     "word": "match",
     "partOfSpeech": "noun",
-    "translation": "เข้ากัน เท่ากัน การแข่งขัน ไม้ขีดไฟ",
-    "definition": "Lighter consisting of a thin piece of wood or cardboard tipped with combustible chemical; ignites with friction",
+    "translation": "การแข่งขัน, เข้ากัน",
+    "definition": "A sports game or contest between two people or teams",
     "example": "Did you watch the football match?",
     "exampleTranslation": "คุณได้ดูการแข่งขันฟุตบอลไหม?",
     "phonetic": "/mˈætʃ/",
@@ -55660,9 +55658,9 @@ const wordsData = [
       "match for"
     ],
     "synonyms": [
-      "equal",
-      "peer",
-      "lucifer"
+      "game",
+      "contest",
+      "equal"
     ],
     "wordFamily": [
       "matching"
@@ -55975,8 +55973,8 @@ const wordsData = [
   {
     "word": "me",
     "partOfSpeech": "pronoun",
-    "translation": "ฉัน (รูปกรรมของ)",
-    "definition": "A state in New England",
+    "translation": "ฉัน (รูปกรรมของ I)",
+    "definition": "Used as the object of a verb or preposition to refer to the speaker",
     "example": "Give it to me.",
     "exampleTranslation": "ให้ฉันสิ",
     "phonetic": "/mˈi/",
@@ -55986,8 +55984,7 @@ const wordsData = [
       "me too"
     ],
     "synonyms": [
-      "myself",
-      "maine"
+      "myself"
     ],
     "topic": "basics",
     "thTokens": [
@@ -57036,8 +57033,8 @@ const wordsData = [
   {
     "word": "might",
     "partOfSpeech": "verb",
-    "translation": "อาจจะ (กริยาช่วงที่ 2 ของ)",
-    "definition": "Physical strength",
+    "translation": "อาจจะ (กริยาช่อง 2 ของ may)",
+    "definition": "Used to express possibility or make a polite suggestion",
     "example": "It might rain later.",
     "exampleTranslation": "ฝนอาจจะตกในภายหลัง",
     "phonetic": "/mˈaɪt/",
@@ -57319,7 +57316,7 @@ const wordsData = [
   {
     "word": "mind",
     "partOfSpeech": "verb",
-    "translation": "จิตใจ",
+    "translation": "รังเกียจ, ถือสา (กริยา); จิตใจ",
     "definition": "Be offended or bothered by; take offense with, be bothered by",
     "example": "Do you mind if I open the window?",
     "exampleTranslation": "คุณจะรังเกียจไหมถ้าฉันจะเปิดหน้าต่าง?",
@@ -59034,8 +59031,8 @@ const wordsData = [
   {
     "word": "Ms",
     "partOfSpeech": "noun",
-    "translation": "คำนำหน้าชื่อหรือตำแหน่งของผู้หญิงโดยไม่ได้แสดงว่าเป็น",
-    "definition": "A chronic progressive nervous disorder involving loss of myelin sheath around certain nerve fibers",
+    "translation": "นางสาว / นาง (คำนำหน้าชื่อผู้หญิงที่ไม่ระบุสถานะสมรส)",
+    "definition": "A polite title used before the surname or full name of any woman regardless of marital status",
     "example": "Ms. Johnson works here.",
     "exampleTranslation": "คุณจอห์นสันทำงานที่นี่",
     "phonetic": "/mˈɪz/",
@@ -59395,7 +59392,7 @@ const wordsData = [
     "word": "must",
     "partOfSpeech": "verb",
     "translation": "ต้อง จำเป็นต้อง",
-    "definition": "A necessary or essential thing",
+    "definition": "Used to express necessity, obligation, or a strong requirement",
     "example": "You must follow the rules.",
     "exampleTranslation": "คุณต้องปฏิบัติตามกฎ",
     "phonetic": "/mˈʌst/",
@@ -59552,8 +59549,8 @@ const wordsData = [
   {
     "word": "nail",
     "partOfSpeech": "noun",
-    "translation": "เล็บ",
-    "definition": "Horny plate covering and protecting part of the dorsal surface of the digits",
+    "translation": "ตะปู, เล็บ",
+    "definition": "A thin pointed piece of metal hammered into wood or a wall to fasten things",
     "example": "I hammered a nail into the wall.",
     "exampleTranslation": "ฉันตอกตะปูเข้าไปในกำแพง",
     "phonetic": "/nˈeɪl/",
@@ -61351,7 +61348,7 @@ const wordsData = [
     "word": "north",
     "partOfSpeech": "noun",
     "translation": "ทิศเหนือ",
-    "definition": "The region of the United States lying to the north of the Mason-Dixon line",
+    "definition": "The direction to the left of a person facing east; the opposite of south",
     "example": "The compass points to the north.",
     "exampleTranslation": "เข็มทิศชี้ไปทางทิศเหนือ",
     "phonetic": "/nˈɔrθ/",
@@ -61382,7 +61379,7 @@ const wordsData = [
     "word": "northern",
     "partOfSpeech": "adjective",
     "translation": "ทางทิศเหนือ",
-    "definition": "In or characteristic of a region of the United States north of (approximately) the Mason-Dixon line",
+    "definition": "Located in, toward, or coming from the north",
     "example": "They live in northern Italy.",
     "exampleTranslation": "พวกเขาอาศัยอยู่ทางตอนเหนือของอิตาลี",
     "phonetic": "/nˈɔrðərn/",
@@ -62897,9 +62894,9 @@ const wordsData = [
   },
   {
     "word": "oh",
-    "partOfSpeech": "noun",
+    "partOfSpeech": "exclamation",
     "translation": "คำอุทานแสดงความตกใจ",
-    "definition": "A midwestern state in north central United States in the Great Lakes region",
+    "definition": "Used to express surprise, realization, or emotion",
     "example": "Oh, I see!",
     "exampleTranslation": "โอ้ ฉันเข้าใจแล้ว!",
     "phonetic": "/ˈoʊ/",
@@ -62958,9 +62955,9 @@ const wordsData = [
   },
   {
     "word": "OK",
-    "partOfSpeech": "noun",
-    "translation": "ถูกต้อง",
-    "definition": "A state in south central United States",
+    "partOfSpeech": "adjective",
+    "translation": "ตกลง, โอเค, ถูกต้อง",
+    "definition": "Satisfactory, acceptable, or in agreement",
     "example": "Is everything OK?",
     "exampleTranslation": "ทุกอย่างโอเคไหม?",
     "phonetic": "/ˈoʊkˈeɪ/",
@@ -63713,7 +63710,7 @@ const wordsData = [
     "word": "or",
     "partOfSpeech": "conjunction",
     "translation": "หรือ มิเช่นนั้น",
-    "definition": "A state in northwestern United States on the Pacific",
+    "definition": "Used to link two or more alternatives or possibilities",
     "example": "Do you want tea or coffee?",
     "exampleTranslation": "คุณต้องการชาหรือกาแฟ?",
     "phonetic": "/ˈɔr/",
@@ -67863,8 +67860,8 @@ const wordsData = [
   {
     "word": "pitch",
     "partOfSpeech": "noun",
-    "translation": "น้ำมันดิบ ยางต้นไม้",
-    "definition": "The property of sound that varies with variation in the frequency of vibration",
+    "translation": "สนามกีฬา (เช่น สนามฟุตบอล)",
+    "definition": "An area of ground marked out for playing a sports game such as football",
     "example": "The football pitch is wet.",
     "exampleTranslation": "สนามฟุตบอลเปียก",
     "phonetic": "/pˈɪtʃ/",
@@ -67874,9 +67871,9 @@ const wordsData = [
       "high pitch"
     ],
     "synonyms": [
-      "tone",
-      "timbre",
-      "delivery"
+      "field",
+      "ground",
+      "stadium"
     ],
     "topic": "body",
     "thTokens": [
@@ -68718,9 +68715,9 @@ const wordsData = [
   },
   {
     "word": "point",
-    "partOfSpeech": "noun",
-    "translation": "จุด, ประเด็น",
-    "definition": "A geometric element that has position but no extension",
+    "partOfSpeech": "verb",
+    "translation": "ชี้, จุด, ประเด็น",
+    "definition": "To direct someone's attention toward something by extending a finger",
     "example": "Point to the correct answer.",
     "exampleTranslation": "ชี้ไปที่คำตอบที่ถูกต้อง",
     "phonetic": "/pˈɔɪnt/",
@@ -68730,8 +68727,9 @@ const wordsData = [
       "point of view"
     ],
     "synonyms": [
-      "tip",
-      "apex"
+      "indicate",
+      "aim",
+      "direct"
     ],
     "wordFamily": [
       "pointed"
@@ -69682,8 +69680,8 @@ const wordsData = [
   {
     "word": "post",
     "partOfSpeech": "verb",
-    "translation": "ปิดประกาศ, เสา",
-    "definition": "Affix in a public place or for public notice",
+    "translation": "ส่งไปรษณีย์, ปิดประกาศ",
+    "definition": "To send a letter or package by mail, or affix a notice in a public place",
     "example": "I need to post this letter.",
     "exampleTranslation": "ฉันต้องส่งจดหมายฉบับนี้",
     "phonetic": "/pˈoʊst/",
@@ -69693,8 +69691,9 @@ const wordsData = [
       "fence post"
     ],
     "synonyms": [
-      "pole",
-      "pillar"
+      "mail",
+      "send",
+      "publish"
     ],
     "topic": "society",
     "thTokens": [
@@ -79406,10 +79405,10 @@ const wordsData = [
   {
     "word": "right",
     "partOfSpeech": "adjective",
-    "translation": "ถูกต้อง",
-    "definition": "Being or located on or directed toward the side of the body to the east when facing north",
-    "example": "Turn right at the corner.",
-    "exampleTranslation": "เลี้ยวขวาที่หัวมุม",
+    "translation": "ถูกต้อง, ใช่",
+    "definition": "True, accurate, or correct",
+    "example": "Your answer is right.",
+    "exampleTranslation": "คำตอบของคุณถูกต้อง",
     "phonetic": "/rˈaɪt/",
     "cefr": "A1",
     "collocations": [
@@ -79422,9 +79421,10 @@ const wordsData = [
     ],
     "topic": "basics",
     "thTokens": [
-      "เลี้ยวขวา",
-      "ที่",
-      "หัวมุม"
+      "คำตอบ",
+      "ของ",
+      "คุณ",
+      "ถูกต้อง"
     ],
     "wordFamily": [
       "rightly"
@@ -79476,7 +79476,7 @@ const wordsData = [
     "word": "ring",
     "partOfSpeech": "noun",
     "translation": "แหวน",
-    "definition": "A characteristic sound",
+    "definition": "A small circular band worn on a finger as jewelry",
     "example": "She wears a diamond ring.",
     "exampleTranslation": "เธอสวมแหวนเพชร",
     "phonetic": "/rˈɪŋ/",
@@ -81606,8 +81606,8 @@ const wordsData = [
   {
     "word": "scale",
     "partOfSpeech": "noun",
-    "translation": "มาตราส่วน",
-    "definition": "An ordered reference standard",
+    "translation": "เครื่องชั่งน้ำหนัก, มาตราส่วน",
+    "definition": "A device or instrument used for weighing people or objects",
     "example": "He stepped on the weighing scale.",
     "exampleTranslation": "เขาก้าวขึ้นไปบนเครื่องชั่งน้ำหนัก",
     "phonetic": "/skˈeɪl/",
@@ -82250,9 +82250,9 @@ const wordsData = [
   },
   {
     "word": "second",
-    "partOfSpeech": "adjective",
-    "translation": "ที่สอง, อันดับสอง, วินาที",
-    "definition": "Coming next after the first in position in space or time or degree or magnitude",
+    "partOfSpeech": "noun",
+    "translation": "วินาที, ชั่วครู่; ที่สอง",
+    "definition": "A very short period of time; one-sixtieth of a minute",
     "example": "Wait a second.",
     "exampleTranslation": "รอสักครู่",
     "phonetic": "/sˈɛkənd/",
@@ -82262,8 +82262,8 @@ const wordsData = [
       "second place"
     ],
     "synonyms": [
-      "next",
-      "following"
+      "moment",
+      "instant"
     ],
     "topic": "basics",
     "thTokens": [
@@ -83437,9 +83437,9 @@ const wordsData = [
   },
   {
     "word": "set",
-    "partOfSpeech": "verb",
-    "translation": "ตั้งตัว จัดวาง",
-    "definition": "Put into a certain place or abstract location",
+    "partOfSpeech": "noun",
+    "translation": "ชุด, เซต",
+    "definition": "A group of things of the same kind that belong or are used together",
     "example": "I bought a new set of cups.",
     "exampleTranslation": "ฉันซื้อถ้วยชุดใหม่",
     "phonetic": "/sˈɛt/",
@@ -83449,9 +83449,9 @@ const wordsData = [
       "set a goal"
     ],
     "synonyms": [
-      "place",
-      "position",
-      "put"
+      "collection",
+      "group",
+      "kit"
     ],
     "topic": "actions",
     "thTokens": [
@@ -83911,7 +83911,7 @@ const wordsData = [
   },
   {
     "word": "shall",
-    "partOfSpeech": "noun",
+    "partOfSpeech": "verb",
     "translation": "จะ",
     "definition": "Used to express what is inevitable or seems likely to happen in the future",
     "example": "Shall we go now?",
@@ -84808,7 +84808,7 @@ const wordsData = [
   {
     "word": "should",
     "partOfSpeech": "verb",
-    "translation": "ควรจะ (กริยาช่อง 2 ของ)",
+    "translation": "ควรจะ (กริยาช่อง 2 ของ shall)",
     "definition": "Used to indicate obligation, duty, or correctness, typically when criticizing someone's actions",
     "example": "You should go to sleep.",
     "exampleTranslation": "คุณควรไปนอน",
@@ -85171,9 +85171,9 @@ const wordsData = [
   },
   {
     "word": "sign",
-    "partOfSpeech": "noun",
-    "translation": "เครื่องหมาย",
-    "definition": "A perceptible indication of something not immediately apparent (as a visible clue that something has happened)",
+    "partOfSpeech": "verb",
+    "translation": "เซ็นชื่อ, ลงนาม; ป้าย",
+    "definition": "To write your name on a document to show agreement or identity",
     "example": "Sign your name here.",
     "exampleTranslation": "เซ็นชื่อของคุณตรงนี้",
     "phonetic": "/sˈaɪn/",
@@ -85183,8 +85183,8 @@ const wordsData = [
       "sign up"
     ],
     "synonyms": [
-      "indication",
-      "symbol",
+      "autograph",
+      "endorse",
       "mark"
     ],
     "wordFamily": [
@@ -85483,7 +85483,7 @@ const wordsData = [
   {
     "word": "silver",
     "partOfSpeech": "noun",
-    "translation": "สีเงิน",
+    "translation": "เงิน, สีเงิน",
     "definition": "A soft white precious univalent metallic element having the highest electrical and thermal conductivity of any metal; occurs in argentite and in free form; used in coins and jewelry and tableware and photography",
     "example": "The coin is made of silver.",
     "exampleTranslation": "เหรียญทำจากเงิน",
@@ -85917,7 +85917,7 @@ const wordsData = [
   {
     "word": "sink",
     "partOfSpeech": "noun",
-    "translation": "จม",
+    "translation": "อ่างล้างจาน",
     "definition": "Plumbing fixture consisting of a water basin fixed to a wall or floor and having a drainpipe",
     "example": "Put the dirty dishes in the sink.",
     "exampleTranslation": "ใส่จานที่สกปรกในอ่างล้างจาน",
@@ -87073,7 +87073,7 @@ const wordsData = [
     "word": "so",
     "partOfSpeech": "conjunction",
     "translation": "ดังนั้น",
-    "definition": "The syllable naming the fifth (dominant) note of any musical scale in solmization",
+    "definition": "For that reason; therefore, or to a great degree",
     "example": "I am so tired.",
     "exampleTranslation": "ฉันเหนื่อยมาก",
     "phonetic": "/sˈoʊ/",
@@ -88100,7 +88100,7 @@ const wordsData = [
     "word": "southern",
     "partOfSpeech": "adjective",
     "translation": "ทางใต้",
-    "definition": "In or characteristic of a region of the United States south of (approximately) the Mason-Dixon line",
+    "definition": "Located in, toward, or coming from the south",
     "example": "He has a southern accent.",
     "exampleTranslation": "เขามีสำเนียงทางใต้",
     "phonetic": "/sˈʌðərn/",
@@ -88975,8 +88975,8 @@ const wordsData = [
   {
     "word": "spot",
     "partOfSpeech": "noun",
-    "translation": "เป็นจุด เปื้อน",
-    "definition": "A point located with respect to surface features of some region",
+    "translation": "จุด, รอยเปื้อน",
+    "definition": "A small round mark or stain on a surface",
     "example": "There is a spot on your shirt.",
     "exampleTranslation": "มีรอยเปื้อนบนเสื้อของคุณ",
     "phonetic": "/spˈɑt/",
@@ -89290,8 +89290,8 @@ const wordsData = [
   {
     "word": "stamp",
     "partOfSpeech": "noun",
-    "translation": "ดวงตราไปรษณียากร ประทับตรา",
-    "definition": "The distinctive form in which a thing is made",
+    "translation": "แสตมป์, ดวงตราไปรษณียากร",
+    "definition": "A small adhesive piece of paper stuck onto a letter or package to pay for postage",
     "example": "I need a stamp for this letter.",
     "exampleTranslation": "ฉันต้องการแสตมป์สำหรับจดหมายฉบับนี้",
     "phonetic": "/stˈæmp/",
@@ -89502,8 +89502,8 @@ const wordsData = [
   {
     "word": "state",
     "partOfSpeech": "noun",
-    "translation": "สภาพ รัฐ",
-    "definition": "The territory occupied by one of the constituent administrative districts of a nation",
+    "translation": "สถานะ, สภาพ, รัฐ",
+    "definition": "The particular condition or physical form of someone or something at a specific time",
     "example": "Water is in a liquid state.",
     "exampleTranslation": "น้ำอยู่ในสถานะของเหลว",
     "phonetic": "/stˈeɪt/",
@@ -93566,8 +93566,8 @@ const wordsData = [
   {
     "word": "table",
     "partOfSpeech": "noun",
-    "translation": "โต๊ะ ตาราง",
-    "definition": "A set of data arranged in rows and columns",
+    "translation": "โต๊ะ",
+    "definition": "A piece of furniture with a flat top supported by legs",
     "example": "Set the plates on the table.",
     "exampleTranslation": "วางจานบนโต๊ะ",
     "phonetic": "/tˈeɪbəl/",
@@ -94219,7 +94219,7 @@ const wordsData = [
   {
     "word": "tear",
     "partOfSpeech": "noun",
-    "translation": "ฉีก",
+    "translation": "น้ำตา",
     "definition": "A drop of the clear salty saline solution secreted by the lacrimal glands",
     "example": "A tear rolled down her cheek.",
     "exampleTranslation": "น้ำตากลิ้งลงมาบนแก้มของเธอ",
@@ -96295,7 +96295,7 @@ const wordsData = [
   {
     "word": "tie",
     "partOfSpeech": "noun",
-    "translation": "ผูก",
+    "translation": "เนคไท",
     "definition": "Neckwear consisting of a long narrow piece of material worn (mostly by men) under a collar and tied in knot at the front",
     "example": "He wears a suit and tie.",
     "exampleTranslation": "เขาสวมชุดสูทและเนคไท",
@@ -96457,8 +96457,8 @@ const wordsData = [
   {
     "word": "tin",
     "partOfSpeech": "noun",
-    "translation": "ดีบุก",
-    "definition": "A silvery malleable metallic element that resists corrosion; used in many alloys and to coat other metals to prevent corrosion; obtained chiefly from cassiterite where it occurs as tin oxide",
+    "translation": "กระป๋อง, ดีบุก",
+    "definition": "A metal container or can, especially one used for storing food",
     "example": "I bought a tin of beans.",
     "exampleTranslation": "ฉันซื้อถั่วกระป๋องหนึ่งกระป๋อง",
     "phonetic": "/tˈɪn/",
@@ -101445,7 +101445,7 @@ const wordsData = [
     "word": "us",
     "partOfSpeech": "pronoun",
     "translation": "เรา พวกเรา",
-    "definition": "North American republic containing 50 states - 48 conterminous states in North America plus Alaska in northwest North America and the Hawaiian Islands in the Pacific Ocean; achieved independence in 1776",
+    "definition": "Used as the object of a verb or preposition to refer to the speaker and one or more others",
     "example": "Come with us.",
     "exampleTranslation": "มากับพวกเราสิ",
     "phonetic": "/ˈʌs/",
@@ -103708,7 +103708,7 @@ const wordsData = [
   {
     "word": "wave",
     "partOfSpeech": "verb",
-    "translation": "คลื่น",
+    "translation": "โบกมือ",
     "definition": "Signal with the hands or nod",
     "example": "He waved goodbye.",
     "exampleTranslation": "เขาโบกมือลา",
@@ -104723,7 +104723,7 @@ const wordsData = [
   },
   {
     "word": "which",
-    "partOfSpeech": "noun",
+    "partOfSpeech": "determiner",
     "translation": "อันไหน อันซึ่ง",
     "definition": "Asking for information specifying one or more people or things from a definite set",
     "example": "Which color do you prefer?",
@@ -104741,9 +104741,6 @@ const wordsData = [
       "สี",
       "ไหน",
       "มากกว่า"
-    ],
-    "forms": [
-      "พหูพจน์: whiches"
     ],
     "extraExample": "Which jacket do you think looks better on me?",
     "extraExampleTranslation": "คุณคิดว่าเสื้อแจ็กเก็ตตัวไหนดูดีกว่าเมื่อฉันใส่",
@@ -105210,8 +105207,8 @@ const wordsData = [
   {
     "word": "will",
     "partOfSpeech": "verb",
-    "translation": "จะ พินัยกรรม ความประสงค์",
-    "definition": "Decree or ordain",
+    "translation": "จะ",
+    "definition": "Used to express the future tense, a promise, or a willingness to do something",
     "example": "I will call you tomorrow.",
     "exampleTranslation": "ฉันจะโทรหาคุณพรุ่งนี้",
     "phonetic": "/wˈɪl/",
@@ -106351,7 +106348,7 @@ const wordsData = [
   {
     "word": "would",
     "partOfSpeech": "verb",
-    "translation": "จะ (กริยาช่อง 2 3ของ)",
+    "translation": "จะ (กริยาช่อง 2 ของ will)",
     "definition": "Expressing the conditional mood, indicating the consequence of an imagined event or situation",
     "example": "Would you like some coffee?",
     "exampleTranslation": "คุณต้องการกาแฟไหม?",
@@ -106642,8 +106639,8 @@ const wordsData = [
   {
     "word": "written",
     "partOfSpeech": "verb",
-    "translation": "เป็นลายลักษณ์อักษร กริยาช่อง 3 ของ",
-    "definition": "Produce a literary work",
+    "translation": "เขียน (กริยาช่อง 3 ของ write), เป็นลายลักษณ์อักษร",
+    "definition": "Past participle of write; put into writing or print",
     "example": "The test is written in English.",
     "exampleTranslation": "แบบทดสอบเขียนเป็นภาษาอังกฤษ",
     "phonetic": "/rˈɪtən/",
@@ -106745,7 +106742,7 @@ const wordsData = [
     "word": "yard",
     "partOfSpeech": "noun",
     "translation": "สวน, สนาม",
-    "definition": "A unit of length equal to 3 feet; defined as 91.44 centimeters; originally taken to be the average length of a stride",
+    "definition": "An area of ground or garden attached to a house or building",
     "example": "The children are playing in the yard.",
     "exampleTranslation": "เด็กๆ กำลังเล่นอยู่ในสวนหลังบ้าน",
     "phonetic": "/jˈɑrd/",
