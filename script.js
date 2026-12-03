@@ -508,6 +508,80 @@ document.addEventListener('DOMContentLoaded', () => {
   const MAX_SESSIONS = 100;
   const VALID_STATUS = ['known', 'review'];
 
+  const isAppleTouchDevice = typeof navigator !== 'undefined' && (
+    /iP(hone|ad|od)/i.test(navigator.userAgent || '') ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+  const isSafariEngine = typeof navigator !== 'undefined' && (
+    isAppleTouchDevice ||
+    (/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent || ''))
+  );
+  const isChromiumDesktop = typeof navigator !== 'undefined' &&
+    !isAppleTouchDevice &&
+    /chrome|chromium|edg/i.test(navigator.userAgent || '');
+
+  function ensurePlaybackAudioSession() {
+    try {
+      const as = /** @type {any} */ (navigator).audioSession;
+      if (as && as.type !== 'playback') as.type = 'playback';
+    } catch (_) { }
+  }
+  ensurePlaybackAudioSession();
+
+  const SILENT_WAV_DATA_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+  /** @type {HTMLAudioElement|null} */
+  let activeAudioEl = null;
+  let audioElToken = 0;
+  let htmlAudioUnlocked = false;
+  let htmlAudioNeedsReunlock = false;
+
+  function getOrCreateAudioEl() {
+    if (!activeAudioEl) {
+      activeAudioEl = new Audio();
+      activeAudioEl.preload = 'auto';
+      activeAudioEl.playsInline = true;
+      try { activeAudioEl.setAttribute('playsinline', ''); } catch (_) { }
+    }
+    return activeAudioEl;
+  }
+
+  function unlockHtmlAudioSync() {
+    ensurePlaybackAudioSession();
+    if (htmlAudioUnlocked && !htmlAudioNeedsReunlock) return;
+    const audio = getOrCreateAudioEl();
+    // Never interrupt active real audio playback with a silent unlock clip
+    if (!audio.paused && audio.src && audio.src !== SILENT_WAV_DATA_URI) {
+      htmlAudioUnlocked = true;
+      htmlAudioNeedsReunlock = false;
+      return;
+    }
+    const myTok = ++audioElToken;
+    try {
+      audio.muted = true;
+      audio.src = SILENT_WAV_DATA_URI;
+      const p = audio.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          if (myTok === audioElToken) {
+            try { audio.pause(); } catch (_) { }
+            audio.muted = false;
+          }
+          htmlAudioUnlocked = true;
+          htmlAudioNeedsReunlock = false;
+        }).catch(() => {
+          if (myTok === audioElToken) audio.muted = false;
+        });
+      } else {
+        try { audio.pause(); } catch (_) { }
+        audio.muted = false;
+        htmlAudioUnlocked = true;
+        htmlAudioNeedsReunlock = false;
+      }
+    } catch (_) {
+      if (myTok === audioElToken) audio.muted = false;
+    }
+  }
+
   let isSoundMuted = false;
   // Sound Engine 2.0 device-local preferences (volume 0..1 & per-category switches)
   let soundVolume = 1;
@@ -516,6 +590,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const SoundFX = {
     /** @type {AudioContext|null} */
     audioCtx: null,
+    _stuckInterruptCount: 0,
     _lastTick: 0,
     _lastType: 0,
     /** @type {AudioBuffer|null} */
@@ -530,22 +605,79 @@ document.addEventListener('DOMContentLoaded', () => {
     /** @type {ReturnType<typeof setTimeout>|null} */
     _duckTimer: null,
     _cat: 'ui',
-    init() {
-      if (isSoundMuted) return;
-      if (!this.audioCtx) {
-        const AudioCtx = window.AudioContext || /** @type {{ webkitAudioContext?: typeof AudioContext }} */ (window).webkitAudioContext;
-        if (AudioCtx) {
-          try { this.audioCtx = new AudioCtx(); } catch (_) { this.audioCtx = null; }
-        }
-        if (this.audioCtx) this._buildBus();
+    _createContext() {
+      const AudioCtx = window.AudioContext || /** @type {{ webkitAudioContext?: typeof AudioContext }} */ (window).webkitAudioContext;
+      if (!AudioCtx) return;
+      try {
+        this.audioCtx = new AudioCtx();
+        this.audioCtx.onstatechange = () => {
+          if (!document.hidden && this.audioCtx && this.audioCtx.state === 'running') {
+            this._stuckInterruptCount = 0;
+          }
+        };
+      } catch (_) {
+        this.audioCtx = null;
       }
+      if (this.audioCtx) this._buildBus();
+    },
+    init() {
+      ensurePlaybackAudioSession();
+      if (isSoundMuted) return;
+      if (this.audioCtx && this.audioCtx.state === 'closed') {
+        this.audioCtx = null;
+        this._master = null;
+        this._comp = null;
+        this._noiseBuf = null;
+      }
+      if (!this.audioCtx) this._createContext();
       this.resumeIfNeeded();
     },
-    resumeIfNeeded() {
-      if (isSoundMuted || !this.audioCtx) return;
-      const st = /** @type {string} */ (this.audioCtx.state);
+    unlockSync() {
+      ensurePlaybackAudioSession();
+      if (isSoundMuted) return;
+      if (this.audioCtx && this.audioCtx.state === 'closed') {
+        this.audioCtx = null;
+        this._master = null;
+        this._comp = null;
+        this._noiseBuf = null;
+      }
+      if (!this.audioCtx) this._createContext();
+      if (!this.audioCtx) return;
+      let st = /** @type {string} */ (this.audioCtx.state);
+      if (st === 'interrupted') {
+        this._stuckInterruptCount++;
+        if (this._stuckInterruptCount >= 3) {
+          try { this.audioCtx.close(); } catch (_) { }
+          this.audioCtx = null;
+          this._master = null;
+          this._comp = null;
+          this._noiseBuf = null;
+          this._stuckInterruptCount = 0;
+          this._createContext();
+          if (!this.audioCtx) return;
+          st = /** @type {string} */ (this.audioCtx.state);
+        }
+      } else if (st === 'running') {
+        this._stuckInterruptCount = 0;
+      }
       if (st === 'suspended' || st === 'interrupted') {
         try { this.audioCtx.resume()?.catch?.(() => { }); } catch (_) { }
+        try {
+          const buf = this.audioCtx.createBuffer(1, 1, 22050);
+          const src = this.audioCtx.createBufferSource();
+          src.buffer = buf;
+          src.connect(this.audioCtx.destination);
+          src.onended = () => { try { src.disconnect(); } catch (_) { } };
+          src.start(0);
+        } catch (_) { }
+      }
+    },
+    resumeIfNeeded() {
+      ensurePlaybackAudioSession();
+      if (isSoundMuted || !this.audioCtx) return;
+      const st = /** @type {string} */ (this.audioCtx.state);
+      if (st === 'suspended' || st === 'interrupted' || st === 'closed') {
+        this.unlockSync();
       }
     },
     // Master bus: every voice -> masterGain -> DynamicsCompressor -> destination (prevents clipping)
@@ -961,11 +1093,30 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   });
 
-  // Safari / iOS AudioContext recovery on return-to-tab and user gestures
+  // Safari / iPadOS / iOS AudioContext & HTMLAudio recovery on return-to-tab and user gestures
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) SoundFX.resumeIfNeeded();
+    if (!document.hidden) {
+      ensurePlaybackAudioSession();
+      htmlAudioNeedsReunlock = true;
+      SoundFX.resumeIfNeeded();
+    }
   });
-  document.addEventListener('pointerdown', () => SoundFX.resumeIfNeeded(), { passive: true });
+  window.addEventListener('pageshow', () => {
+    ensurePlaybackAudioSession();
+    htmlAudioNeedsReunlock = true;
+    SoundFX.resumeIfNeeded();
+  });
+  window.addEventListener('focus', () => {
+    ensurePlaybackAudioSession();
+    SoundFX.resumeIfNeeded();
+  });
+  const handleGestureAudioRecover = () => {
+    SoundFX.resumeIfNeeded();
+    if (!htmlAudioUnlocked || htmlAudioNeedsReunlock) unlockHtmlAudioSync();
+  };
+  document.addEventListener('pointerdown', handleGestureAudioRecover, { passive: true });
+  document.addEventListener('touchend', handleGestureAudioRecover, { passive: true });
+  document.addEventListener('click', handleGestureAudioRecover, { passive: true });
   document.addEventListener('keydown', () => SoundFX.resumeIfNeeded(), { passive: true });
 
   const storage = {
@@ -1423,8 +1574,6 @@ document.addEventListener('DOMContentLoaded', () => {
       get size() { return map.size; }
     };
   })();
-  /** @type {HTMLAudioElement|null} */
-  let activeAudioEl = null;
   /** @type {(() => void)|null} */
   let activeAudioDuckRelease = null;
   let speakResetTimer = null;
@@ -1990,7 +2139,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (typeof stopGrammarPlayAll === 'function') stopGrammarPlayAll();
       if (typeof closeGrammarPeekModal === 'function') closeGrammarPeekModal();
       if (typeof closeGrammarExamModal === 'function') closeGrammarExamModal();
-      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) { }
+      safeCancelSpeech();
+      stopActiveAudioPlayback();
     }
     const prevCat = typeof navCategoryForScreen === 'function' ? navCategoryForScreen(prevScreen) : 'learn';
     const nextCat = typeof navCategoryForScreen === 'function' ? navCategoryForScreen(name) : 'learn';
@@ -2818,22 +2968,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let enginesAwake = false;
     function wakeUpEngines(skipSpeechDummy = false) {
+        ensurePlaybackAudioSession();
         // Always ensure SoundFX AudioContext resumes cleanly after backgrounding on mobile/tablet
         SoundFX.init();
-        if (SoundFX.audioCtx && SoundFX.audioCtx.state === 'suspended') {
-            try { SoundFX.audioCtx.resume(); } catch (_) { }
-        }
+        SoundFX.unlockSync();
+        unlockHtmlAudioSync();
         if (enginesAwake) return;
 
-        // 1. Wake up Speech Engine when called passively outside a live utterance
+        // Warm up voices list safely without queuing a dummy empty utterance (dummy speak+cancel wedges iPadOS WebKit)
         if (!skipSpeechDummy && window.speechSynthesis) {
-            try {
-                const utterance = new SpeechSynthesisUtterance('');
-                utterance.volume = 0;
-                utterance.rate = 2.0;
-                window.speechSynthesis.speak(utterance);
-                window.speechSynthesis.cancel();
-            } catch (_) { }
+            try { window.speechSynthesis.getVoices(); } catch (_) { }
         }
 
         enginesAwake = true;
@@ -2841,9 +2985,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Wake up engines on the first user interaction
     const passiveWake = () => wakeUpEngines(false);
-    document.addEventListener('click', passiveWake, { once: true });
-    document.addEventListener('touchstart', passiveWake, { once: true });
-    document.addEventListener('keydown', passiveWake, { once: true });
+    document.addEventListener('click', passiveWake, { once: true, passive: true });
+    document.addEventListener('touchstart', passiveWake, { once: true, passive: true });
+    document.addEventListener('touchend', passiveWake, { once: true, passive: true });
+    document.addEventListener('keydown', passiveWake, { once: true, passive: true });
 
     function speakWord(e) {
         if (e) e.stopPropagation(); // Prevent flipping the card
@@ -5343,12 +5488,29 @@ document.addEventListener('DOMContentLoaded', () => {
         return Array.isArray(availableVoices) ? availableVoices : [];
     }
 
+    /** Strong ref pool prevents iOS/Safari/Chrome GC from collecting utterances mid-speech */
+    const activeUtterancePool = new Set();
+    /** Session blacklist for OS/downloaded voices that silently stall on start */
+    const failedVoiceUris = new Set();
+
+    function safeCancelSpeech() {
+        const synth = window.speechSynthesis;
+        if (!synth) return false;
+        const wasBusy = Boolean(synth.speaking || synth.pending || activeUtterancePool.size > 0);
+        activeUtterancePool.clear();
+        if (wasBusy) {
+            try { synth.cancel(); } catch (_) { }
+        }
+        return wasBusy;
+    }
+
     /** Score Web Speech voices cleanly so Neural / Natural / Google / Enhanced voices win over legacy robotic OS voices. */
     function scoreWebSpeechVoice(v, accent = 'US') {
         if (!v) return -9999;
         const lang = String(v.lang || '').replace('_', '-').toLowerCase();
         if (!lang.startsWith('en')) return -9999;
         const name = String(v.name || '');
+        const uri = String(v.voiceURI || '');
         const low = name.toLowerCase();
         const wantLang = accent === 'UK' ? 'en-gb' : 'en-us';
         const otherLang = accent === 'UK' ? 'en-us' : 'en-gb';
@@ -5359,10 +5521,15 @@ document.addEventListener('DOMContentLoaded', () => {
         else if (lang === otherLang || lang.startsWith(otherLang)) score -= 40;
         else score += 60; // en-AU, en-CA, en-IE
 
+        if (failedVoiceUris.has(uri) || failedVoiceUris.has(name)) score -= 500;
+
         if (low.includes('online (natural)') || low.includes('neural')) score += 130;
         else if (low.includes('natural')) score += 115;
         else if (low.includes('google')) score += 100;
-        else if (low.includes('(premium)') || low.includes('(enhanced)') || low.includes('siri')) score += 90;
+        else if (low.includes('(premium)') || low.includes('(enhanced)') || low.includes('siri')) {
+            // On iOS/iPadOS, Siri/Enhanced voices that aren't locally downloaded can stall silently; prefer solid built-in defaults
+            score += isAppleTouchDevice ? 15 : 90;
+        }
 
         // Clear high-quality system voices on macOS / iOS / Android
         const clearNativeRe = accent === 'UK'
@@ -5462,14 +5629,19 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function stopActiveAudioPlayback() {
+        audioElToken++;
         if (activeAudioDuckRelease) {
             try { activeAudioDuckRelease(); } catch (_) { }
             activeAudioDuckRelease = null;
         }
         if (activeAudioEl) {
             try {
+                activeAudioEl.onloadedmetadata = null;
+                activeAudioEl.onplaying = null;
                 activeAudioEl.onended = null;
                 activeAudioEl.onerror = null;
+                activeAudioEl.onstalled = null;
+                activeAudioEl.onabort = null;
                 activeAudioEl.pause();
                 activeAudioEl.currentTime = 0;
             } catch (_) { }
@@ -5489,17 +5661,19 @@ document.addEventListener('DOMContentLoaded', () => {
         return `${base}/${targetAccent.toLowerCase()}/${encodeURIComponent(slug)}.mp3`;
     }
 
-    function speakViaWebSpeech(text, btn, rateOverride = null, langOverride = null, reqSeq = speakRequestSeq) {
+    function speakViaWebSpeech(text, btn, rateOverride = null, langOverride = null, reqSeq = speakRequestSeq, _isRetry = false, _alreadyCancelled = false) {
         if (reqSeq !== speakRequestSeq) return;
         if (!window.speechSynthesis) {
             clearSpeakingState();
             return;
         }
+        ensurePlaybackAudioSession();
         stopActiveAudioPlayback();
+        const didCancel = _alreadyCancelled ? true : safeCancelSpeech();
         const targetAccent = resolveTargetAccent(langOverride);
         const langTag = targetAccent === 'UK' ? 'en-GB' : 'en-US';
         const utterance = new SpeechSynthesisUtterance(text);
-        const exact = pickBestVoiceForAccent(targetAccent);
+        const exact = _isRetry ? null : pickBestVoiceForAccent(targetAccent);
         utterance.lang = exact?.lang || langTag;
         if (exact) utterance.voice = exact;
         utterance.pitch = 1.0;
@@ -5510,22 +5684,101 @@ document.addEventListener('DOMContentLoaded', () => {
             : (baseRate * speechRateScale);
         utterance.rate = Math.min(1.6, Math.max(0.5, Number(rawRate.toFixed(2))));
 
-        if (btn) {
-            utterance.onstart = () => setSpeakingState(btn, text.includes(' ') ? 4500 : 2800);
-            utterance.onend = () => clearSpeakingState();
-            utterance.onerror = () => clearSpeakingState();
-        }
-        setTimeout(() => {
-            if (reqSeq !== speakRequestSeq) return;
+        let started = false;
+        let cleaned = false;
+        let duckReleased = false;
+        /** @type {ReturnType<typeof setTimeout>|null} */
+        let startWatchdog = null;
+
+        const releaseDuck = () => {
+            if (duckReleased) return;
+            duckReleased = true;
+            SoundFX.setDucking(false);
+        };
+        const cleanup = () => {
+            if (cleaned) return;
+            cleaned = true;
+            if (startWatchdog) {
+                clearTimeout(startWatchdog);
+                startWatchdog = null;
+            }
+            activeUtterancePool.delete(utterance);
+            releaseDuck();
+            if (reqSeq === speakRequestSeq) clearSpeakingState();
+        };
+
+        activeUtterancePool.add(utterance);
+        utterance.onstart = () => {
+            started = true;
+            if (startWatchdog) {
+                clearTimeout(startWatchdog);
+                startWatchdog = null;
+            }
+            if (btn) setSpeakingState(btn, text.includes(' ') ? 4500 : 2800);
+        };
+        utterance.onboundary = () => { started = true; };
+        utterance.onend = () => cleanup();
+        utterance.onerror = () => {
+            if (!started && !_isRetry && exact) {
+                const key = exact.voiceURI || exact.name;
+                if (key) failedVoiceUris.add(key);
+                cleanup();
+                if (reqSeq === speakRequestSeq) {
+                    try {
+                        window.speechSynthesis.cancel();
+                        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+                    } catch (_) { }
+                    speakViaWebSpeech(text, btn, rateOverride, langOverride, reqSeq, true, true);
+                }
+                return;
+            }
+            cleanup();
+        };
+
+        const dispatch = () => {
+            if (cleaned || reqSeq !== speakRequestSeq) {
+                cleanup();
+                return;
+            }
+            SoundFX.setDucking(true);
+            startWatchdog = setTimeout(() => {
+                startWatchdog = null;
+                if (started || cleaned || reqSeq !== speakRequestSeq) return;
+                if (!_isRetry) {
+                    if (exact) {
+                        const key = exact.voiceURI || exact.name;
+                        if (key) failedVoiceUris.add(key);
+                    }
+                    cleanup();
+                    try {
+                        window.speechSynthesis.cancel();
+                        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+                    } catch (_) { }
+                    speakViaWebSpeech(text, btn, rateOverride, langOverride, reqSeq, true, true);
+                } else {
+                    try { window.speechSynthesis.cancel(); } catch (_) { }
+                    cleanup();
+                }
+            }, 750);
+
             try {
                 if (window.speechSynthesis) {
                     if (window.speechSynthesis.paused) window.speechSynthesis.resume();
                     window.speechSynthesis.speak(utterance);
+                } else {
+                    cleanup();
                 }
             } catch (_) {
-                clearSpeakingState();
+                cleanup();
             }
-        }, 32);
+        };
+
+        // iOS/iPadOS Safari requires synchronous speak() inside the user gesture; Chromium only needs an 18ms beat right after cancel()
+        if (!isAppleTouchDevice && didCancel) {
+            setTimeout(dispatch, 18);
+        } else {
+            dispatch();
+        }
     }
 
     async function fetchDictionaryAudioUrl(cleanWord, targetAccent = 'US', timeoutMs = 1100) {
@@ -5563,34 +5816,117 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function playAudioUrlWithGuard(audioUrl, btn, rateOverride = null, reqSeq = speakRequestSeq) {
         if (!audioUrl || reqSeq !== speakRequestSeq) return false;
+        ensurePlaybackAudioSession();
         let duckReleased = false;
+        let settled = false;
+        let isPlaying = false;
+        /** @type {ReturnType<typeof setTimeout>|null} */
+        let startTimer = null;
         const releaseDuck = () => {
             if (duckReleased) return;
             duckReleased = true;
             if (activeAudioDuckRelease === releaseDuck) activeAudioDuckRelease = null;
             SoundFX.setDucking(false);
         };
+        const clearGuardTimer = () => {
+            if (startTimer) {
+                clearTimeout(startTimer);
+                startTimer = null;
+            }
+        };
         try {
             stopActiveAudioPlayback();
-            const audio = activeAudioEl || new Audio();
-            activeAudioEl = audio;
+            const myTok = ++audioElToken;
+            const audio = getOrCreateAudioEl();
             activeAudioDuckRelease = releaseDuck;
             SoundFX.setDucking(true);
-            audio.src = audioUrl;
+            audio.muted = false;
+            audio.volume = 1;
+            audio.playsInline = true;
+            if ('preservesPitch' in audio) /** @type {any} */ (audio).preservesPitch = true;
+            if ('webkitPreservesPitch' in audio) /** @type {any} */ (audio).webkitPreservesPitch = true;
+
             const targetRate = (typeof rateOverride === 'number' && rateOverride >= 0.4 && rateOverride <= 2.0)
                 ? rateOverride
                 : speechRateScale;
-            audio.playbackRate = Math.min(1.15, Math.max(0.75, Number(targetRate.toFixed(2))));
-            audio.onended = () => { releaseDuck(); clearSpeakingState(); };
-            audio.onerror = () => { releaseDuck(); clearSpeakingState(); };
-            if (btn) setSpeakingState(btn, 3000);
-            if (reqSeq !== speakRequestSeq) {
-                releaseDuck();
-                return false;
-            }
-            await audio.play();
-            return true;
+            const clampedRate = Math.min(1.15, Math.max(0.75, Number(targetRate.toFixed(2))));
+            const applyRate = () => {
+                try { if (myTok === audioElToken) audio.playbackRate = clampedRate; } catch (_) { }
+            };
+
+            return await new Promise((resolve) => {
+                const finish = (ok) => {
+                    if (settled) return;
+                    settled = true;
+                    clearGuardTimer();
+                    resolve(ok);
+                };
+                audio.onloadedmetadata = applyRate;
+                audio.onplaying = () => {
+                    isPlaying = true;
+                    applyRate();
+                    htmlAudioUnlocked = true;
+                    htmlAudioNeedsReunlock = false;
+                    finish(true);
+                };
+                audio.onended = () => {
+                    clearGuardTimer();
+                    releaseDuck();
+                    clearSpeakingState();
+                    finish(isPlaying);
+                };
+                audio.onerror = () => {
+                    clearGuardTimer();
+                    releaseDuck();
+                    clearSpeakingState();
+                    finish(false);
+                };
+                audio.onstalled = () => {
+                    if (!isPlaying) {
+                        clearGuardTimer();
+                        try { audio.pause(); } catch (_) { }
+                        releaseDuck();
+                        clearSpeakingState();
+                        finish(false);
+                    }
+                };
+                audio.onabort = () => {
+                    clearGuardTimer();
+                    releaseDuck();
+                    finish(isPlaying);
+                };
+
+                startTimer = setTimeout(() => {
+                    startTimer = null;
+                    if (isPlaying || settled) return;
+                    try { audio.pause(); } catch (_) { }
+                    releaseDuck();
+                    clearSpeakingState();
+                    finish(false);
+                }, 2600);
+
+                audio.src = audioUrl;
+                applyRate();
+                if (btn) setSpeakingState(btn, 3200);
+                if (reqSeq !== speakRequestSeq || myTok !== audioElToken) {
+                    clearGuardTimer();
+                    releaseDuck();
+                    finish(false);
+                    return;
+                }
+                const playPromise = audio.play();
+                if (playPromise && typeof playPromise.then === 'function') {
+                    playPromise.then(() => {
+                        applyRate();
+                    }).catch(() => {
+                        clearGuardTimer();
+                        releaseDuck();
+                        finish(false);
+                    });
+                }
+            });
         } catch (_) {
+            clearGuardTimer();
             releaseDuck();
             return false;
         }
@@ -5649,25 +5985,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    const isAppleTouchDevice = typeof navigator !== 'undefined' && (
-        /iP(hone|ad|od)/i.test(navigator.userAgent || '') ||
-        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-    );
-
     function dispatchImmediateTileSpeech(text, accent) {
         if (!window.speechSynthesis || isSoundMuted) {
             wbTileSpeaking = false;
             wbTileSessionActive = false;
             return;
         }
+        ensurePlaybackAudioSession();
         wbTileSpeaking = true;
         wbTileSessionActive = true;
         clearTileWatchdog();
         const myEpoch = ++wbTileTokenEpoch;
         let settled = false;
+        let utteranceRef = null;
         const finishToken = () => {
             if (settled) return;
             settled = true;
+            if (utteranceRef) activeUtterancePool.delete(utteranceRef);
             if (wbTileWatchdog) {
                 clearTimeout(wbTileWatchdog);
                 wbTileWatchdog = null;
@@ -5684,6 +6018,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const langTag = targetAccent === 'UK' ? 'en-GB' : 'en-US';
             const preferredVoice = pickBestVoiceForAccent(targetAccent, false) || pickBestVoiceForAccent(targetAccent, true);
             const utterance = new SpeechSynthesisUtterance(text);
+            utteranceRef = utterance;
+            activeUtterancePool.add(utterance);
             utterance.lang = preferredVoice?.lang || langTag;
             if (preferredVoice) utterance.voice = preferredVoice;
             utterance.pitch = 1.0;
@@ -5740,7 +6076,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
-     * Promise-based sentence/dialogue TTS with normalization, SoundFX ducking, Chrome keep-alive, and cancellation.
+     * Promise-based sentence/dialogue TTS with normalization, SoundFX ducking, iOS/iPadOS silent-voice recovery, Chromium keep-alive, and cancellation.
      * @param {string} text
      * @param {Element|null} [btn]
      * @param {{ voice?: SpeechSynthesisVoice|null, pitch?: number, rate?: number, accent?: 'US'|'UK'|string|null, cancelToken?: number, isCancelled?: () => boolean }} [opts]
@@ -5754,16 +6090,16 @@ document.addEventListener('DOMContentLoaded', () => {
             return Promise.resolve(false);
         }
 
+        ensurePlaybackAudioSession();
+        SoundFX.resumeIfNeeded();
         flushTileSpeechQueue(false);
         const reqSeq = ++speakRequestSeq;
-        try {
-            stopActiveAudioPlayback();
-            window.speechSynthesis.cancel();
-        } catch (_) { }
+        stopActiveAudioPlayback();
+        const didCancel = safeCancelSpeech();
 
         const targetAccent = resolveTargetAccent(opts.accent || null);
         const langTag = targetAccent === 'UK' ? 'en-GB' : 'en-US';
-        const chosenVoice = opts.voice || pickBestVoiceForAccent(targetAccent);
+        const initialVoice = opts.voice || pickBestVoiceForAccent(targetAccent);
         const rawRate = (typeof opts.rate === 'number' && opts.rate >= 0.4 && opts.rate <= 2.0)
             ? opts.rate
             : (0.94 * speechRateScale);
@@ -5772,10 +6108,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         return new Promise((resolve) => {
             let settled = false;
+            let duckActive = false;
+            /** @type {SpeechSynthesisUtterance|null} */
+            let currentUtterance = null;
             /** @type {ReturnType<typeof setInterval>|null} */
             let keepAliveId = null;
             /** @type {ReturnType<typeof setTimeout>|null} */
             let safetyTimer = null;
+            /** @type {ReturnType<typeof setTimeout>|null} */
+            let startWatchdog = null;
             /** @type {ReturnType<typeof setInterval>|null} */
             let cancelPollId = null;
 
@@ -5784,25 +6125,26 @@ document.addEventListener('DOMContentLoaded', () => {
                 settled = true;
                 if (keepAliveId) clearInterval(keepAliveId);
                 if (safetyTimer) clearTimeout(safetyTimer);
+                if (startWatchdog) clearTimeout(startWatchdog);
                 if (cancelPollId) clearInterval(cancelPollId);
-                SoundFX.setDucking(false);
+                if (currentUtterance) {
+                    activeUtterancePool.delete(currentUtterance);
+                    currentUtterance = null;
+                }
+                if (duckActive) {
+                    duckActive = false;
+                    SoundFX.setDucking(false);
+                }
                 if (reqSeq === speakRequestSeq) clearSpeakingState();
                 resolve(ok);
             };
 
             const safetyMs = Math.max(4500, Math.min(25000, Math.round((normalized.length * 145) / Math.max(0.6, safeRate))));
             SoundFX.setDucking(true);
+            duckActive = true;
             if (btn) setSpeakingState(btn, safetyMs);
-
-            const utterance = new SpeechSynthesisUtterance(normalized);
-            utterance.lang = chosenVoice?.lang || langTag;
-            if (chosenVoice) utterance.voice = chosenVoice;
-            utterance.pitch = safePitch;
-            utterance.rate = safeRate;
-            utterance.onend = () => finish(true);
-            utterance.onerror = () => finish(false);
-
             safetyTimer = setTimeout(() => finish(false), safetyMs);
+
             if (typeof opts.isCancelled === 'function') {
                 cancelPollId = setInterval(() => {
                     if (reqSeq !== speakRequestSeq || opts.isCancelled()) {
@@ -5811,7 +6153,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }, 120);
             }
-            if (normalized.length > 100) {
+
+            if (isChromiumDesktop && normalized.length > 100) {
                 keepAliveId = setInterval(() => {
                     try {
                         if (window.speechSynthesis?.speaking && !window.speechSynthesis.paused) {
@@ -5822,18 +6165,97 @@ document.addEventListener('DOMContentLoaded', () => {
                 }, 10000);
             }
 
-            setTimeout(() => {
+            const attemptSpeak = (chosenVoice, isRetry, waitBeforeDispatch) => {
                 if (settled || reqSeq !== speakRequestSeq || (opts.isCancelled && opts.isCancelled())) {
                     finish(false);
                     return;
                 }
-                try {
-                    if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-                    window.speechSynthesis.speak(utterance);
-                } catch (_) {
-                    finish(false);
+                if (startWatchdog) {
+                    clearTimeout(startWatchdog);
+                    startWatchdog = null;
                 }
-            }, 32);
+                if (currentUtterance) {
+                    activeUtterancePool.delete(currentUtterance);
+                }
+
+                let started = false;
+                const utterance = new SpeechSynthesisUtterance(normalized);
+                currentUtterance = utterance;
+                activeUtterancePool.add(utterance);
+                utterance.lang = chosenVoice?.lang || langTag;
+                if (chosenVoice) utterance.voice = chosenVoice;
+                utterance.pitch = safePitch;
+                utterance.rate = safeRate;
+
+                utterance.onstart = () => {
+                    started = true;
+                    if (startWatchdog) {
+                        clearTimeout(startWatchdog);
+                        startWatchdog = null;
+                    }
+                };
+                utterance.onboundary = () => { started = true; };
+                utterance.onend = () => finish(true);
+                utterance.onerror = () => {
+                    if (!started && !isRetry && !settled && reqSeq === speakRequestSeq && !(opts.isCancelled && opts.isCancelled())) {
+                        if (chosenVoice) {
+                            const key = chosenVoice.voiceURI || chosenVoice.name;
+                            if (key) failedVoiceUris.add(key);
+                        }
+                        try {
+                            window.speechSynthesis.cancel();
+                            if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+                        } catch (_) { }
+                        attemptSpeak(null, true, false);
+                        return;
+                    }
+                    finish(false);
+                };
+
+                const runSpeak = () => {
+                    if (settled || currentUtterance !== utterance || reqSeq !== speakRequestSeq || (opts.isCancelled && opts.isCancelled())) {
+                        if (currentUtterance === utterance) finish(false);
+                        return;
+                    }
+                    startWatchdog = setTimeout(() => {
+                        startWatchdog = null;
+                        if (started || settled || currentUtterance !== utterance) return;
+                        if (reqSeq !== speakRequestSeq || (opts.isCancelled && opts.isCancelled())) {
+                            finish(false);
+                            return;
+                        }
+                        if (!isRetry) {
+                            if (chosenVoice) {
+                                const key = chosenVoice.voiceURI || chosenVoice.name;
+                                if (key) failedVoiceUris.add(key);
+                            }
+                            try {
+                                window.speechSynthesis.cancel();
+                                if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+                            } catch (_) { }
+                            attemptSpeak(null, true, false);
+                        } else {
+                            try { window.speechSynthesis.cancel(); } catch (_) { }
+                            finish(false);
+                        }
+                    }, 850);
+
+                    try {
+                        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+                        window.speechSynthesis.speak(utterance);
+                    } catch (_) {
+                        finish(false);
+                    }
+                };
+
+                if (waitBeforeDispatch) {
+                    setTimeout(runSpeak, 18);
+                } else {
+                    runSpeak();
+                }
+            };
+
+            attemptSpeak(initialVoice, false, !isAppleTouchDevice && didCancel);
         });
     }
 
@@ -5848,18 +6270,21 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isSoundMuted && !isManual) return;
         const clean = String(text).trim();
         if (!clean) return;
+
+        // Synchronously stop prior playback, then unlock & recover audio engines inside the direct user gesture (crucial on iPadOS / iOS)
+        ensurePlaybackAudioSession();
+        SoundFX.resumeIfNeeded();
         flushTileSpeechQueue(false);
+        stopActiveAudioPlayback();
+        const didCancel = safeCancelSpeech();
+        if (preferHumanAudio && !clean.includes(' ') && navigator.onLine !== false && !(audioUrlCache.has(`${clean.toLowerCase()}|${resolveTargetAccent(opts?.lang || null)}`))) {
+            unlockHtmlAudioSync();
+        }
+
         const rateOverride = opts && typeof opts.rate === 'number' ? opts.rate : null;
         const langOverride = opts && typeof opts.lang === 'string' ? opts.lang : null;
         const targetAccent = resolveTargetAccent(langOverride);
         const reqSeq = ++speakRequestSeq;
-
-        try {
-            stopActiveAudioPlayback();
-            if (window.speechSynthesis) {
-                window.speechSynthesis.cancel();
-            }
-        } catch (_) { }
 
         const btn = targetBtn || (btnQuizSpeak && btnQuizSpeak.offsetParent !== null ? btnQuizSpeak : (btnSpeak && btnSpeak.offsetParent !== null ? btnSpeak : null));
         if (btn) setSpeakingState(btn, clean.includes(' ') ? 4500 : 2800);
@@ -5870,26 +6295,43 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!played && reqSeq === speakRequestSeq) {
                     if (!clean.includes(' ')) {
                         tryPlayDictionaryMp3(clean, btn, rateOverride, targetAccent, reqSeq).then(dictOk => {
-                            if (!dictOk && reqSeq === speakRequestSeq) speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq);
-                        }).catch(() => speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq));
+                            if (!dictOk && reqSeq === speakRequestSeq) speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq, false, didCancel);
+                        }).catch(() => speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq, false, didCancel));
                     } else {
-                        speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq);
+                        speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq, false, didCancel);
                     }
                 }
-            }).catch(() => speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq));
+            }).catch(() => speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq, false, didCancel));
             return;
         }
 
         if (preferHumanAudio && !clean.includes(' ') && navigator.onLine !== false) {
+            const cacheKey = `${clean.toLowerCase()}|${targetAccent}`;
+            if (audioUrlCache.has(cacheKey)) {
+                const cachedUrl = audioUrlCache.get(cacheKey);
+                if (typeof cachedUrl === 'string' && cachedUrl) {
+                    // Synchronous fast path preserves exact iOS/iPadOS user-gesture token
+                    playAudioUrlWithGuard(cachedUrl, btn, rateOverride, reqSeq).then(played => {
+                        if (!played && reqSeq === speakRequestSeq) {
+                            speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq, false, didCancel);
+                        }
+                    }).catch(() => {
+                        if (reqSeq === speakRequestSeq) speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq, false, didCancel);
+                    });
+                } else {
+                    speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq, false, didCancel);
+                }
+                return;
+            }
             tryPlayDictionaryMp3(clean, btn, rateOverride, targetAccent, reqSeq).then(played => {
                 if (!played && reqSeq === speakRequestSeq) {
-                    speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq);
+                    speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq, false, didCancel);
                 }
             }).catch(() => {
-                if (reqSeq === speakRequestSeq) speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq);
+                if (reqSeq === speakRequestSeq) speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq, false, didCancel);
             });
         } else {
-            speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq);
+            speakViaWebSpeech(clean, btn, rateOverride, langOverride, reqSeq, false, didCancel);
         }
     }
     /** @type {any} */ (window).speakWordOverride = speakWordOverride;
@@ -5903,7 +6345,17 @@ document.addEventListener('DOMContentLoaded', () => {
         speakSentenceAsync,
         getSpeechRate,
         setSpeechRate,
-        getAudioCacheSize
+        getAudioCacheSize,
+        getAudioDiagnostics: () => ({
+            isAppleTouchDevice,
+            isSafariEngine,
+            isChromiumDesktop,
+            audioSessionType: (/** @type {any} */ (navigator).audioSession?.type) || 'unsupported',
+            audioCtxState: SoundFX.audioCtx?.state || 'uninitialized',
+            htmlAudioUnlocked,
+            failedVoicesCount: failedVoiceUris.size,
+            activeUtterances: activeUtterancePool.size
+        })
     };
 
     function renderQuizQuestion() {
@@ -9673,6 +10125,62 @@ document.addEventListener('DOMContentLoaded', () => {
         return Math.min(99, Math.round(raw));
     }
 
+    let activePopoverStageId = null;
+    let activePopoverAnchor = null;
+    let trailRafId = 0;
+
+    function syncUnitPathTrails() {
+        if (!learnUnitsContainer) return;
+        learnUnitsContainer.querySelectorAll('.unit-block').forEach(block => {
+            const track = block.querySelector('.unit-path-track');
+            if (!(track instanceof HTMLElement)) return;
+            const trackRect = track.getBoundingClientRect();
+            if (trackRect.width <= 0 || trackRect.height <= 0) return;
+            const btns = Array.from(track.querySelectorAll('.path-node-btn'));
+            if (btns.length < 2) return;
+
+            const paletteClass = Array.from(block.querySelector('.unit-banner')?.classList || []).find(c => c.startsWith('palette-')) || 'palette-green';
+            let svg = track.querySelector('.unit-path-trail');
+            if (!(svg instanceof SVGSVGElement)) {
+                svg = /** @type {SVGSVGElement} */ (document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
+                svg.setAttribute('aria-hidden', 'true');
+                svg.setAttribute('focusable', 'false');
+                track.insertBefore(svg, track.firstChild);
+            }
+            svg.setAttribute('class', `unit-path-trail ${paletteClass}`);
+            const w = Math.max(1, Math.round(trackRect.width));
+            const h = Math.max(1, Math.round(trackRect.height));
+            svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+
+            const centers = btns.map(b => {
+                const r = b.getBoundingClientRect();
+                return {
+                    x: Number((r.left - trackRect.left + r.width / 2).toFixed(1)),
+                    y: Number((r.top - trackRect.top + r.height / 2).toFixed(1)),
+                    done: b.classList.contains('is-done') || b.classList.contains('is-claimed')
+                };
+            });
+
+            const paths = [];
+            for (let i = 0; i < centers.length - 1; i++) {
+                const a = centers[i];
+                const b = centers[i + 1];
+                const midY = Number(((a.y + b.y) / 2).toFixed(1));
+                const segCls = a.done ? 'trail-seg-done' : 'trail-seg-todo';
+                paths.push(`<path class="${segCls}" d="M ${a.x} ${a.y} C ${a.x} ${midY}, ${b.x} ${midY}, ${b.x} ${b.y}"/>`);
+            }
+            svg.innerHTML = paths.join('');
+        });
+    }
+
+    function scheduleUnitPathTrails() {
+        if (trailRafId) return;
+        trailRafId = requestAnimationFrame(() => {
+            trailRafId = 0;
+            syncUnitPathTrails();
+        });
+    }
+
     function renderLearnPath(force = false) {
         if (!learnUnitsContainer) return;
         const sec = learnState.activeSection || 'A1';
@@ -9762,6 +10270,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <button type="button" class="path-node-btn node-chest ${cls}" data-chest-id="${escapeHtml(node.id)}" data-unlocked="${nodeUnlocked ? '1' : '0'}" title="${escapeHtml(node.label)}" aria-label="${escapeHtml(node.label)}">
                 ${NODE_ICONS.chest}
               </button>
+              <div class="path-node-caption">${claimed ? 'รับแล้ว' : 'หีบ +30 XP'}</div>
             </div>`;
                 }
 
@@ -9777,10 +10286,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     ? (isLegendary ? 'is-done is-legendary' : 'is-done')
                     : (nodeUnlocked ? (isCurrent ? 'is-current' : (doneRounds > 0 ? 'is-in-progress' : '')) : 'is-locked');
                 const iconSvg = isDone ? NODE_ICONS.done : (NODE_ICONS[node.nodeType] || NODE_ICONS.lesson);
-                const crownHtml = isLegendary ? `<span class="path-node-crown" aria-hidden="true">👑</span>` : '';
+                const crownHtml = isLegendary ? `<span class="path-node-crown ox-emoji" aria-hidden="true">👑</span>` : '';
                 const bubbleHtml = isCurrent ? `<div class="node-start-bubble">${doneRounds > 0 ? 'ไปต่อเลย' : 'เริ่มเลย'}</div>` : '';
                 const showRing = nodeUnlocked && !isDone && (isCurrent || doneRounds > 0);
                 const ringHtml = showRing ? renderStageProgressRingSvg(doneRounds, totalRounds) : '';
+                const baseCap = node.nodeType === 'boss' ? 'บอส' : (node.nodeType === 'audio' ? 'ฝึกฟัง' : (node.nodeType === 'review' ? 'ทบทวน' : node.label));
+                const capText = (nodeUnlocked && !isDone && totalRounds > 1) ? `${baseCap} (${doneRounds}/${totalRounds})` : baseCap;
 
                 return `
           <div class="path-node-wrap" style="--offset-x: ${offsetX};">
@@ -9796,6 +10307,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${crownHtml}
               </button>
             </div>
+            <div class="path-node-caption">${escapeHtml(capText)}</div>
           </div>`;
             }).join('');
 
@@ -9820,10 +10332,10 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="unit-banner-actions">
               ${jumpBtn}
               <button type="button" class="btn-unit-guidebook btn-unit-story ${storyCompleted ? 'is-done' : ''}" data-story-unit="${escapeHtml(unit.id)}" title="อ่านเรื่องสั้นบริบทประจำหน่วยนี้">
-                ${storyCompleted ? '✓ เรื่องสั้น' : '✨ เรื่องสั้น'}
+                ${storyCompleted ? `${oxIcon('check', 14)} เรื่องสั้น` : `${oxIcon('book', 14)} เรื่องสั้น`}
               </button>
               <button type="button" class="btn-unit-guidebook" data-guidebook-unit="${escapeHtml(unit.id)}">
-                📖 คู่มือ
+                ${oxIcon('book', 14)} คู่มือ
               </button>
             </div>
           </header>
@@ -9840,25 +10352,57 @@ document.addEventListener('DOMContentLoaded', () => {
             if (learnActiveUnitText) learnActiveUnitText.textContent = `ส่วนที่ ${secNum} · หน่วยที่ ${units[0].unitNumber} · ${units[0].title}`;
             learnActiveUnitPill.hidden = true;
         }
+        scheduleUnitPathTrails();
         return true;
     }
 
     let activeGuidebookUnitId = null;
-    let storySequenceTimer = null;
     let isStoryPlaying = false;
+    let storyPlayToken = 0;
 
     function stopStoryAudioPlayback() {
         isStoryPlaying = false;
-        if (storySequenceTimer) {
-            clearTimeout(storySequenceTimer);
-            storySequenceTimer = null;
-        }
+        storyPlayToken++;
+        speakRequestSeq++;
+        safeCancelSpeech();
+        stopActiveAudioPlayback();
+        SoundFX.setDucking(false);
+        clearSpeakingState();
         const listenBtn = $('btn-gb-story-listen');
         if (listenBtn) {
             listenBtn.classList.remove('is-playing');
-            listenBtn.textContent = '🔊 ฟังทั้งเรื่อง';
+            listenBtn.innerHTML = `${oxIcon('speaker', 14)} ฟังทั้งเรื่อง`;
         }
         document.querySelectorAll('#gb-story-sentences .gb-story-sent-row.is-speaking').forEach(el => el.classList.remove('is-speaking'));
+    }
+
+    const STORY_PROPER_NOUNS = new Set([
+        'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
+        'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august',
+        'september', 'october', 'november', 'december',
+        'bangkok', 'thailand', 'thai', 'english', 'london', 'tokyo', 'paris', 'berlin',
+        'america', 'american', 'british', 'china', 'chinese', 'japan', 'japanese',
+        'korea', 'korean', 'europe', 'asia', 'oxford', 'christmas', 'easter', 'earth',
+        'tom', 'ann', 'anna', 'mary', 'john', 'alex', 'ben', 'sara', 'sarah', 'lisa', 'mike', 'david', 'emma', 'dan'
+    ]);
+
+    /**
+     * Preserve natural sentence capitalization, pronoun "I" forms, and proper nouns.
+     * @param {string} raw
+     * @returns {string}
+     */
+    function preserveSentenceCase(raw) {
+        let s = String(raw || '').trim();
+        if (!s) return '';
+        s = s.charAt(0).toUpperCase() + s.slice(1);
+        s = s.replace(/\bi(?=(?:'m|'ve|'ll|'d|'re|\b))/g, 'I');
+        s = s.replace(/\b([a-z]+)\b/g, (m) => {
+            if (STORY_PROPER_NOUNS.has(m)) {
+                return m.charAt(0).toUpperCase() + m.slice(1);
+            }
+            return m;
+        });
+        return s;
     }
 
     const STORY_TOPIC_INTROS = {
@@ -9890,19 +10434,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 enHtml: escapeHtml(intro.en),
                 plainEn: intro.en,
                 th: intro.th,
-                wordIdx: null
+                wordIdx: null,
+                spotNum: 0
             }
         ];
-
-        const connectorsEn = ['First, ', 'Along the way, ', 'At the same time, ', 'Finally, ', 'As a result, '];
-        const connectorsTh = ['ขั้นแรก ', 'ระหว่างทาง ', 'ในขณะเดียวกัน ', 'ท้ายที่สุด ', 'ผลลัพธ์คือ '];
 
         chosenIndices.forEach((wIdx, sPos) => {
             const w = wordsData[wIdx];
             if (!w) return;
-            const rawEx = (w.example || `We need to understand the word ${w.word} clearly.`).trim();
-            const rawTh = (w.exampleTranslation || `${w.word} มีความหมายว่า ${w.translation}`).trim();
-            const escapedW = w.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const rawEx = preserveSentenceCase(w.example || `We need to understand the word ${w.word} clearly.`);
+            const rawTh = String(w.exampleTranslation || `${w.word} มีความหมายว่า ${w.translation}`).trim();
+            const escapedW = escapeRegExpStr(w.word.trim());
             const re = new RegExp(`\\b(${escapedW}(?:s|es|ed|ing|d)?)\\b`, 'i');
             const chipHtml = (matched) => `<button type="button" class="story-word-chip" data-story-widx="${wIdx}" title="แตะเพื่อฟังเสียงและดูความหมาย: ${escapeHtml(w.translation)}">${escapeHtml(matched)}</button>`;
 
@@ -9914,40 +10456,70 @@ document.addEventListener('DOMContentLoaded', () => {
                 highlightedHtml = `${escapeHtml(rawEx)} (${chipHtml(w.word)})`;
             }
 
-            const prefEn = connectorsEn[sPos % connectorsEn.length];
-            const prefTh = connectorsTh[sPos % connectorsTh.length];
-            const cleanEx = rawEx.charAt(0).toLowerCase() + rawEx.slice(1);
-            const finalPlainEn = `${prefEn}${cleanEx}`;
-            const finalHtml = `${escapeHtml(prefEn)}${highlightedHtml.charAt(0) === '<' ? highlightedHtml : (highlightedHtml.charAt(0).toLowerCase() + highlightedHtml.slice(1))}`;
-
             sentences.push({
-                enHtml: finalHtml,
-                plainEn: finalPlainEn,
-                th: `${prefTh}${rawTh}`,
-                wordIdx: wIdx
+                enHtml: highlightedHtml,
+                plainEn: rawEx,
+                th: rawTh,
+                wordIdx: wIdx,
+                spotNum: sPos + 1
             });
         });
 
-        // Build 2 comprehension/context questions from chosenIndices
-        const quizTargets = chosenIndices.slice(0, 2);
-        const questions = quizTargets.map((targetIdx, qPos) => {
-            const targetW = wordsData[targetIdx];
-            const distractorPool = indices.filter(i => i !== targetIdx && wordsData[i]?.translation !== targetW.translation);
-            const fallbackPool = [0, 1, 2, 3, 4, 5].filter(i => i !== targetIdx);
+        // Build 2 questions: Q1 = word meaning in context, Q2 = Context Cloze from story sentence
+        const questions = [];
+        if (chosenIndices.length >= 1) {
+            const q1Idx = chosenIndices[0];
+            const targetW1 = wordsData[q1Idx];
+            const distractorPool = indices.filter(i => i !== q1Idx && wordsData[i]?.translation !== targetW1.translation);
+            const fallbackPool = [0, 1, 2, 3, 4, 5].filter(i => i !== q1Idx);
             const distIndices = (distractorPool.length >= 2 ? distractorPool : fallbackPool).slice(0, 2);
-            const opts = shuffle([
-                { text: targetW.translation, isCorrect: true },
+            const opts1 = shuffle([
+                { text: targetW1.translation, isCorrect: true },
                 ...distIndices.map(di => ({ text: wordsData[di]?.translation || 'ตัวเลือกอื่น', isCorrect: false }))
             ]);
-            return {
-                qId: `${unit.id}_sq_${qPos + 1}`,
-                prompt: qPos === 0
-                    ? `จากเนื้อเรื่อง คำว่า "${targetW.word}" มีความหมายตรงกับข้อใด?`
-                    : `ในบริบทของบทนี้ หากต้องการสื่อความหมายว่า "${targetW.translation}" ควรใช้คำว่า "${targetW.word}" ซึ่งหมายถึงข้อใด?`,
-                word: targetW.word,
-                options: opts
-            };
-        });
+            questions.push({
+                qId: `${unit.id}_sq_1`,
+                type: 'meaning',
+                promptHtml: `1. <b>"${escapeHtml(targetW1.word)}"</b> ในเนื้อเรื่องมีความหมายตรงกับข้อใด?`,
+                word: targetW1.word,
+                options: opts1
+            });
+        }
+
+        if (chosenIndices.length >= 2) {
+            // Find a chosen sentence where target word can be cleanly masked for Context Cloze
+            let q2Sent = null;
+            let q2Match = null;
+            for (const wIdx of chosenIndices.slice(1)) {
+                const candidateW = wordsData[wIdx];
+                const sObj = sentences.find(s => s.wordIdx === wIdx);
+                if (!candidateW || !sObj) continue;
+                const m = findClozeMatch(candidateW, sObj.plainEn);
+                if (m) {
+                    q2Sent = { wordObj: candidateW, idx: wIdx };
+                    q2Match = m;
+                    break;
+                }
+            }
+            const targetW2 = q2Sent ? q2Sent.wordObj : wordsData[chosenIndices[1]];
+            const q2Idx = q2Sent ? q2Sent.idx : chosenIndices[1];
+            const maskedLine = q2Match ? q2Match.masked : `We practice using ______ in a real context every day.`;
+            const answerSurface = q2Match ? q2Match.surface : targetW2.word;
+            const enDistPool = indices.filter(i => i !== q2Idx && wordsData[i]?.word && wordsData[i].word.toLowerCase() !== targetW2.word.toLowerCase());
+            const enFallback = [0, 1, 2, 3, 4, 5].filter(i => i !== q2Idx && wordsData[i]?.word?.toLowerCase() !== targetW2.word.toLowerCase());
+            const enDists = (enDistPool.length >= 2 ? enDistPool : enFallback).slice(0, 2);
+            const opts2 = shuffle([
+                { text: answerSurface, isCorrect: true },
+                ...enDists.map(di => ({ text: wordsData[di]?.word || 'other', isCorrect: false }))
+            ]);
+            questions.push({
+                qId: `${unit.id}_sq_2`,
+                type: 'cloze',
+                promptHtml: `2. เติมคำศัพท์ที่หายไปในประโยคจากเนื้อเรื่อง:<br><span class="gb-story-cloze-line">"${escapeHtml(maskedLine)}"</span>`,
+                word: answerSurface,
+                options: opts2
+            });
+        }
 
         return {
             title: `เรื่องสั้น: ${unit.title} (${unit.cefr})`,
@@ -9977,8 +10549,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         sentHost.innerHTML = story.sentences.map((s, idx) => `
-            <div class="gb-story-sent-row" data-story-sent-idx="${idx}" data-plain-en="${escapeHtml(s.plainEn)}">
-                <p class="gb-story-en">${s.enHtml}</p>
+            <div class="gb-story-sent-row${s.spotNum > 0 ? ' is-numbered' : ''}" data-story-sent-idx="${idx}" data-plain-en="${escapeHtml(s.plainEn)}">
+                <p class="gb-story-en">${s.spotNum > 0 ? `<span class="gb-story-num">${s.spotNum}.</span> ` : ''}${s.enHtml}</p>
                 <p class="gb-story-th">${escapeHtml(s.th)}</p>
             </div>
         `).join('');
@@ -10009,7 +10581,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         quizList.innerHTML = story.questions.map((q, qIdx) => `
             <div class="gb-story-q-item" data-story-qidx="${qIdx}">
-                <div class="gb-story-q-prompt">${qIdx + 1}. <b>"${escapeHtml(q.word)}"</b> ในเนื้อเรื่องมีความหมายว่าอย่างไร?</div>
+                <div class="gb-story-q-prompt">${q.promptHtml || `${qIdx + 1}. <b>"${escapeHtml(q.word)}"</b> ในเนื้อเรื่องมีความหมายว่าอย่างไร?`}</div>
                 <div class="gb-story-q-opts">
                     ${q.options.map((opt, oIdx) => `
                         <button type="button" class="gb-story-opt-btn" data-qidx="${qIdx}" data-oidx="${oIdx}" data-correct="${opt.isCorrect ? '1' : '0'}">
@@ -10061,8 +10633,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             <span class="story-pop-trans">— ${escapeHtml(w.translation)}</span>
                         </div>
                         <div class="story-pop-actions">
-                            <button type="button" class="dict-mini-pill-btn" data-story-speak="${escapeHtml(w.word)}">🔊 ฟังซ้ำ</button>
-                            <button type="button" class="dict-mini-pill-btn primary" data-story-inspect="${escapeHtml(wKey)}">🔍 ดูเชิงลึก</button>
+                            <button type="button" class="dict-mini-pill-btn" data-story-speak="${escapeHtml(w.word)}">${oxIcon('speaker', 13)} ฟังซ้ำ</button>
+                            <button type="button" class="dict-mini-pill-btn primary" data-story-inspect="${escapeHtml(wKey)}">${oxIcon('search', 13)} ดูเชิงลึก</button>
                         </div>
                     </div>
                 `;
@@ -10196,7 +10768,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.classList.toggle('is-active', !hiddenNow);
         SoundFX.tick();
     });
-    $('btn-gb-story-listen')?.addEventListener('click', () => {
+    $('btn-gb-story-listen')?.addEventListener('click', async () => {
         if (isStoryPlaying) {
             stopStoryAudioPlayback();
             return;
@@ -10204,27 +10776,26 @@ document.addEventListener('DOMContentLoaded', () => {
         const rows = Array.from(document.querySelectorAll('#gb-story-sentences .gb-story-sent-row'));
         if (rows.length === 0) return;
         isStoryPlaying = true;
+        const myTok = ++storyPlayToken;
         const listenBtn = $('btn-gb-story-listen');
         if (listenBtn) {
             listenBtn.classList.add('is-playing');
-            listenBtn.textContent = '⏹️ หยุดฟัง';
+            listenBtn.innerHTML = `${oxIcon('stop', 14)} หยุดฟัง`;
         }
-        let sIdx = 0;
-        const playNextSentence = () => {
-            if (!isStoryPlaying || sIdx >= rows.length) {
-                stopStoryAudioPlayback();
-                return;
-            }
+        for (let sIdx = 0; sIdx < rows.length; sIdx++) {
+            if (!isStoryPlaying || storyPlayToken !== myTok) break;
             rows.forEach((r, i) => r.classList.toggle('is-speaking', i === sIdx));
             const row = rows[sIdx];
             const text = (row instanceof HTMLElement && row.dataset.plainEn) ? row.dataset.plainEn : (row.querySelector('.gb-story-en')?.textContent || '');
-            speakWordOverride(text, true);
-            const wordCnt = text.trim().split(/\s+/).length;
-            const waitMs = Math.max(2400, Math.min(6200, wordCnt * 410));
-            sIdx++;
-            storySequenceTimer = setTimeout(playNextSentence, waitMs);
-        };
-        playNextSentence();
+            if (text.trim()) {
+                await speakSentenceAsync(text, null, {
+                    isCancelled: () => !isStoryPlaying || storyPlayToken !== myTok
+                });
+                if (!isStoryPlaying || storyPlayToken !== myTok) break;
+                await new Promise(r => setTimeout(r, 320));
+            }
+        }
+        if (storyPlayToken === myTok) stopStoryAudioPlayback();
     });
     $('btn-gb-practice-unit')?.addEventListener('click', () => {
         const unit = activeGuidebookUnitId ? OxCurriculum.unitById.get(activeGuidebookUnitId) : null;
@@ -10443,11 +11014,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const nodePopBadge = $('node-pop-badge');
     const nodePopTitle = $('node-pop-title');
     const nodePopSub = $('node-pop-sub');
+    const nodePopBestAcc = $('node-pop-best-acc');
     const nodePopMeta = $('node-pop-meta');
     const btnNodePopStart = $('btn-node-pop-start');
     const btnNodePopLegendary = $('btn-node-pop-legendary');
-    let activePopoverStageId = null;
-    let activePopoverAnchor = null;
+    const btnNodePopGuidebook = $('btn-node-pop-guidebook');
+    let activePopoverUnitId = null;
 
     let popoverCloseTimer = null;
 
@@ -10490,7 +11062,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const hasRing = Boolean(activePopoverAnchor.closest('.path-node-slot')?.querySelector('.path-node-ring'));
         const belowOffset = hasRing ? 18 : 14;
         const bottomSafe = window.innerWidth <= 960 ? 84 : 18;
-        const topSafe = window.innerWidth <= 960 ? 74 : 20;
+        const stickyHdrBottom = $('learn-sticky-header')?.getBoundingClientRect().bottom || 74;
+        const topSafe = Math.max(20, Math.round(stickyHdrBottom) + 10);
         const spaceBelow = (window.innerHeight - bottomSafe) - (btnRect.bottom + belowOffset);
         const spaceAbove = (btnRect.top - 14) - topSafe;
         const placeAbove = spaceBelow < popH && spaceAbove > spaceBelow;
@@ -10525,7 +11098,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const isStageDone = doneRounds >= totalRounds;
 
         learnNodePopover.className = `learn-node-popover palette-${unit.palette}${unlocked ? '' : ' is-locked-pop'}`;
+        activePopoverUnitId = unit.id;
         if (nodePopTitle) nodePopTitle.textContent = stage.label;
+        if (nodePopBestAcc) {
+            const bestAccVal = Number(doneInfo && doneInfo.bestAcc);
+            if (Number.isFinite(bestAccVal) && bestAccVal > 0) {
+                nodePopBestAcc.textContent = `แม่นสุด ${bestAccVal}%`;
+                nodePopBestAcc.hidden = false;
+            } else {
+                nodePopBestAcc.textContent = '';
+                nodePopBestAcc.hidden = true;
+            }
+        }
         if (nodePopMeta) {
             const previewPool = (stage.wordIndices && stage.wordIndices.length > 0 ? stage.wordIndices : unit.wordIndices) || [];
             const previewSlice = previewPool.slice(0, 4);
@@ -10619,6 +11203,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     btnNodePopClose?.addEventListener('click', () => closeNodePopover(true));
+    btnNodePopGuidebook?.addEventListener('click', () => {
+        const uId = activePopoverUnitId;
+        closeNodePopover(false, true);
+        if (uId) openUnitGuidebook(uId);
+    });
     nodePopMeta?.addEventListener('click', (e) => {
         if (!(e.target instanceof Element)) return;
         const chip = e.target.closest('[data-pop-speak]');
@@ -10637,12 +11226,20 @@ document.addEventListener('DOMContentLoaded', () => {
             closeNodePopover(true);
         }
     });
+    let popRafPending = false;
+    const schedulePositionNodePopover = () => {
+        if (popRafPending || !learnNodePopover || learnNodePopover.hidden) return;
+        popRafPending = true;
+        requestAnimationFrame(() => {
+            popRafPending = false;
+            positionNodePopover();
+        });
+    };
     window.addEventListener('resize', () => {
-        if (learnNodePopover && !learnNodePopover.hidden) positionNodePopover();
+        schedulePositionNodePopover();
+        if (currentScreen === 'learn') scheduleUnitPathTrails();
     });
-    window.addEventListener('scroll', () => {
-        if (learnNodePopover && !learnNodePopover.hidden) positionNodePopover();
-    }, { passive: true });
+    window.addEventListener('scroll', schedulePositionNodePopover, { passive: true });
 
     /* =========================================================
      * Duolingo-Grade Lesson Engine (OxLesson v2) - NO Hearts Lock!
@@ -10965,7 +11562,11 @@ document.addEventListener('DOMContentLoaded', () => {
         return parts.map(part => {
             if (/^\s+$/.test(part)) return part;
             if (skipBlankPlaceholder && part.includes('______')) {
-                return '<span class="cloze-inline-slot" data-cloze-slot>______</span>';
+                const bm = part.match(/^([^A-Za-z0-9_]*)______([^A-Za-z0-9_]*)$/);
+                if (bm) {
+                    return `${escapeHtml(bm[1])}<span class="cloze-inline-slot" data-cloze-slot>______</span>${escapeHtml(bm[2])}`;
+                }
+                return escapeHtml(part).replace('______', '<span class="cloze-inline-slot" data-cloze-slot>______</span>');
             }
             const m = part.match(/^([^A-Za-z0-9']*)([A-Za-z0-9']+)([^A-Za-z0-9']*)$/);
             if (!m) return escapeHtml(part);
@@ -11025,7 +11626,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <strong>${escapeHtml(info.translation)}</strong>
             <span>${escapeHtml(token)}${info.phonetic ? ` · ${escapeHtml(info.phonetic)}` : ''}</span>
           </div>
-          <button type="button" class="glass-btn-icon small hint-pop-speak" aria-label="ฟังเสียงคำนี้">🔊</button>
+          <button type="button" class="glass-btn-icon small hint-pop-speak" aria-label="ฟังเสียงคำนี้">${oxIcon('speaker', 14)}</button>
         `;
                 popOpenedAt = Date.now();
                 popOpenedScrollY = window.scrollY;
@@ -11064,11 +11665,17 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        stageBody.addEventListener('click', (e) => {
-            if (!e.target.closest('.hint-word-btn') && !e.target.closest('.lesson-word-hint-popover')) {
-                closePopover();
-            }
-        });
+        if (!stageBody.dataset.hintCloseWired) {
+            stageBody.dataset.hintCloseWired = '1';
+            stageBody.addEventListener('click', (e) => {
+                if (!(e.target instanceof Element)) return;
+                if (!e.target.closest('.hint-word-btn') && !e.target.closest('.lesson-word-hint-popover')) {
+                    const livePop = stageBody.querySelector('.lesson-word-hint-popover');
+                    if (livePop instanceof HTMLElement) livePop.hidden = true;
+                    stageBody.querySelectorAll('.hint-word-btn.is-active').forEach(b => b.classList.remove('is-active'));
+                }
+            });
+        }
     }
 
     // 3. Curated Real-Life Dialogues across all 12 topics (Dialogue Completion Mode — 12x12 = 144 dialogues)
@@ -11088,11 +11695,9 @@ document.addEventListener('DOMContentLoaded', () => {
             { promptEn: 'Have a great weekend!', promptTh: 'ขอให้สนุกกับวันหยุดสุดสัปดาห์นะ!', answerEn: 'Thanks, same to you!', answerTh: 'ขอบคุณ เช่นกันนะ!', distractors: ['Open page twenty-four.', 'It weighs three kilos.', 'I drank iced coffee.', 'Call me at the station.'] },
             { promptEn: "Could you speak a little slower, please?", promptTh: "ช่วยพูดช้าลงอีกนิดได้ไหมครับ/คะ?", answerEn: "Sure, no problem. Is this pace better?", answerTh: "ได้เลยครับ ไม่มีปัญหา จังหวะนี้ดีขึ้นไหมครับ?", distractors: ["I left my umbrella on the bus.", "The meeting room is on the third floor.", "I usually drink coffee without sugar.", "My phone battery is almost dead."] },
             { promptEn: "Could you speak a bit more slowly, please?", promptTh: "คุณช่วยพูดช้าลงอีกนิดได้ไหมครับ/คะ", answerEn: "Of course, sorry about that.", answerTh: "ได้เลยครับ/ค่ะ ขอโทษด้วยนะ", distractors: ["It starts at nine o'clock.", "I left my bag on the bus.", "The weather is quite warm today.", "No thanks, I already had lunch."] },
-            { promptEn: "Could you speak a little more slowly, please?", promptTh: "รบกวนพูดช้าลงอีกนิดได้ไหมครับ/คะ", answerEn: "Sure, I will speak more slowly for you.", answerTh: "ได้เลยครับ/ค่ะ เดี๋ยวฉันจะพูดให้ช้าลงนะ", distractors: ["The library closes at eight tonight.", "I forgot to bring my umbrella.", "This coffee tastes very sweet.", "My brother lives near the beach."] },
             { promptEn: "Do you have a spare charger I could use?", promptTh: "คุณมีที่ชาร์จสำรองให้ฉันใช้ไหม?", answerEn: "Sure, it is on my desk right next to the laptop.", answerTh: "ได้เลย มันอยู่บนโต๊ะทำงานของฉันข้างๆ โน้ตบุ๊ก", distractors: ["I forgot to buy groceries yesterday.", "The weather is supposed to be sunny tomorrow.", "My favorite movie starts at eight.", "She usually takes the bus to school."] },
             { promptEn: "How long will the food delivery take?", promptTh: "การจัดส่งอาหารจะใช้เวลานานแค่ไหน?", answerEn: "The app says it should arrive in about twenty minutes.", answerTh: "แอปบอกว่าน่าจะมาถึงในอีกประมาณยี่สิบนาที", distractors: ["I prefer reading books in the morning.", "The library closes at six o'clock.", "He is learning how to play the guitar.", "We visited the museum last weekend."] },
             { promptEn: "Would you recommend this café for studying?", promptTh: "คุณแนะนำร้านกาแฟนี้สำหรับการอ่านหนังสือไหม?", answerEn: "Yes, it is quiet and has fast Wi-Fi.", answerTh: "แนะนำเลย ที่นี่เงียบและมีไวไฟที่เร็วมาก", distractors: ["I need to wash my car this afternoon.", "The train ticket was quite expensive.", "They are painting the living room blue.", "My brother works at a hospital."] },
-            { promptEn: "Could you please repeat that a bit slower?", promptTh: "ช่วยพูดซ้ำช้าลงอีกนิดได้ไหมครับ/คะ?", answerEn: "Sure, no problem. Let me say that again.", answerTh: "ได้เลยครับ/ค่ะ ไม่มีปัญหา เดี๋ยวฉันพูดใหม่อีกครั้งนะ", distractors: ["I am going to the bank now.", "The coffee shop is on the left.", "Yes, I have two brothers.", "It costs twenty dollars."] },
             { promptEn: "Where can I charge my phone around here?", promptTh: "แถวนี้มีที่ให้ชาร์จแบตโทรศัพท์ตรงไหนบ้างครับ/คะ?", answerEn: "There is a power outlet right next to the counter.", answerTh: "มีปลั๊กไฟอยู่ข้างๆ เคาน์เตอร์เลยครับ/ค่ะ", distractors: ["My phone screen is cracked.", "I usually wake up at seven.", "The weather is very sunny today.", "She bought a new jacket yesterday."] },
             { promptEn: "What time does the supermarket close tonight?", promptTh: "คืนนี้ซูเปอร์มาร์เก็ตปิดกี่โมงครับ/คะ?", answerEn: "It stays open until ten o'clock.", answerTh: "เปิดถึงสี่ทุ่มครับ/ค่ะ", distractors: ["I need to buy some apples.", "The bus stop is across the street.", "He is cooking dinner right now.", "We went there last Sunday."] },
             { promptEn: "Could you spell your last name for me?", promptTh: "ช่วยสะกดนามสกุลของคุณให้หน่อยได้ไหม?", answerEn: "Sure, it is K-A-S-E-M.", answerTh: "ได้เลย สะกดว่า K-A-S-E-M", distractors: ["Next Thursday afternoon.", "The coffee tastes sweet.", "It fits inside my bag.", "Turn right at the signal."] },
@@ -11129,18 +11734,14 @@ document.addEventListener('DOMContentLoaded', () => {
             { promptEn: "Could I trouble you to pass the salt?", promptTh: "รบกวนช่วยส่งเกลือให้หน่อยได้ไหมคะ", answerEn: "Not at all, here you go.", answerTh: "ได้เลยครับ นี่ครับ", distractors: ["I usually take the bus to work.", "I need to buy fresh vegetables.", "We planted some flowers in the garden.", "Let's wait five more minutes, then start."] },
             { promptEn: "Please accept my apologies for the late reply.", promptTh: "ต้องขออภัยด้วยนะครับที่ตอบกลับช้า", answerEn: "That's completely fine. I know you've been busy.", answerTh: "ไม่เป็นไรเลยค่ะ ฉันรู้ว่าคุณยุ่งอยู่", distractors: ["My cousin studied law.", "Our neighbors are friendly.", "Let us tighten the loose screws.", "Yes, it woke me up around seven."] },
             { promptEn: "May I ask a quick question before we start?", promptTh: "ขอถามคำถามสั้นๆ ก่อนเริ่มได้ไหมคะ", answerEn: "Of course, go right ahead.", answerTh: "ได้สิครับ เชิญเลย", distractors: ["Two spoonfuls of honey.", "My cousin cooks dinner.", "Yes, she comes home next summer.", "Open the study guide now."] },
-            { promptEn: "Excuse me, could you please speak a little slower?", promptTh: "ขอโทษนะครับ ช่วยพูดช้าลงอีกนิดได้ไหมครับ", answerEn: "Of course! Let me repeat that more clearly.", answerTh: "ได้เลยครับ เดี๋ยวผมพูดซ้ำให้ชัดเจนขึ้นนะครับ", distractors: ["They planted many flowers.", "The manager checked the plan.", "Yes, it gets very crowded during the festival weekend.", "Let us meet at the coffee shop."] },
             { promptEn: "I'm so sorry for bumping into you!", promptTh: "ขอโทษจริงๆ ที่เดินชนคุณครับ!", answerEn: "No worries at all, it happens to everyone.", answerTh: "ไม่เป็นไรเลยครับ เรื่องแบบนี้เกิดขึ้นได้กับทุกคน", distractors: ["It tastes too sour.", "They feel really tense after sitting at my desk all morning.", "Take two pills daily.", "Winter feels very cold."] },
-            { promptEn: "Would you mind if I opened the window for fresh air?", promptTh: "คุณจะว่าอะไรไหมถ้าฉันขอเปิดหน้าต่างรับลมหน่อย?", answerEn: "Not at all, go right ahead.", answerTh: "ไม่เลยครับ เปิดได้เลย", distractors: ["Yes, inside the drawer.", "Use the city hall hotline app.", "Yes, I am allergic to peanuts and shellfish.", "The movie starts at eight."] },
             { promptEn: "I apologize for the late reply to your message.", promptTh: "ขอโทษที่ตอบข้อความของคุณช้านะครับ", answerEn: "That's completely fine, thanks for getting back to me.", answerTh: "ไม่เป็นไรเลยครับ ขอบคุณที่ติดต่อกลับมานะครับ", distractors: ["Pay at the counter.", "Brush twice every day.", "He teaches basic math.", "Yes, it is accredited and widely respected in the industry."] },
             { promptEn: "Could I possibly borrow your pen for a moment?", promptTh: "ฉันขอยืมปากกาของคุณสักครู่ได้ไหมคะ?", answerEn: "Sure, here you go. Keep it as long as you need.", answerTh: "ได้สิครับ นี่ครับ ใช้ได้ตามสบายเลย", distractors: ["It fits inside my bag.", "Open the kitchen curtain.", "Yes, everyone here goes to sleep early.", "We watched a comedy film."] },
-            { promptEn: "Excuse me, would you mind lowering your voice a little?", promptTh: "ขอโทษนะครับ คุณจะรังเกียจไหมถ้าจะลดเสียงลงหน่อย", answerEn: "Oh, I am so sorry! I did not realize we were being loud.", answerTh: "โอ้ ขอโทษด้วยครับ ฉันไม่ทันรู้ตัวว่าพวกเราเสียงดัง", distractors: ["Close the front blinds.", "Yes, the chef is very famous.", "The soup needs a bit more salt.", "Yes, it covers delays and cancellations over six hours."] },
             { promptEn: "Could you please pass me the salt when you have a moment?", promptTh: "ช่วยส่งเกลือให้ฉันหน่อยได้ไหมครับเมื่อคุณสะดวก", answerEn: "Of course, here you go. No trouble at all.", answerTh: "ได้เลยครับ นี่ครับ ไม่รบกวนเลยสักนิด", distractors: ["I already ate lunch at noon.", "Vote before five today.", "He plays guitar every Friday night.", "I forgot to bring my umbrella."] },
             { promptEn: "I sincerely apologize for spilling coffee on your desk.", promptTh: "ฉันขอโทษอย่างจริงใจที่ทำกาแฟหกใส่โต๊ะของคุณ", answerEn: "Do not worry about it, accidents happen all the time.", answerTh: "ไม่ต้องกังวลไปหรอก อุบัติเหตุเกิดขึ้นได้เสมอ", distractors: ["I prefer drinking iced tea.", "No, it rains in July.", "I bought a new dictionary yesterday.", "The train was delayed by ten minutes."] },
             { promptEn: "May I trouble you to hold the elevator door for a second?", promptTh: "ขอรบกวนช่วยกดเปิดประตูลิฟต์รอสักครู่ได้ไหมครับ", answerEn: "Certainly! Take your time, I have got it.", answerTh: "ได้เลยครับ ไม่ต้องรีบ ผมกดค้างไว้ให้แล้ว", distractors: ["Yes, she has proven to be very reliable and careful.", "It departs from platform four in ten minutes.", "She works at the bank downtown.", "Sure, I will email it right away."] },
             { promptEn: "I am afraid I misplaced the document you lent me yesterday.", promptTh: "ฉันเกรงว่าฉันจะทำเอกสารที่คุณให้ยืมเมื่อวานหายไป", answerEn: "That is okay, I have a digital copy I can send you.", answerTh: "ไม่เป็นไรครับ ผมมีไฟล์สำเนาที่ส่งให้คุณได้", distractors: ["Breakfast was delicious.", "We took the blue bus.", "We visited the museum last weekend.", "I was nervous at first, but I felt really relieved once it was over."] },
             { promptEn: "Excuse me, could you tell me where the restroom is?", promptTh: "ขอโทษนะครับ ช่วยบอกทางไปห้องน้ำหน่อยได้ไหมครับ", answerEn: "Of course! It is right down the hall on your left.", answerTh: "ได้เลยครับ เดินตรงไปตามทางเดินแล้วอยู่ทางซ้ายมือครับ", distractors: ["I am going to the grocery store later.", "No, thank you anyway.", "Because the bus ran late.", "Yes, it matches the one on the receipt."] },
-            { promptEn: "I am so sorry for spilling coffee on your desk.", promptTh: "ฉันขอโทษจริงๆ ที่ทำกาแฟหกบนโต๊ะของคุณ", answerEn: "No problem at all, let me grab some paper towels.", answerTh: "ไม่เป็นไรเลยครับ เดี๋ยวฉันไปหยิบกระดาษทิชชู่มาเช็ดให้", distractors: ["Everyone seemed to perk up because it gives us more rest.", "Three kilometers ahead.", "Because the shop closed.", "This blanket is soft."] },
             { promptEn: "I apologize for replying to your email so late.", promptTh: "ฉันต้องขอโทษที่ตอบอีเมลของคุณช้ามาก", answerEn: "That is completely fine, thanks for getting back to me.", answerTh: "ไม่เป็นไรเลยครับ ขอบคุณที่ติดต่อกลับมานะครับ", distractors: ["The library closed early.", "There are twenty chairs here.", "No, I haven't had lunch yet.", "Really well, we split chores fairly every week."] },
             { promptEn: "Could I trouble you to take a quick photo of us?", promptTh: "รบกวนช่วยถ่ายรูปให้พวกเราสักรูปได้ไหมครับ", answerEn: "I would be happy to! Just say cheese.", answerTh: "ยินดีเลยครับ เตรียมยิ้มได้เลยนะ", distractors: ["Almost, I just need to edit the final slides.", "I usually drink tea in the morning.", "Fresh mangoes taste sweet.", "Sure, I will bring it right away."] },
             { promptEn: "Could you possibly pass me the salt?", promptTh: "รบกวนส่งเกลือให้ฉันหน่อยได้ไหมครับ", answerEn: "Of course, here you go.", answerTh: "ได้เลยครับ นี่ครับ", distractors: ["No, I prefer to take the bus.", "Our flight boards soon.", "Yes, you will need a working webcam and a quiet room for the test.", "Tell them to listen calmly, de-escalate the call, and log the case."] },
@@ -11158,7 +11759,6 @@ document.addEventListener('DOMContentLoaded', () => {
             { promptEn: "Thank you so much for your patience while we waited.", promptTh: "ขอบคุณมากสำหรับความอดทนระหว่างที่เรารอนะครับ", answerEn: "You're welcome. These things happen.", answerTh: "ยินดีครับ เรื่องแบบนี้เกิดขึ้นได้", distractors: ["The building is turning off the water for two hours tomorrow.", "Turn left near the bridge.", "Don't worry, the recording is posted on the platform within two hours.", "She signed the contract."] },
             { promptEn: "Please forgive me for forgetting to call you back.", promptTh: "โปรดยกโทษให้ฉันที่ลืมโทรกลับนะ", answerEn: "Don't worry about it. I know you've been busy.", answerTh: "ไม่ต้องกังวลไปหรอก ฉันรู้ว่าช่วงนี้คุณยุ่ง", distractors: ["Four tickets for Saturday.", "We live on Fifth Street.", "Use a yoga strap or a towel looped around your foot.", "The bus stop is across the street."] },
             { promptEn: "Excuse me, would you mind if I opened the window?", promptTh: "ขอโทษนะครับ คุณจะรังเกียจไหมถ้าผมจะเปิดหน้าต่าง", answerEn: "Not at all, please go ahead.", answerTh: "ไม่เลยครับ เชิญเลยครับ", distractors: ["Next Wednesday afternoon.", "I ordered the pasta twenty minutes ago.", "The air conditioner is making a strange noise.", "The test room is down the hall."] },
-            { promptEn: "I'm so sorry I'm late; the traffic was terrible.", promptTh: "ขอโทษจริงๆ ครับที่มาสาย รถติดมากเลย", answerEn: "That's quite alright, we just started.", answerTh: "ไม่เป็นไรเลยครับ พวกเราเพิ่งเริ่มเอง", distractors: ["Coffee without sugar, please.", "I want to read the label to check for gluten.", "Yes, I have a severe allergy to mustard and celery.", "The museum closes at five p.m."] },
             { promptEn: "I apologize for the misunderstanding earlier.", promptTh: "ฉันขอโทษสำหรับความเข้าใจผิดก่อนหน้านี้ด้วยนะ", answerEn: "No worries at all, it happens to everyone.", answerTh: "ไม่ต้องกังวลเลย มันเกิดขึ้นได้กับทุกคน", distractors: ["Let's take the elevator.", "We have grilled salmon with avocado salad, which is keto-friendly.", "The weather is quite warm today.", "Our community center has a library."] },
             { promptEn: "Would it be too much trouble to ask for a glass of water?", promptTh: "จะรบกวนเกินไปไหมถ้าจะขอน้ำสักแก้วครับ", answerEn: "Not at all, I'll get it for you right away.", answerTh: "ไม่รบกวนเลยครับ เดี๋ยวผมไปเอามาให้ทันที", distractors: ["Let's go around the table and let each person share their thoughts.", "She bought a new pair of shoes.", "That is our new neighbor.", "That street is quiet."] },
             { promptEn: "I'm afraid I have to decline your kind invitation.", promptTh: "เกรงว่าฉันคงต้องขอปฏิเสธคำเชิญอันแสนดีของคุณแล้วล่ะ", answerEn: "I completely understand, maybe next time.", answerTh: "ฉันเข้าใจดีเลยครับ ไว้โอกาสหน้านะครับ", distractors: ["Use a clean spoon first.", "Put the dishes in the sink.", "Aunt May planned the whole party.", "Yes, I turned it down to save energy."] },
@@ -11445,7 +12045,6 @@ document.addEventListener('DOMContentLoaded', () => {
             { promptEn: "I feel like I'm not recovering fast enough between workouts.", promptTh: "ฉันรู้สึกว่าตัวเองฟื้นตัวไม่ทันระหว่างการออกกำลังกายแต่ละครั้ง", answerEn: "You might be overtraining; try adding an extra rest day this week.", answerTh: "คุณอาจจะฝึกซ้อมหนักเกินไป ลองเพิ่มวันพักอีกสักวันในสัปดาห์นี้ดูนะ", distractors: ["Yes, a green tea please.", "The soup tastes a little too salty.", "I am studying history.", "Sure, no problem! Which floor are you going to?"] },
             { promptEn: "What does the instructor mean by 'elongate your spine'?", promptTh: "ที่ครูฝึกบอกว่า 'ยืดกระดูกสันหลังให้ยาวออก' หมายความว่ายังไง", answerEn: "It means sit or stand tall, imagining the top of your head reaching the ceiling.", answerTh: "หมายถึงให้นั่งหรือยืนตัวตรง จินตนาการว่ายอดศีรษะกำลังยืดขึ้นไปหาเพดานครับ", distractors: ["Since we were in high school.", "I forgot my library card.", "Don't forget to pack a jacket.", "No, it's completely self-paced, so you can submit them whenever you're ready."] },
             { promptEn: "My calves are really tight after yesterday's hike.", promptTh: "น่องของฉันตึงมากหลังจากไปเดินป่าเมื่อวาน", answerEn: "Do a few slow calf raises and then stretch them against a wall.", answerTh: "ลองเขย่งปลายเท้าช้าๆ สักสองสามครั้ง แล้วค่อยยืดน่องกับกำแพงดูนะ", distractors: ["I prefer sitting near the window.", "Yes, it stops right in front of the main entrance.", "I forgot to buy groceries yesterday.", "I am fine, just didn't get enough sleep last night."] },
-            { promptEn: "do you stretch before or after your workout?", promptTh: "คุณยืดเหยียดร่างกายก่อนหรือหลังการออกกำลังกาย?", answerEn: "i do dynamic warmups before and static stretches after.", answerTh: "ฉันวอร์มอัพแบบเคลื่อนไหวก่อนและยืดกล้ามเนื้อค้างไว้ทีหลัง", distractors: ["She is watching a movie downstairs.", "Sweep the balcony floor.", "Yes, I am lactose intolerant, so please no dairy in my dish.", "Having each other's back even when things go wrong."] },
             { promptEn: "is it normal to feel tension in my shoulders?", promptTh: "การรู้สึกตึงบริเวณหัวไหล่เป็นเรื่องปกติหรือไม่?", answerEn: "mild tension is normal, but stop if it hurts.", answerTh: "ความตึงเล็กน้อยเป็นปกติ แต่ควรหยุดหากรู้สึกเจ็บปวด", distractors: ["Oh, I'm sorry! I didn't realize it was so loud. I'll turn it down.", "That apple is fresh.", "Yes, I prefer math class.", "Only small cats and dogs under ten kilos are permitted."] },
             { promptEn: "should i stretch my calves every single morning?", promptTh: "ฉันควรยืดกล้ามเนื้อน่องของฉันทุกๆ เช้าหรือไม่?", answerEn: "yes, gentle morning calf stretches improve daily ankle mobility.", answerTh: "ใช่ การยืดน่องเบาๆ ตอนเช้าช่วยเพิ่มความยืดหยุ่นของข้อเท้า", distractors: ["They are going hiking this weekend.", "I saw the clock; it was right at 3:15 PM.", "Actually, I am quite hopeful that it will give us more balance.", "Put ice cubes inside."] },
             { promptEn: "how often do you use a foam roller?", promptTh: "คุณใช้โฟมโรลเลอร์บ่อยแค่ไหน?", answerEn: "i roll out sore legs three times a week.", answerTh: "ฉันใช้กลิ้งคลายกล้ามเนื้อขาที่ปวดสามครั้งต่อสัปดาห์", distractors: ["Yes, I will guide you through each section.", "Better than I expected! She liked our ideas and gave us more time.", "Yes, I'm available after two o'clock if that works for you.", "Certainly, I will speak more slowly from now on."] },
@@ -11724,7 +12323,6 @@ document.addEventListener('DOMContentLoaded', () => {
             { promptEn: "How much cash am I allowed to bring without declaring it?", promptTh: "ฉันสามารถนำเงินสดติดตัวเข้ามาได้เท่าไหร่โดยไม่ต้องสำแดง", answerEn: "Most countries allow up to ten thousand dollars, but check local customs rules.", answerTh: "ประเทศส่วนใหญ่ให้ไม่เกินหนึ่งหมื่นดอลลาร์ แต่ควรตรวจสอบกฎศุลกากรท้องถิ่นด้วย", distractors: ["Yes, inside the drawer.", "It tastes very fresh.", "Of course, I've got everything covered and will send you a summary.", "Yes, the reception log corroborates what the courier said."] },
             { promptEn: "What should I do if I need a doctor while I am abroad?", promptTh: "ฉันควรทำอย่างไรหากต้องการพบแพทย์ขณะอยู่ต่างประเทศ", answerEn: "Call your insurer's 24-hour assistance line before going to the clinic.", answerTh: "โทรหาสายด่วนช่วยเหลือ 24 ชั่วโมงของบริษัทประกันก่อนไปคลินิก", distractors: ["It helps soothe my throat.", "Fix dripping taps right away.", "Write your address clearly.", "The supermarket closes at ten tonight."] },
             { promptEn: "Is there an excess on this travel insurance plan?", promptTh: "แผนประกันการเดินทางนี้มีค่าเสียหายส่วนแรกไหม", answerEn: "Yes, there is a fifty-dollar excess per claim, except for medical emergencies.", answerTh: "มีครับ มีค่าเสียหายส่วนแรกห้าสิบดอลลาร์ต่อการเคลม ยกเว้นกรณีฉุกเฉินทางการแพทย์", distractors: ["I think two machines are open on the second floor.", "Summer mornings feel bright.", "My favorite color is dark blue.", "Turn left at the traffic light."] },
-            { promptEn: "Should I pay in the local currency or my home currency?", promptTh: "ฉันควรจ่ายเป็นสกุลเงินท้องถิ่นหรือสกุลเงินบ้านเกิดของฉันดี", answerEn: "Always choose the local currency to avoid poor conversion rates.", answerTh: "เลือกสกุลเงินท้องถิ่นเสมอเพื่อหลีกเลี่ยงอัตราแลกเปลี่ยนที่ไม่คุ้มค่า", distractors: ["Sure, here you go.", "We watched a comedy film.", "Not really anymore—things are starting to look up.", "Let's just split it evenly, it's easier."] },
             { promptEn: "Are adventure sports included in standard travel cover?", promptTh: "กีฬาผาดโผนรวมอยู่ในประกันการเดินทางมาตรฐานหรือไม่", answerEn: "No, they are usually listed as an exclusion unless you buy an add-on.", answerTh: "ไม่ครับ มักจะถูกระบุเป็นข้อยกเว้น เว้นแต่คุณจะซื้อความคุ้มครองเพิ่มเติม", distractors: ["Because honesty helps the team fix problems faster and builds trust.", "Our school won the debate cup!", "They are playing soccer outside.", "The weather is supposed to rain tomorrow."] },
             { promptEn: "What documents do I need to submit an insurance claim?", promptTh: "ฉันต้องใช้เอกสารอะไรบ้างในการยื่นเคลมประกัน", answerEn: "You will need your original receipts, medical invoices, and your policy number.", answerTh: "คุณต้องใช้ใบเสร็จตัวจริง ใบแจ้งหนี้ค่ารักษาพยาบาล และเลขที่กรมธรรม์", distractors: ["Call the maintenance office; they fix things very quickly.", "It's a way to honor our ancestors and keep local weaving traditions alive.", "Sure, the ground is flat and dry.", "Yes, keep your spine straight from head to heels."] },
             { promptEn: "Can I extend my travel insurance if I stay longer?", promptTh: "ฉันสามารถต่ออายุประกันการเดินทางได้ไหมหากอยู่ต่อนานขึ้น", answerEn: "Yes, just contact your insurer to renew it before the current policy expires.", answerTh: "ได้ครับ เพียงติดต่อบริษัทประกันเพื่อต่ออายุก่อนที่กรมธรรม์ปัจจุบันจะหมดอายุ", distractors: ["Order iced green tea.", "Pass the pepper shaker.", "Because the train arrived early.", "The library is closed."] },
@@ -11940,7 +12538,6 @@ document.addEventListener('DOMContentLoaded', () => {
             { promptEn: 'Did the client approve our design?', promptTh: 'ลูกค้าอนุมัติแบบของเราหรือยัง?', answerEn: 'Yes, they loved the clean layout.', answerTh: 'อนุมัติแล้ว พวกเขาชอบเลย์เอาต์มาก', distractors: ['Turn off the bedroom lamp.', 'She prefers cold water.', 'Walk across the footbridge.', 'I forgot my dictionary.'] },
             { promptEn: 'Where is the conference room?', promptTh: 'ห้องประชุมอยู่ที่ไหนครับ?', answerEn: 'Third floor, right beside reception.', answerTh: 'ชั้นสาม อยู่ข้างๆ เคาน์เตอร์ต้อนรับ', distractors: ['Add pepper to the eggs.', 'He reads novels every night.', 'My throat feels dry.', 'The clouds look heavy.'] },
             { promptEn: 'Are you working overtime tonight?', promptTh: 'คืนนี้คุณทำโอทีหรือเปล่า?', answerEn: 'Only thirty minutes to finish slides.', answerTh: 'แค่สามสิบนาทีเพื่อทำสไลด์ให้จบ', distractors: ['Yes, sweet pineapples please.', 'Lock the balcony door.', 'We hiked up the hill.', 'Bring two erasers to class.'] },
-            { promptEn: 'How did the job interview go?', promptTh: 'สัมภาษณ์งานเป็นยังไงบ้าง?', answerEn: 'Great! They invited me back Monday.', answerTh: 'ดีมาก! เขานัดฉันกลับไปวันจันทร์นี้', distractors: ['Keep soap beside the sink.', 'Two blocks past the hotel.', 'That lemon cake is moist.', 'She felt sleepy early.'] },
             { promptEn: 'Should we reschedule the call?', promptTh: 'เราควรเลื่อนเวลาโทรประชุมไหม?', answerEn: 'Yes, let us meet at two instead.', answerTh: 'เลื่อนเถอะ เจอกันตอนบ่ายสองแทน', distractors: ['No, the bus uses this lane.', 'Wash your hands thoroughly.', 'They planted green beans.', 'My homework sits upstairs.'] },
             { promptEn: 'Who checks the budget sheet?', promptTh: 'ใครเป็นคนตรวจเอกสารงบประมาณ?', answerEn: 'Dan reviews every number weekly.', answerTh: 'แดนตรวจตัวเลขทั้งหมดทุกสัปดาห์', distractors: ['Beside the bakery shop.', 'It rained for two hours.', 'Buy fresh fish tomorrow.', 'Put ice cubes inside.'] },
             { promptEn: 'Have you backed up the database?', promptTh: 'สำรองข้อมูลฐานข้อมูลแล้วหรือยัง?', answerEn: 'Yes, it saved safely this morning.', answerTh: 'ทำแล้ว บันทึกเรียบร้อยตั้งแต่เมื่อเช้า', distractors: ['She plays tennis daily.', 'My brother loves soup.', 'Walk carefully on ice.', 'Read unit seven tonight.'] },
@@ -12077,7 +12674,6 @@ document.addEventListener('DOMContentLoaded', () => {
             { promptEn: "Why do people visit the monument on this anniversary?", promptTh: "ทำไมผู้คนถึงมาเยี่ยมชมอนุสาวรีย์ในวันครบรอบนี้?", answerEn: "They come to pay quiet reverence to their ancestors.", answerTh: "พวกเขามาเพื่อแสดงความเคารพอย่างสงบต่อบรรพบุรุษครับ", distractors: ["I completely understand, maybe next time.", "No, it's completely self-paced, so you can submit them whenever you're ready.", "Yes, I bought some fresh soil.", "We took the blue bus."] }
         ],
         actions: [
-            { promptEn: 'Could you hold the door for me?', promptTh: 'ช่วยจับประตูค้างไว้ให้หน่อยได้ไหม?', answerEn: 'Sure, take your time walking in.', answerTh: 'ได้เลย ค่อยๆ เดินเข้ามานะ', distractors: ['Breakfast starts at seven.', 'Winter is my favorite season.', 'Her notebook is green.', 'Take two pills daily.'] },
             { promptEn: 'Wait! Did you drop your wallet?', promptTh: 'เดี๋ยว! คุณทำกระเป๋าสตางค์ตกหรือเปล่า?', answerEn: 'Oh thank you for picking it up!', answerTh: 'โอ้ ขอบคุณที่ช่วยเก็บให้นะ!', distractors: ['The chemistry test was easy.', 'Milk goes in the fridge.', 'Our meeting starts soon.', 'Fresh mangoes taste sweet.'] },
             { promptEn: 'Can we fix this broken chair?', promptTh: 'เราซ่อมเก้าอี้ที่พังตัวนี้ได้ไหม?', answerEn: 'Let us tighten the loose screws.', answerTh: 'มาช่วยกันขันน็อตที่หลวมดูเถอะ', distractors: ['She won the art prize.', 'Our flight landed safely.', 'Soup warms you quickly.', 'Check the city news.'] },
             { promptEn: 'Should we follow the sign ahead?', promptTh: 'เราควรเดินตามป้ายข้างหน้าไหม?', answerEn: 'Yes, it leads straight to the park.', answerTh: 'ใช่ มันตรงไปถึงสวนสาธารณะเลย', distractors: ['He writes short stories.', 'The lemon juice is sour.', 'Lock the side window.', 'My cousin feels proud.'] },
@@ -12134,9 +12730,25 @@ document.addEventListener('DOMContentLoaded', () => {
             if (m) return { surface: m[1], masked: ex.replace(rxExact, '______') };
         }
         const w = wordObj.word.trim();
-        const rx = new RegExp(`\\b(${escapeRegExpStr(w)}\\w*)`, 'i');
-        const m = ex.match(rx);
-        if (m) return { surface: m[1], masked: ex.replace(rx, '______') };
+        const esc = escapeRegExpStr(w);
+        const rxExactWord = new RegExp(`\\b(${esc})\\b`, 'i');
+        const mExact = ex.match(rxExactWord);
+        if (mExact) return { surface: mExact[1], masked: ex.replace(rxExactWord, '______') };
+
+        const low = w.toLowerCase();
+        const stemVariants = [esc];
+        if (low.length >= 3 && /[^aeiou][aeiou][bcdfghjklmnpqrstvwxz]$/.test(low) && !/[wxy]$/.test(low)) {
+            stemVariants.push(`${esc}${escapeRegExpStr(low.slice(-1))}`);
+        }
+        if (low.length >= 3 && low.endsWith('e') && !low.endsWith('ee')) {
+            stemVariants.push(escapeRegExpStr(w.slice(0, -1)));
+        }
+        if (low.length >= 3 && /[^aeiou]y$/.test(low)) {
+            stemVariants.push(`${escapeRegExpStr(w.slice(0, -1))}i`);
+        }
+        const rxInflect = new RegExp(`\\b((?:${stemVariants.join('|')})(?:s|es|ed|d|ing|er|est|ly|ies|ied|ier|iest))\\b`, 'i');
+        const m = ex.match(rxInflect);
+        if (m) return { surface: m[1], masked: ex.replace(rxInflect, '______') };
         return null;
     }
 
@@ -12461,11 +13073,19 @@ document.addEventListener('DOMContentLoaded', () => {
         [/\bi'm\b/g, 'i am'], [/\byou're\b/g, 'you are'], [/\bwe're\b/g, 'we are'],
         [/\bthey're\b/g, 'they are'], [/\bhe's\b/g, 'he is'], [/\bshe's\b/g, 'she is'],
         [/\bit's\b/g, 'it is'], [/\bthat's\b/g, 'that is'], [/\bthere's\b/g, 'there is'],
+        [/\bwho's\b/g, 'who is'], [/\bhow's\b/g, 'how is'],
+        [/\bwhat're\b/g, 'what are'], [/\bwhere're\b/g, 'where are'],
         [/\bdon't\b/g, 'do not'], [/\bdoesn't\b/g, 'does not'], [/\bdidn't\b/g, 'did not'],
         [/\bcan't\b/g, 'can not'], [/\bcannot\b/g, 'can not'], [/\bwon't\b/g, 'will not'],
         [/\bisn't\b/g, 'is not'], [/\baren't\b/g, 'are not'], [/\bwasn't\b/g, 'was not'],
         [/\bweren't\b/g, 'were not'], [/\bhaven't\b/g, 'have not'], [/\bhasn't\b/g, 'has not'],
-        [/\bi've\b/g, 'i have'], [/\bwe've\b/g, 'we have'], [/\bi'll\b/g, 'i will'],
+        [/\bhadn't\b/g, 'had not'], [/\bshouldn't\b/g, 'should not'],
+        [/\bcouldn't\b/g, 'could not'], [/\bwouldn't\b/g, 'would not'], [/\bmustn't\b/g, 'must not'],
+        [/\bi've\b/g, 'i have'], [/\byou've\b/g, 'you have'], [/\bwe've\b/g, 'we have'], [/\bthey've\b/g, 'they have'],
+        [/\bi'll\b/g, 'i will'], [/\byou'll\b/g, 'you will'], [/\bhe'll\b/g, 'he will'],
+        [/\bshe'll\b/g, 'she will'], [/\bwe'll\b/g, 'we will'], [/\bthey'll\b/g, 'they will'], [/\bit'll\b/g, 'it will'],
+        [/\bi'd\b/g, 'i would'], [/\byou'd\b/g, 'you would'], [/\bhe'd\b/g, 'he would'],
+        [/\bshe'd\b/g, 'she would'], [/\bwe'd\b/g, 'we would'], [/\bthey'd\b/g, 'they would'],
         [/\blet's\b/g, 'let us'], [/\bwhat's\b/g, 'what is'], [/\bwhere's\b/g, 'where is']
     ];
 
@@ -12810,9 +13430,27 @@ document.addEventListener('DOMContentLoaded', () => {
     const recentSet = new Set(recentList);
     const globalRecentDlgSet = new Set(learnFreshness.recentGlobalDialogues);
     const pendingNewDlgSet = new Set(learnFreshness.pendingNewDialogues);
-    const isFreshCurated = (d) => d && !usedDialogues.has(d.promptEn) && !recentSet.has(d.promptEn) && !globalRecentDlgSet.has(d.promptEn);
-    const isStageFreshCurated = (d) => d && !usedDialogues.has(d.promptEn) && !recentSet.has(d.promptEn);
-    const isUnusedCurated = (d) => d && !usedDialogues.has(d.promptEn);
+    const DLG_STOP_WORDS = new Set(['i', 'you', 'the', 'a', 'an', 'to', 'for', 'is', 'are', 'do', 'can', 'could', 'would', 'may', 'please', 'me', 'my', 'your', 'it', 'in', 'on', 'of', 'we']);
+    const dlgTokenSet = (txt) => new Set(
+      String(txt || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2 && !DLG_STOP_WORDS.has(t))
+    );
+    const hasHighTokenOverlap = (cand) => {
+      if (!cand || !cand.promptEn) return true;
+      const cToks = dlgTokenSet(cand.promptEn);
+      if (cToks.size === 0) return false;
+      for (const prevPrompt of usedDialogues) {
+        const pToks = dlgTokenSet(prevPrompt);
+        if (pToks.size === 0) continue;
+        let inter = 0;
+        cToks.forEach(t => { if (pToks.has(t)) inter++; });
+        const union = cToks.size + pToks.size - inter;
+        if (union > 0 && (inter / union) >= 0.72) return true;
+      }
+      return false;
+    };
+    const isFreshCurated = (d) => d && !usedDialogues.has(d.promptEn) && !hasHighTokenOverlap(d) && !recentSet.has(d.promptEn) && !globalRecentDlgSet.has(d.promptEn);
+    const isStageFreshCurated = (d) => d && !usedDialogues.has(d.promptEn) && !hasHighTokenOverlap(d) && !recentSet.has(d.promptEn);
+    const isUnusedCurated = (d) => d && !usedDialogues.has(d.promptEn) && !hasHighTokenOverlap(d);
     const recordChoice = (dlg, matchesStepWord) => {
       if (dlg && dlg.promptEn) {
         recordRecentStageDialogue(stageId, dlg.promptEn);
@@ -12862,7 +13500,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Step 0: Immediately surface newly added / updated dialogues for this topic first
     if (pendingNewDlgSet.size > 0) {
-      const brandNewTopicPool = topicList.filter(d => d && pendingNewDlgSet.has(d.promptEn) && !usedDialogues.has(d.promptEn));
+      const brandNewTopicPool = topicList.filter(d => d && pendingNewDlgSet.has(d.promptEn) && !usedDialogues.has(d.promptEn) && !hasHighTokenOverlap(d));
       if (brandNewTopicPool.length > 0) {
         const wordAligned = targetRe ? brandNewTopicPool.find(d => targetRe.test(`${d.promptEn} ${d.answerEn}`)) : null;
         const chosenNew = wordAligned || brandNewTopicPool[Math.floor(Math.random() * brandNewTopicPool.length)];
@@ -13427,9 +14065,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const stagePill = $('lesson-stage-pill');
     if (stagePill) {
       const modeTag = stage.isVirtual
-        ? ' · 🎯 ฝึกเฉพาะจุด'
-        : (mode === 'legendary' ? ' · 👑 ตำนาน' : (mode === 'practice' ? ' · ทบทวน' : ` · บทที่ ${roundNum}/${totalRounds}`));
-      stagePill.textContent = `${unit.title} · ${stage.label}${modeTag}`;
+        ? ' · ฝึกเฉพาะจุด'
+        : (mode === 'legendary' ? ' · ตำนาน' : (mode === 'practice' ? ' · ทบทวน' : ` · บทที่ ${roundNum}/${totalRounds}`));
+      const fullLabel = `${unit.title} · ${stage.label}${modeTag}`;
+      stagePill.title = fullLabel;
+      stagePill.innerHTML = `<span class="stage-unit-prefix">${escapeHtml(unit.title)} · </span><span>${escapeHtml(stage.label)}${escapeHtml(modeTag)}</span>`;
     }
     const fbBar = $('lesson-feedback-bar');
     const actBar = $('lesson-action-bar');
@@ -13729,13 +14369,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const isBoss = Boolean(activeLesson.stage && activeLesson.stage.isBoss);
     accPill.classList.remove('is-legendary', 'is-warn-pace');
     if (mode === 'legendary') {
-      accPill.textContent = `👑 ${acc}% · เป้า ≥85%`;
+      accPill.innerHTML = `<span class="ox-emoji" aria-hidden="true">👑</span> ${acc}% · เป้า ≥85%`;
       accPill.classList.add(acc < 85 ? 'is-warn-pace' : 'is-legendary');
     } else if (isBoss) {
-      accPill.textContent = `🎯 ${acc}% · เป้า ≥70%`;
+      accPill.innerHTML = `${oxIcon('check', 14)} ${acc}% · เป้า ≥70%`;
       if (acc < 70) accPill.classList.add('is-warn-pace');
     } else {
-      accPill.textContent = `🎯 ${acc}%`;
+      accPill.innerHTML = `${oxIcon('check', 14)} ${acc}%`;
     }
   }
 
@@ -13749,19 +14389,42 @@ document.addEventListener('DOMContentLoaded', () => {
     const pct = Math.min(100, Math.round((done / total) * 100));
     if (fill) {
       fill.style.width = `${pct}%`;
+      fill.classList.toggle('is-hot-streak', (activeLesson.combo || 0) >= 3);
       if (animateAdvance && pct > 0) OxMotion.pulseClass(fill, 'is-advancing', 540);
     }
     if (track) track.setAttribute('aria-valuenow', String(pct));
     if (metaPct) metaPct.textContent = `${done}/${total} · ${pct}%`;
   }
 
+  let lessonTransitionTimer = 0;
+  function transitionToNextLessonStep() {
+    if (!activeLesson) return;
+    const body = $('lesson-stage-body');
+    clearTimeout(lessonTransitionTimer);
+    if (!body || prefersReducedMotion()) {
+      renderCurrentLessonStep();
+      return;
+    }
+    body.classList.remove('is-step-entering', 'is-step-exiting');
+    void body.offsetWidth;
+    body.classList.add('is-step-exiting');
+    const tok = activeLesson;
+    lessonTransitionTimer = setTimeout(() => {
+      if (activeLesson !== tok) return;
+      body.classList.remove('is-step-exiting');
+      renderCurrentLessonStep();
+    }, 130);
+  }
+
   function renderCurrentLessonStep() {
     if (!activeLesson) return;
+    clearTimeout(lessonTransitionTimer);
     flushTileSpeechQueue(false);
     const body = $('lesson-stage-body');
     const accPill = $('lesson-acc-pill');
     const comboPill = $('lesson-combo-pill');
     if (!body) return;
+    body.classList.remove('is-step-exiting');
 
     if (activeLesson.index >= activeLesson.queue.length) {
       finishActiveLesson();
@@ -13775,13 +14438,39 @@ document.addEventListener('DOMContentLoaded', () => {
     updateLessonAccuracyPill(accPill, acc);
     if (comboPill) {
       comboPill.hidden = activeLesson.combo < 2;
-      comboPill.textContent = `🔥 ${activeLesson.combo} ข้อรวด!`;
+      comboPill.innerHTML = `<span class="ox-emoji" aria-hidden="true">🔥</span> ${activeLesson.combo} ข้อรวด!`;
       if (activeLesson.combo >= 2) OxMotion.pulseClass(comboPill, 'is-combo-pop');
     }
-    OxMotion.pulseClass(body, 'is-step-entering');
-    activeLesson.awaitingNext = false;
 
     const step = activeLesson.queue[activeLesson.index];
+    if (step.requeued && !activeLesson._shownRetryIntro) {
+      activeLesson._shownRetryIntro = true;
+      activeLesson.awaitingNext = false;
+      activeLesson._inRetryInterstitial = true;
+      setupFooterDockForStep(null);
+      const retryRemaining = activeLesson.queue.slice(activeLesson.index).filter(s => s && s.requeued).length;
+      OxMotion.pulseClass(body, 'is-step-entering');
+      body.innerHTML = `
+        <div class="lesson-retry-interstitial">
+          <div class="lesson-complete-mascot lesson-cast-avatar mood-retry">${renderCastAvatar(0, 'retry', 'อีกนิดเดียว!')}</div>
+          <span class="lesson-prompt-tag">ช่วงเก็บตกคำที่พลาด</span>
+          <h2>มาทบทวนคำที่พลาด ${retryRemaining} ข้อกันอีกครั้ง!</h2>
+          <p class="lesson-question-sub">ตอบให้แม่นรอบนี้เพื่อจบด่านแบบ 100% ไม่เสียคะแนน</p>
+          <button type="button" id="btn-lesson-retry-go" class="btn btn-primary glass-btn btn-full">ลุยเก็บตกเลย →</button>
+        </div>
+      `;
+      $('btn-lesson-retry-go')?.addEventListener('click', () => {
+        if (!activeLesson) return;
+        activeLesson._inRetryInterstitial = false;
+        SoundFX.tick();
+        transitionToNextLessonStep();
+      });
+      return;
+    }
+    activeLesson._inRetryInterstitial = false;
+
+    OxMotion.pulseClass(body, 'is-step-entering');
+    activeLesson.awaitingNext = false;
     const w = wordsData[step.wordIdx];
     const nextStep = activeLesson.queue[activeLesson.index + 1];
     const nextWordObj = nextStep && wordsData[nextStep.wordIdx];
@@ -13851,9 +14540,19 @@ document.addEventListener('DOMContentLoaded', () => {
           if (!activeLesson || activeLesson.awaitingNext) return;
           const used = Number(stepObj.hintRevealCount || 0);
           if (used >= maxHints) return;
+          const curVal = inp ? inp.value.trim() : '';
+          let commonPrefixLen = 0;
+          while (
+            commonPrefixLen < curVal.length &&
+            commonPrefixLen < target.length &&
+            curVal[commonPrefixLen].toLowerCase() === target[commonPrefixLen].toLowerCase()
+          ) {
+            commonPrefixLen++;
+          }
           stepObj.hintRevealCount = used + 1;
-          const nextPrefix = target.slice(0, 1 + stepObj.hintRevealCount);
-          if (inp && inp.value.trim().length < nextPrefix.length) {
+          const nextLen = Math.min(target.length, Math.max(commonPrefixLen + 1, 1 + stepObj.hintRevealCount));
+          const nextPrefix = target.slice(0, nextLen);
+          if (inp) {
             inp.value = nextPrefix;
             stepObj.keyboardVal = nextPrefix;
             if (slotEl) {
@@ -13937,9 +14636,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
                         <div class="lesson-audio-tools">
                             <button type="button" class="glass-btn-icon small lesson-speak-uk-btn" title="ฟังสำเนียงอังกฤษ (UK)" aria-label="ฟังสำเนียง UK">UK</button>
-                            <button type="button" class="glass-btn-icon small lesson-speak-slow-btn" title="ฟังช้า (0.62x)" aria-label="ฟังเสียงช้า">🐢</button>
+                            <button type="button" class="glass-btn-icon small lesson-speak-slow-btn" title="ฟังช้า (0.62x)" aria-label="ฟังเสียงช้า">${oxIcon('clock', 15)}</button>
                             <button type="button" class="glass-btn-icon speak-btn lesson-speak-btn" aria-label="ฟังเสียงอ่าน">
-                                ${ICON_SVG.volume || '🔊'}
+                                ${oxIcon('speaker', 17)}
                             </button>
                         </div>
                     </div>
@@ -13950,7 +14649,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div class="lesson-intro-actions">
                     <button type="button" class="btn btn-primary glass-btn btn-full lesson-intro-next-btn">เข้าใจแล้ว · ลุยต่อ →</button>
-                    <button type="button" class="lesson-intro-known-btn" title="ข้ามคำนี้และจำว่าแม่นแล้ว">⚡ รู้คำนี้แล้ว</button>
+                    <button type="button" class="lesson-intro-known-btn" title="ข้ามคำนี้และจำว่าแม่นแล้ว">${oxIcon('bolt', 14)} รู้คำนี้แล้ว</button>
                 </div>
             `;
       const introSpkBtn = body.querySelector('.lesson-speak-btn');
@@ -13963,7 +14662,7 @@ document.addEventListener('DOMContentLoaded', () => {
           activeLesson.clearedCount = Math.min(activeLesson.initialTotal || activeLesson.queue.length, (activeLesson.clearedCount || 0) + 1);
         }
         activeLesson.index++;
-        renderCurrentLessonStep();
+        transitionToNextLessonStep();
       };
       body.querySelector('.lesson-intro-next-btn')?.addEventListener('click', () => {
         SoundFX.tick();
@@ -14031,8 +14730,24 @@ document.addEventListener('DOMContentLoaded', () => {
           SoundFX.known(Math.min(5, step.matchedIds.length));
           const matchedPair = byId.get(leftId);
           if (matchedPair) speakWordBankTile(matchedPair.en);
-          if (leftBtn) { leftBtn.classList.remove('is-selected'); leftBtn.classList.add('is-matched'); /** @type {HTMLButtonElement} */ (leftBtn).disabled = true; }
-          if (rightBtn) { rightBtn.classList.remove('is-selected'); rightBtn.classList.add('is-matched'); /** @type {HTMLButtonElement} */ (rightBtn).disabled = true; }
+          if (leftBtn) {
+            leftBtn.classList.remove('is-selected');
+            leftBtn.classList.add('is-match-flash');
+            /** @type {HTMLButtonElement} */ (leftBtn).disabled = true;
+            setTimeout(() => {
+              leftBtn.classList.remove('is-match-flash');
+              leftBtn.classList.add('is-matched');
+            }, 360);
+          }
+          if (rightBtn) {
+            rightBtn.classList.remove('is-selected');
+            rightBtn.classList.add('is-match-flash');
+            /** @type {HTMLButtonElement} */ (rightBtn).disabled = true;
+            setTimeout(() => {
+              rightBtn.classList.remove('is-match-flash');
+              rightBtn.classList.add('is-matched');
+            }, 360);
+          }
           const tag = body.querySelector('.lesson-prompt-tag');
           if (tag) tag.textContent = `${pmTagBase} (${step.matchedIds.length}/${step.pairs.length})${retryTag}`;
           syncLessonCheckButton();
@@ -14042,7 +14757,7 @@ document.addEventListener('DOMContentLoaded', () => {
               if (activeLesson && !activeLesson.awaitingNext && activeLesson.queue[activeLesson.index] === step) {
                 handleLessonCheck(false);
               }
-            }, 320);
+            }, 390);
           }
         } else {
           step.mistakesCount = (step.mistakesCount || 0) + 1;
@@ -14091,8 +14806,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
                     <h2 class="lesson-prompt-heading" style="font-size:1.55rem;">${escapeHtml(w.translation)}</h2>
                     <div class="lesson-audio-tools">
-                        <button type="button" class="glass-btn-icon small lesson-speak-slow-btn" title="ฟังช้า (0.62x)" aria-label="ฟังเสียงช้า">🐢</button>
-                        <button type="button" class="glass-btn-icon small speak-btn lesson-speak-btn" aria-label="ฟังคำใบ้เสียง">🔊</button>
+                        <button type="button" class="glass-btn-icon small lesson-speak-slow-btn" title="ฟังช้า (0.62x)" aria-label="ฟังเสียงช้า">${oxIcon('clock', 15)}</button>
+                        <button type="button" class="glass-btn-icon small speak-btn lesson-speak-btn" aria-label="ฟังคำใบ้เสียง">${oxIcon('speaker', 15)}</button>
                     </div>
                 </div>
                 ${sentenceHtml}
@@ -14133,8 +14848,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         <button type="button" class="lesson-cast-avatar" data-cast-idx="${Number(step.castIdx || 0)}" title="แตะเพื่อรับกำลังใจ">${renderCastAvatar(step.castIdx, 'calm')}</button>
                         <div class="lesson-speech-bubble">
                             <div class="lesson-audio-tools">
-                                <button type="button" class="glass-btn-icon small speak-btn lesson-speak-btn" aria-label="ฟังประโยค">🔊</button>
-                                <button type="button" class="glass-btn-icon small lesson-speak-slow-btn" title="ฟังช้า (0.62x)" aria-label="ฟังเสียงช้า">🐢</button>
+                                <button type="button" class="glass-btn-icon small speak-btn lesson-speak-btn" aria-label="ฟังประโยค">${oxIcon('speaker', 15)}</button>
+                                <button type="button" class="glass-btn-icon small lesson-speak-slow-btn" title="ฟังช้า (0.62x)" aria-label="ฟังเสียงช้า">${oxIcon('clock', 15)}</button>
                             </div>
                             <span>${renderHintableSentenceHtml(dlg.promptEn)}<small class="lesson-dialogue-th" hidden>${escapeHtml(dlg.promptTh)}</small></span>
                         </div>
@@ -14178,14 +14893,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- SENTENCE CLOZE INLINE (Screenshot 6 Visual Cloze Pill Strip) ---
     if (step.type === 'sentence_cloze_inline') {
+      const startsWithBlank = String(step.maskedSentence || '').trim().startsWith('______');
+      const fmtClozeText = (txt) => {
+        const s = String(txt || '');
+        return (startsWithBlank && s) ? (s.charAt(0).toUpperCase() + s.slice(1)) : s;
+      };
       const optsHtml = Array.isArray(step.options) ? step.options.map((optIdx, n) => `
                 <button type="button" class="lesson-opt-btn lesson-cloze-pill${step.selectedChoice === optIdx ? ' is-selected' : ''}" data-opt-idx="${optIdx}" data-opt-pos="${n + 1}">
-                    <span>${escapeHtml(wordsData[optIdx].word)}</span>
+                    <span>${escapeHtml(fmtClozeText(wordsData[optIdx].word))}</span>
                 </button>`).join('') : '';
 
       const selectedWordText = !step._useKeyboard && step.selectedChoice !== null && wordsData[step.selectedChoice]
-        ? wordsData[step.selectedChoice].word
-        : (step._useKeyboard && step.keyboardVal.trim() ? step.keyboardVal.trim() : '');
+        ? fmtClozeText(wordsData[step.selectedChoice].word)
+        : (step._useKeyboard && step.keyboardVal.trim() ? fmtClozeText(step.keyboardVal.trim()) : '');
 
       body.innerHTML = `
                 ${step.clozeContextTag ? `<span class="lesson-prompt-tag">${escapeHtml(step.clozeContextTag)}${retryTag}</span>` : (retryTag ? `<span class="lesson-prompt-tag">ทบทวนอีกครั้ง</span>` : '')}
@@ -14225,7 +14945,7 @@ document.addEventListener('DOMContentLoaded', () => {
             step.selectedChoice = optIdx;
             body.querySelectorAll('.lesson-opt-btn').forEach(b => b.classList.toggle('is-selected', b instanceof HTMLElement && Number(b.dataset.optIdx) === optIdx));
             if (slotEl instanceof HTMLElement && wordsData[optIdx]) {
-              slotEl.textContent = wordsData[optIdx].word;
+              slotEl.textContent = fmtClozeText(wordsData[optIdx].word);
               slotEl.classList.add('is-filled');
               OxMotion.springPop(slotEl);
             }
@@ -14274,7 +14994,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (step.type === 'order_en_to_th' || step.type === 'order_th_to_en') {
       const isThaiTarget = step.type === 'order_en_to_th';
       const bubbleHtml = isThaiTarget
-        ? `<div class="lesson-audio-tools"><button type="button" class="glass-btn-icon small speak-btn lesson-speak-btn" aria-label="ฟังเสียงประโยค">🔊</button><button type="button" class="glass-btn-icon small lesson-speak-slow-btn" title="ฟังช้า (0.62x)" aria-label="ฟังเสียงช้า">🐢</button></div><span>${renderHintableSentenceHtml(step.promptEn)}</span>`
+        ? `<div class="lesson-audio-tools"><button type="button" class="glass-btn-icon small speak-btn lesson-speak-btn" aria-label="ฟังเสียงประโยค">${oxIcon('speaker', 15)}</button><button type="button" class="glass-btn-icon small lesson-speak-slow-btn" title="ฟังช้า (0.62x)" aria-label="ฟังเสียงช้า">${oxIcon('clock', 15)}</button></div><span>${renderHintableSentenceHtml(step.promptEn)}</span>`
         : `<span>${escapeHtml(step.promptTh)}</span>`;
       body.innerHTML = `
                 ${retryTag ? `<span class="lesson-prompt-tag">ทบทวนอีกครั้ง</span>` : ''}
@@ -14335,7 +15055,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (angle === 'th_to_en') {
       bubbleText = `<span>${escapeHtml(w.translation)}</span>`;
     } else {
-      bubbleText = `<button type="button" class="glass-btn-icon small speak-btn lesson-speak-btn" aria-label="ฟังเสียงอ่าน">🔊</button><span>${escapeHtml(w.word)} <small style="color:var(--text-muted); font-weight:600;">${escapeHtml(w.phonetic || '')}</small></span>`;
+      bubbleText = `<button type="button" class="glass-btn-icon small speak-btn lesson-speak-btn" aria-label="ฟังเสียงอ่าน">${oxIcon('speaker', 15)}</button><span>${escapeHtml(w.word)} <small style="color:var(--text-muted); font-weight:600;">${escapeHtml(w.phonetic || '')}</small></span>`;
     }
 
     const optsHtml = (step.options || []).map((optIdx, n) => {
@@ -14393,6 +15113,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return {
         isCorrect: ok,
         nearMiss: ok && mistakes > 2,
+        nearMissType: 'retry',
         correctDisplay: `${step.pairs.length}/${step.pairs.length} คู่`,
         feedbackDetail: perfMsg,
         speakText: w.word,
@@ -14449,7 +15170,9 @@ document.addEventListener('DOMContentLoaded', () => {
       return {
         isCorrect: grade.ok,
         nearMiss: grade.nearMiss,
+        nearMissType: 'spelling',
         userAnswerDisplay: !grade.ok && !isSkip && step._useKeyboard ? String(step.keyboardVal || '').trim() : '',
+        expectedDiffText: step.targetSurface || w.word,
         correctDisplay: `${step.targetSurface} (${w.translation})`,
         feedbackDetail: `${fullSentence}${sentNote ? ` (${sentNote})` : ''}${wrongNote}`,
         speakText: fullSentence,
@@ -14464,7 +15187,9 @@ document.addEventListener('DOMContentLoaded', () => {
       return {
         isCorrect: res.ok,
         nearMiss: res.nearMiss,
+        nearMissType: 'spelling',
         userAnswerDisplay: !res.ok && !isSkip ? String(step.keyboardVal || '').trim() : '',
+        expectedDiffText: step.targetSurface || w.word,
         correctDisplay: `${step.targetSurface} (${w.translation})`,
         feedbackDetail: `${w.word} (${w.translation})${ctxNote ? ` · ${ctxNote}` : ''}`,
         speakText: fullSentence,
@@ -14482,7 +15207,9 @@ document.addEventListener('DOMContentLoaded', () => {
       return {
         isCorrect: res.ok,
         nearMiss: res.nearMiss,
+        nearMissType: 'spelling',
         userAnswerDisplay: !res.ok && !isSkip ? String(rawAnswer || '').trim() : '',
+        expectedDiffText: !isThai && step._useKeyboard ? fullCorrect : '',
         correctDisplay: fullCorrect,
         feedbackDetail: isThai
           ? `${step.promptEn} = ${step.answerTh || w.exampleTranslation}`
@@ -14521,9 +15248,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (comboPillEl) {
       comboPillEl.hidden = nextCombo < 2;
       if (nextCombo >= 2) {
-        comboPillEl.textContent = `🔥 ${nextCombo} ข้อรวด!`;
+        comboPillEl.innerHTML = `<span class="ox-emoji" aria-hidden="true">🔥</span> ${nextCombo} ข้อรวด!`;
         OxMotion.pulseClass(comboPillEl, 'is-combo-pop');
       }
+    }
+    if (evalRes.isCorrect && (nextCombo === 3 || nextCombo === 5 || nextCombo === 7)) {
+      SoundFX.streak();
+      if (comboPillEl) OxMotion.springPop(comboPillEl);
     }
     if (evalRes.isCorrect) {
       const burstTarget = (nextCombo >= 2 && comboPillEl && !comboPillEl.hidden) ? comboPillEl : $('btn-lesson-check');
@@ -14563,7 +15294,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (dialogueThEl instanceof HTMLElement) dialogueThEl.hidden = false;
     const slot = body.querySelector('[data-cloze-slot]');
     if (slot && step.type === 'sentence_cloze_inline') {
-      slot.textContent = step.targetSurface;
+      const startsBlank = String(step.maskedSentence || '').trim().startsWith('______');
+      const dispTarget = (startsBlank && step.targetSurface)
+        ? (step.targetSurface.charAt(0).toUpperCase() + step.targetSurface.slice(1))
+        : step.targetSurface;
+      slot.textContent = dispTarget;
       slot.classList.add('is-filled', evalRes.isCorrect ? 'is-correct' : 'is-wrong');
     }
     const replyBubble = body.querySelector('[data-reply-preview]');
@@ -14581,70 +15316,78 @@ document.addEventListener('DOMContentLoaded', () => {
     // "ตอนนี้ไม่สะดวกฟัง": swap listening exercise to reading exercise without penalty!
     if (isSkip && step.type === 'listening_word_bank') {
       lessonListeningMutedUntil = Date.now() + 15 * 60 * 1000;
+      const tierNow = activeLesson.difficultyTier || 1;
+      const buildReadingSwapStep = (wordIdx, saltVal, castIdx, requeued) => {
+        const fw = wordsData[wordIdx];
+        const dist = pickDistractorIndices(wordIdx, activeLesson.unit.wordIndices, tierNow === 1 ? 2 : 3, saltVal, tierNow);
+        if (fw) {
+          const cloze = findBestClozeVariant(fw, saltVal);
+          if (cloze && cloze.surface.toLowerCase() === fw.word.toLowerCase()) {
+            return {
+              type: 'sentence_cloze_inline',
+              wordIdx,
+              maskedSentence: cloze.masked,
+              targetSurface: cloze.surface,
+              subTranslation: cloze.thText,
+              clozeContextTag: cloze.tag,
+              clozeSource: cloze.source,
+              options: shuffle([wordIdx, ...dist]),
+              selectedChoice: null,
+              keyboardVal: '',
+              _useKeyboard: false,
+              castIdx,
+              requeued
+            };
+          }
+          const sentVar = pickWordSentenceVariant(fw, saltVal);
+          const enToks = tokenizeEnglishSentence(sentVar.en);
+          if (enToks.length >= 2 && sentVar.th && tierNow >= 2) {
+            const wb = createWordBankData(enToks, wordIdx, activeLesson.unit.wordIndices, false, saltVal);
+            return {
+              type: 'order_th_to_en',
+              wordIdx,
+              promptTh: sentVar.th,
+              answerEn: sentVar.en,
+              sentenceSource: sentVar.source,
+              answerTokens: wb.answerTokens,
+              bankItems: wb.bankItems,
+              expectedVariants: [sentVar.en, enToks.join(' ')],
+              chosenIds: [],
+              keyboardVal: '',
+              _useKeyboard: false,
+              castIdx,
+              requeued
+            };
+          }
+          const anglePick = pickChoiceBubbleVariant(fw, saltVal, tierNow);
+          return {
+            type: 'choice_bubble_match',
+            ...anglePick,
+            wordIdx,
+            options: shuffle([wordIdx, ...dist]),
+            selectedChoice: null,
+            castIdx,
+            requeued
+          };
+        }
+        return {
+          type: 'choice_bubble_match',
+          quizAngle: 'en_to_th',
+          direction: 'en_to_th',
+          wordIdx,
+          options: shuffle([wordIdx, ...dist]),
+          selectedChoice: null,
+          castIdx,
+          requeued
+        };
+      };
       for (let q = activeLesson.index + 1; q < activeLesson.queue.length; q++) {
         const fut = activeLesson.queue[q];
         if (fut.type === 'listening_word_bank') {
-          const fw = wordsData[fut.wordIdx];
-          const dist = pickDistractorIndices(fut.wordIdx, activeLesson.unit.wordIndices, 3);
-          activeLesson.queue[q] = {
-            type: 'choice_bubble_match',
-            direction: 'en_to_th',
-            wordIdx: fut.wordIdx,
-            options: shuffle([fut.wordIdx, ...dist]),
-            selectedChoice: null,
-            castIdx: fut.castIdx || q,
-            requeued: fut.requeued
-          };
-          if (fw && fw.exampleTranslation && fw.example) {
-            const enToks = tokenizeEnglishSentence(fw.example);
-            if (enToks.length >= 2) {
-              const wb = createWordBankData(enToks, fut.wordIdx, activeLesson.unit.wordIndices, false);
-              activeLesson.queue[q] = {
-                type: 'order_th_to_en',
-                wordIdx: fut.wordIdx,
-                promptTh: fw.exampleTranslation,
-                answerEn: fw.example,
-                answerTokens: wb.answerTokens,
-                bankItems: wb.bankItems,
-                expectedVariants: [fw.example, enToks.join(' ')],
-                chosenIds: [],
-                keyboardVal: '',
-                _useKeyboard: false,
-                castIdx: fut.castIdx || q,
-                requeued: fut.requeued
-              };
-            }
-          }
+          activeLesson.queue[q] = buildReadingSwapStep(fut.wordIdx, q + (activeLesson.replaySalt || 0), fut.castIdx || q, fut.requeued);
         }
       }
-      const fw = wordsData[step.wordIdx];
-      const dist = pickDistractorIndices(step.wordIdx, activeLesson.unit.wordIndices, 3);
-      activeLesson.queue[activeLesson.index] = {
-        type: 'choice_bubble_match',
-        direction: 'en_to_th',
-        wordIdx: step.wordIdx,
-        options: shuffle([step.wordIdx, ...dist]),
-        selectedChoice: null,
-        castIdx: step.castIdx || 0,
-        requeued: step.requeued
-      };
-      if (fw && fw.exampleTranslation && fw.example) {
-        const cloze = findClozeMatch(fw);
-        if (cloze && cloze.surface.toLowerCase() === fw.word.toLowerCase()) {
-          activeLesson.queue[activeLesson.index] = {
-            type: 'sentence_cloze_inline',
-            wordIdx: step.wordIdx,
-            maskedSentence: cloze.masked,
-            targetSurface: cloze.surface,
-            options: shuffle([step.wordIdx, ...dist]),
-            selectedChoice: null,
-            keyboardVal: '',
-            _useKeyboard: false,
-            castIdx: step.castIdx || 0,
-            requeued: step.requeued
-          };
-        }
-      }
+      activeLesson.queue[activeLesson.index] = buildReadingSwapStep(step.wordIdx, activeLesson.index + (activeLesson.replaySalt || 0), step.castIdx || 0, step.requeued);
       showToast('ปิดโหมดฟังชั่วคราว 15 นาที · เปลี่ยนเป็นโจทย์อ่านให้แล้ว');
       renderCurrentLessonStep();
       return;
@@ -14743,7 +15486,11 @@ document.addEventListener('DOMContentLoaded', () => {
         : '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
       const cheersHeadlines = ['เยี่ยม!', 'ดีมาก!', 'เป๊ะเลย!', 'สุดยอด!'];
       if (evalRes.isCorrect) {
-        fbTitle.textContent = evalRes.nearMiss ? `ถูกต้อง! (ระวังตัวสะกด: ${evalRes.correctDisplay})` : cheersHeadlines[activeLesson.index % cheersHeadlines.length];
+        if (evalRes.nearMissType === 'retry') {
+          fbTitle.textContent = 'จับคู่ครบแล้ว! (ลองจำให้แม่นขึ้นอีกนิด)';
+        } else {
+          fbTitle.textContent = evalRes.nearMiss ? `ถูกต้อง! (ระวังตัวสะกด: ${evalRes.correctDisplay})` : cheersHeadlines[activeLesson.index % cheersHeadlines.length];
+        }
       } else {
         fbTitle.textContent = `${isSkip ? 'ข้ามข้อนี้ · ' : ''}คำตอบที่ถูก: ${evalRes.correctDisplay}`;
       }
@@ -14754,10 +15501,50 @@ document.addEventListener('DOMContentLoaded', () => {
         const diffWrap = document.createElement('span');
         diffWrap.className = 'lesson-fb-diff';
         diffWrap.appendChild(document.createTextNode('ที่ตอบ: '));
-        const userSpan = document.createElement('span');
-        userSpan.className = 'lesson-fb-diff-user';
-        userSpan.textContent = evalRes.userAnswerDisplay;
-        diffWrap.appendChild(userSpan);
+        if (evalRes.expectedDiffText) {
+          const uToks = String(evalRes.userAnswerDisplay).trim().split(/\s+/).filter(Boolean);
+          const eToks = String(evalRes.expectedDiffText).trim().split(/\s+/).filter(Boolean);
+          const normTok = (t) => t.toLowerCase().replace(/[.,!?;:'"()[\]]+/g, '');
+          const m = uToks.length;
+          const n = eToks.length;
+          const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+          for (let i = m - 1; i >= 0; i--) {
+            for (let j = n - 1; j >= 0; j--) {
+              dp[i][j] = normTok(uToks[i]) === normTok(eToks[j])
+                ? 1 + dp[i + 1][j + 1]
+                : Math.max(dp[i + 1][j], dp[i][j + 1]);
+            }
+          }
+          let i = 0;
+          let j = 0;
+          let firstSpan = true;
+          const pushDiffTok = (cls, txt) => {
+            if (!firstSpan) diffWrap.appendChild(document.createTextNode(' '));
+            firstSpan = false;
+            const sp = document.createElement('span');
+            sp.className = cls;
+            sp.textContent = txt;
+            diffWrap.appendChild(sp);
+          };
+          while (i < m || j < n) {
+            if (i < m && j < n && normTok(uToks[i]) === normTok(eToks[j])) {
+              pushDiffTok('lesson-diff-ok', uToks[i]);
+              i++;
+              j++;
+            } else if (j < n && (i >= m || dp[i][j + 1] >= dp[i + 1][j])) {
+              pushDiffTok('lesson-diff-miss', eToks[j]);
+              j++;
+            } else {
+              pushDiffTok('lesson-diff-extra', uToks[i]);
+              i++;
+            }
+          }
+        } else {
+          const userSpan = document.createElement('span');
+          userSpan.className = 'lesson-fb-diff-user';
+          userSpan.textContent = evalRes.userAnswerDisplay;
+          diffWrap.appendChild(userSpan);
+        }
         fbDetail.appendChild(diffWrap);
       }
       if (fbInsight) {
@@ -14790,7 +15577,22 @@ document.addEventListener('DOMContentLoaded', () => {
           ? insightCandidates[(activeLesson.index + (activeLesson.replaySalt || 0) + (activeLesson.roundNum || 1)) % insightCandidates.length]
           : '';
         if (insightMsg) {
-          fbInsight.textContent = `💡 ${insightMsg}`;
+          const isCompactMob = window.innerHeight < 740 || window.innerWidth <= 599;
+          if (isCompactMob) {
+            fbInsight.innerHTML = `<button type="button" class="lesson-fb-insight-toggle" aria-expanded="false">ดูเคล็ดลับคำนี้ ▾</button><div class="lesson-fb-insight-body" hidden>${escapeHtml(insightMsg)}</div>`;
+            const togBtn = fbInsight.querySelector('.lesson-fb-insight-toggle');
+            const bodyEl = fbInsight.querySelector('.lesson-fb-insight-body');
+            togBtn?.addEventListener('click', () => {
+              if (!bodyEl) return;
+              const willShow = bodyEl.hidden;
+              bodyEl.hidden = !willShow;
+              togBtn.setAttribute('aria-expanded', willShow ? 'true' : 'false');
+              togBtn.textContent = willShow ? 'ซ่อนเคล็ดลับคำนี้ ▴' : 'ดูเคล็ดลับคำนี้ ▾';
+              SoundFX.tick();
+            });
+          } else {
+            fbInsight.textContent = `💡 ${insightMsg}`;
+          }
           fbInsight.hidden = false;
         } else {
           fbInsight.textContent = '';
@@ -14817,7 +15619,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const syncBookState = (starred) => {
           fbBookBtn.classList.toggle('is-starred', starred);
           fbBookBtn.setAttribute('aria-pressed', starred ? 'true' : 'false');
-          fbBookBtn.textContent = starred ? '★' : '☆';
+          fbBookBtn.innerHTML = oxIcon('star', 16);
         };
         syncBookState(isBookmarked(wKey));
         fbBookBtn.onclick = () => {
@@ -14832,26 +15634,6 @@ document.addEventListener('DOMContentLoaded', () => {
       } else {
         fbBookBtn.onclick = null;
       }
-    }
-  }
-
-  function handleLessonAnswer(isCorrect, wordObj) {
-    if (!activeLesson || activeLesson.awaitingNext) return;
-    activeLesson.awaitingNext = true;
-    const step = activeLesson.queue[activeLesson.index];
-    if (!step.requeued) {
-      activeLesson.answeredUnique++;
-      if (isCorrect) activeLesson.firstTryCorrect++;
-    }
-    if (isCorrect) {
-      activeLesson.combo++;
-      activeLesson.maxCombo = Math.max(activeLesson.maxCombo, activeLesson.combo);
-      SoundFX.known();
-      recordLessonWordOutcome(step.wordIdx, true);
-    } else {
-      activeLesson.combo = 0;
-      SoundFX.review();
-      recordLessonWordOutcome(step.wordIdx, false);
     }
   }
 
@@ -14958,8 +15740,8 @@ document.addEventListener('DOMContentLoaded', () => {
       else if (!hasNextRound && stage.isBoss) summaryTitle = 'ปลดล็อกหน่วยถัดไปสำเร็จ!';
 
       const starsRowHtml = stagePassed
-        ? Array.from({ length: 3 }, (_, idx) => `<span class="lesson-star-pop">${idx < stars ? '⭐' : '☆'}</span>`).join('')
-        : '<span class="lesson-star-pop">💪</span>';
+        ? Array.from({ length: 3 }, (_, idx) => `<span class="lesson-star-pop ${idx < stars ? 'is-earned' : 'is-empty'}" style="--star-idx:${idx}">${idx < stars ? '⭐' : '☆'}</span>`).join('')
+        : '<span class="lesson-star-pop" style="--star-idx:0">💪</span>';
       const mascotHtml = `<div class="lesson-complete-mascot lesson-cast-avatar ${stagePassed ? 'mood-happy' : 'mood-retry'}">${renderCastAvatar(0, stagePassed ? 'happy' : 'retry', stagePassed ? (lessonMode === 'legendary' ? 'ระดับตำนาน! 👑' : 'สุดยอดเลย! 🎉') : 'ลองใหม่ได้เสมอ!')}</div>`;
       const subText = isVirtual
         ? `${escapeHtml(unit.title)} · ${escapeHtml(stage.label)}`
@@ -14985,18 +15767,38 @@ document.addEventListener('DOMContentLoaded', () => {
                                         <span>${escapeHtml(String(o.word.translation || '').split(/[,;\/]/)[0].trim())}</span>
                                         ${!o.isCorrect && (o.word.usageTip || o.word.grammarPattern) ? `<small>💡 ${escapeHtml(o.word.usageTip || o.word.grammarPattern)}</small>` : ''}
                                     </div>
-                                    <button type="button" class="glass-btn-icon small lesson-cw-speak" data-cw-speak="${escapeHtml(o.word.word)}" aria-label="ฟังเสียง ${escapeHtml(o.word.word)}">🔊</button>
+                                    <button type="button" class="glass-btn-icon small lesson-cw-speak" data-cw-speak="${escapeHtml(o.word.word)}" aria-label="ฟังเสียง ${escapeHtml(o.word.word)}">${oxIcon('speaker', 15)}</button>
                                 </div>`).join('')}
                         </div>
                     </div>` : '';
 
+      let nextStageObj = null;
+      if (stagePassed && !hasNextRound && !isVirtual && unit) {
+        const secUnits = (typeof OxCurriculum !== 'undefined' && OxCurriculum.sections && OxCurriculum.sections[unit.cefr]) || [];
+        const allSecStages = [];
+        secUnits.forEach(u => (u.stages || []).forEach(st => allSecStages.push({ unit: u, stage: st })));
+        const curStagePos = allSecStages.findIndex(item => item.stage.id === stage.id);
+        if (curStagePos >= 0) {
+          for (let k = curStagePos + 1; k < allSecStages.length; k++) {
+            const cand = allSecStages[k];
+            if (!isStagePassedFull(cand.stage.id) && isNodeUnlocked(cand.stage, cand.unit)) {
+              nextStageObj = cand.stage;
+              break;
+            }
+          }
+        }
+      }
+
       const nextRoundBtnHtml = hasNextRound
         ? `<button type="button" class="btn btn-primary glass-btn btn-full lesson-next-round-btn">เล่นบทที่ ${newDone + 1}/${totalRounds} ต่อ →</button>`
         : '';
-      const retryMistakesBtnHtml = mistakeIndices.length > 0
-        ? `<button type="button" class="btn glass-btn btn-full lesson-retry-mistakes-btn">🎯 ทบทวนเฉพาะคำที่พลาด (${mistakeIndices.length} คำ)</button>`
+      const nextStageBtnHtml = nextStageObj
+        ? `<button type="button" class="btn btn-primary glass-btn btn-full lesson-next-stage-btn" data-next-stage="${escapeHtml(nextStageObj.id)}">ลุยด่านถัดไปเลย →</button>`
         : '';
-      const doneBtnClass = hasNextRound ? 'btn glass-btn btn-full lesson-done-btn' : 'btn btn-primary glass-btn btn-full lesson-done-btn';
+      const retryMistakesBtnHtml = mistakeIndices.length > 0
+        ? `<button type="button" class="btn glass-btn btn-full lesson-retry-mistakes-btn">${oxIcon('refresh', 15)} ทบทวนเฉพาะคำที่พลาด (${mistakeIndices.length} คำ)</button>`
+        : '';
+      const doneBtnClass = (hasNextRound || nextStageObj) ? 'btn glass-btn btn-full lesson-done-btn' : 'btn btn-primary glass-btn btn-full lesson-done-btn';
 
       body.innerHTML = `
                 <div class="lesson-complete-card">
@@ -15006,26 +15808,36 @@ document.addEventListener('DOMContentLoaded', () => {
                     <p class="lesson-question-sub">${subText}</p>
                     <div class="lesson-stats-strip">
                         <div class="lesson-stat-tile">
-                            <strong>+${earnedXp}</strong>
+                            <strong data-stat-xp>+${earnedXp}</strong>
                             <small>XP ที่ได้</small>
                         </div>
                         <div class="lesson-stat-tile">
-                            <strong>${acc}%</strong>
+                            <strong data-stat-acc>${acc}%</strong>
                             <small>ความแม่นยำ</small>
                         </div>
                         <div class="lesson-stat-tile">
-                            <strong>x${activeLesson.maxCombo}</strong>
+                            <strong data-stat-combo>x${activeLesson.maxCombo}</strong>
                             <small>คอมโบสูงสุด</small>
                         </div>
                     </div>
                     ${wordsSummaryHtml}
                     <div class="lesson-complete-actions">
                         ${nextRoundBtnHtml}
+                        ${nextStageBtnHtml}
                         ${retryMistakesBtnHtml}
                         <button type="button" class="${doneBtnClass}">กลับสู่เส้นทางเรียนรู้</button>
                     </div>
                 </div>`;
       OxMotion.pulseClass(body, 'is-step-entering');
+      if (stagePassed && typeof SoundFX.playTone === 'function') {
+        const starNotes = [523.25, 659.25, 783.99];
+        for (let si = 0; si < Math.min(3, stars); si++) {
+          SoundFX.playTone(starNotes[si], 'sine', 0.01, 0.14, 0.075, null, si * 0.11);
+        }
+      }
+      OxMotion.countTo(body.querySelector('[data-stat-xp]'), 0, earnedXp, { duration: 480, format: (n) => `+${n}` });
+      OxMotion.countTo(body.querySelector('[data-stat-acc]'), 0, acc, { duration: 480, format: (n) => `${n}%` });
+      OxMotion.countTo(body.querySelector('[data-stat-combo]'), 0, activeLesson.maxCombo, { duration: 480, format: (n) => `x${n}` });
       body.querySelectorAll('[data-cw-speak]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           const wTxt = btn instanceof HTMLElement ? btn.dataset.cwSpeak : '';
@@ -15043,6 +15855,10 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       body.querySelector('.lesson-next-round-btn')?.addEventListener('click', () => {
         startLessonByStageId(stage.id, { mode: 'normal', roundNum: newDone + 1 });
+      });
+      body.querySelector('.lesson-next-stage-btn')?.addEventListener('click', (e) => {
+        const nextId = e.currentTarget instanceof HTMLElement ? e.currentTarget.dataset.nextStage : '';
+        if (nextId) startLessonByStageId(nextId, { mode: 'normal' });
       });
       body.querySelector('.lesson-done-btn')?.addEventListener('click', () => {
         activeLesson = null;
@@ -15069,7 +15885,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (activeLesson.index < activeLesson.queue.length) {
       SoundFX.next();
     }
-    renderCurrentLessonStep();
+    transitionToNextLessonStep();
   });
 
   // Tap-to-React Character mascot & cast encouragement quips inside stage
@@ -15169,10 +15985,44 @@ document.addEventListener('DOMContentLoaded', () => {
     const tag = document.activeElement?.tagName;
     const inTextField = tag === 'INPUT' || tag === 'TEXTAREA';
 
+    if (activeLesson.completed) {
+      if (e.key === 'Enter' && !e.repeat && !e.isComposing) {
+        const primary = document.querySelector('#lesson-stage-body .lesson-next-round-btn, #lesson-stage-body .lesson-next-stage-btn, #lesson-stage-body .lesson-done-btn');
+        if (primary) {
+          e.preventDefault();
+          /** @type {HTMLElement} */ (primary).click();
+        }
+      } else if (e.key === 'Escape') {
+        const doneBtn = document.querySelector('#lesson-stage-body .lesson-done-btn');
+        if (doneBtn) {
+          e.preventDefault();
+          /** @type {HTMLElement} */ (doneBtn).click();
+        }
+      }
+      return;
+    }
+
+    if (activeLesson._inRetryInterstitial) {
+      if (e.key === 'Enter' && !e.repeat && !e.isComposing) {
+        const goBtn = $('btn-lesson-retry-go');
+        if (goBtn) {
+          e.preventDefault();
+          goBtn.click();
+        }
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        $('btn-lesson-exit')?.click();
+      }
+      return;
+    }
+
     if (activeLesson.awaitingNext) {
       if (e.key === 'Enter' && !e.repeat && !e.isComposing && (performance.now() - (activeLesson._feedbackShownAt || 0) >= 260)) {
         e.preventDefault();
         $('btn-lesson-continue')?.click();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        $('btn-lesson-exit')?.click();
       }
       return;
     }
@@ -15190,11 +16040,34 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
+    if (!inTextField && (e.key === 's' || e.key === 'S')) {
+      const slowSpk = document.querySelector('#lesson-stage-body .lesson-speak-slow-btn')
+        || document.querySelector('#lesson-stage-body .lesson-spk-turtle');
+      if (slowSpk) {
+        e.preventDefault();
+        /** @type {HTMLElement} */ (slowSpk).click();
+        return;
+      }
+    }
+
     if (step.isIntro && (e.key === 'Enter' || e.key === ' ')) {
       const introNext = document.querySelector('#lesson-stage-body .lesson-intro-next-btn');
       if (introNext) {
         e.preventDefault();
         /** @type {HTMLElement} */ (introNext).click();
+        return;
+      }
+    }
+
+    if (!inTextField && step.type === 'pair_match' && ['1', '2', '3', '4', '5', '6', '7', '8'].includes(e.key)) {
+      const num = Number(e.key);
+      const colSel = num <= 4 ? '#lesson-pair-left .lesson-pair-card' : '#lesson-pair-right .lesson-pair-card';
+      const idx = num <= 4 ? (num - 1) : (num - 5);
+      const cards = document.querySelectorAll(colSel);
+      const targetCard = cards[idx];
+      if (targetCard instanceof HTMLElement && !targetCard.disabled && !targetCard.classList.contains('is-matched')) {
+        e.preventDefault();
+        targetCard.click();
         return;
       }
     }
@@ -15268,6 +16141,12 @@ document.addEventListener('DOMContentLoaded', () => {
           return;
         }
       }
+    }
+
+    if (e.key === 'Escape' && !(step && !step._useKeyboard && Array.isArray(step.chosenIds) && step._kbdBuffer)) {
+      e.preventDefault();
+      $('btn-lesson-exit')?.click();
+      return;
     }
 
     if (e.key === 'Enter' && !inTextField) {
@@ -17038,6 +17917,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (name === 'learn') {
       const rebuilt = renderLearnPath(false);
       if (rebuilt !== false) initLearnUnitScrollReveal();
+      scheduleUnitPathTrails();
       if (pendingScrollToCurrentLearn) {
         pendingScrollToCurrentLearn = false;
         requestAnimationFrame(() => {
@@ -17048,8 +17928,10 @@ document.addEventListener('DOMContentLoaded', () => {
           const curBtn = learnUnitsContainer?.querySelector('.path-node-btn.is-current');
           if (curBtn) {
             curBtn.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
-            OxMotion.pulseClass(curBtn, 'is-just-unlocked', 700);
+            OxMotion.pulseClass(curBtn, 'is-just-unlocked');
+            setTimeout(() => curBtn.classList.remove('is-just-unlocked'), 900);
           }
+          scheduleUnitPathTrails();
         });
       }
     }
@@ -17586,7 +18468,7 @@ document.addEventListener('DOMContentLoaded', () => {
     speakRequestSeq++;
     try {
       stopActiveAudioPlayback();
-      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      safeCancelSpeech();
     } catch (_) { }
     SoundFX.setDucking(false);
     clearSpeakingState();

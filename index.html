@@ -44,7 +44,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2322c55e'/%3E%3Cstop offset='1' stop-color='%230ea5e9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M20 18h24a4 4 0 0 1 4 4v24a2 2 0 0 1-2 2H22a6 6 0 0 1-6-6V22a4 4 0 0 1 4-4zm4 10h16m-16 8h10' stroke='%23fff' stroke-width='4.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="manifest" href="manifest.json">
 
@@ -217,8 +217,8 @@
                             <span class="learn-mob-caret" aria-hidden="true">▾</span>
                         </button>
                         <div class="learn-mob-quick-row">
-                            <button type="button" class="learn-mob-mini-btn is-weak" id="btn-learn-mob-weak" title="ฝึกคำอ่อน">🎯 <span id="learn-mob-weak-count">0</span></button>
-                            <button type="button" class="learn-mob-mini-btn" id="btn-learn-mob-jump" title="ไปยังด่านล่าสุด">📍 ล่าสุด</button>
+                            <button type="button" class="learn-mob-mini-btn is-weak" id="btn-learn-mob-weak" title="ฝึกคำอ่อน"><svg class="ox-icon" width="14" height="14" aria-hidden="true" focusable="false"><use href="#ox-ico-bolt"></use></svg> <span id="learn-mob-weak-count">0</span></button>
+                            <button type="button" class="learn-mob-mini-btn" id="btn-learn-mob-jump" title="ไปยังด่านล่าสุด"><svg class="ox-icon" width="14" height="14" aria-hidden="true" focusable="false"><use href="#ox-ico-play"></use></svg> ล่าสุด</button>
                         </div>
                     </div>
                     <div class="learn-controls-drawer" id="learn-controls-drawer">
@@ -240,10 +240,10 @@
                                 <option value="">📍 ข้ามไปยังหน่วย...</option>
                             </select>
                             <div class="learn-quick-actions">
-                                <button type="button" class="learn-quick-btn is-weak" id="btn-learn-weak-drill" title="ฝึกคำศัพท์ที่กดผิดหรืออยู่ในรายการทบทวน">🎯 ฝึกคำอ่อน (<span id="learn-weak-count">0</span>)</button>
-                                <button type="button" class="learn-quick-btn is-review" id="btn-learn-quick-review" title="ฝึกทบทวนด่วนจากคำศัพท์ในระดับนี้">⚡ ทบทวนด่วน</button>
-                                <button type="button" class="learn-quick-btn is-blitz" id="btn-learn-speed-blitz" title="โหมดท้าความไว 60 วินาที ล่าคอมโบและสถิติสูงสุด">⏱️ Speed Blitz 60s</button>
-                                <button type="button" class="learn-quick-btn is-confusables" id="btn-learn-confusables" title="ด่านปราบคำศัพท์คู่แฝดที่คนไทยสับสนบ่อย">⚔️ ปราบคำสับสน</button>
+                                <button type="button" class="learn-quick-btn is-weak" id="btn-learn-weak-drill" title="ฝึกคำศัพท์ที่กดผิดหรืออยู่ในรายการทบทวน"><svg class="ox-icon" width="14" height="14" aria-hidden="true" focusable="false"><use href="#ox-ico-bolt"></use></svg> ฝึกคำอ่อน (<span id="learn-weak-count">0</span>)</button>
+                                <button type="button" class="learn-quick-btn is-review" id="btn-learn-quick-review" title="ฝึกทบทวนด่วนจากคำศัพท์ในระดับนี้"><svg class="ox-icon" width="14" height="14" aria-hidden="true" focusable="false"><use href="#ox-ico-refresh"></use></svg> ทบทวนด่วน</button>
+                                <button type="button" class="learn-quick-btn is-blitz" id="btn-learn-speed-blitz" title="โหมดท้าความไว 60 วินาที ล่าคอมโบและสถิติสูงสุด"><svg class="ox-icon" width="14" height="14" aria-hidden="true" focusable="false"><use href="#ox-ico-clock"></use></svg> Speed Blitz 60s</button>
+                                <button type="button" class="learn-quick-btn is-confusables" id="btn-learn-confusables" title="ด่านปราบคำศัพท์คู่แฝดที่คนไทยสับสนบ่อย"><svg class="ox-icon" width="14" height="14" aria-hidden="true" focusable="false"><use href="#ox-ico-shield"></use></svg> ปราบคำสับสน</button>
                             </div>
                         </div>
                         <button type="button" class="learn-active-unit-pill" id="learn-active-unit-pill" hidden title="เลื่อนขึ้นไปยังหัวหน่วยนี้">
@@ -255,14 +255,16 @@
                 <div class="learn-units-container" id="learn-units-container"></div>
                 <div id="learn-node-popover" class="learn-node-popover palette-green" hidden role="dialog" aria-modal="false" aria-labelledby="node-pop-title">
                     <div class="node-pop-caret" aria-hidden="true"></div>
-                    <button type="button" class="node-pop-close" id="btn-node-pop-close" aria-label="ปิดหน้าต่างด่าน">✕</button>
+                    <button type="button" class="node-pop-close" id="btn-node-pop-close" aria-label="ปิดหน้าต่างด่าน"><svg class="ox-icon" width="15" height="15" aria-hidden="true" focusable="false"><use href="#ox-ico-close"></use></svg></button>
                     <div class="node-pop-badge" id="node-pop-badge" hidden>ระดับตำนาน</div>
                     <h3 class="node-pop-title" id="node-pop-title">ชื่อด่าน</h3>
                     <p class="node-pop-sub" id="node-pop-sub">คำอธิบาย</p>
+                    <div class="node-pop-best-acc" id="node-pop-best-acc" hidden></div>
                     <div class="node-pop-meta" id="node-pop-meta" hidden></div>
                     <div class="node-pop-actions">
                         <button type="button" class="btn-node-pop-primary" id="btn-node-pop-start">เริ่ม +20 XP</button>
                         <button type="button" class="btn-node-pop-legendary" id="btn-node-pop-legendary" hidden>ตำนาน +40 XP</button>
+                        <button type="button" class="node-pop-guidebook-btn" id="btn-node-pop-guidebook"><svg class="ox-icon" width="14" height="14" aria-hidden="true" focusable="false"><use href="#ox-ico-book"></use></svg> คู่มือหน่วยนี้</button>
                     </div>
                 </div>
             </section>
@@ -321,7 +323,7 @@
                                     </div>
                                 </div>
                                 <div class="lesson-feedback-actions">
-                                    <button type="button" id="btn-lesson-feedback-bookmark" class="glass-btn-icon small lesson-fb-star-btn" title="บันทึกคำศัพท์เข้าคลังคำโปรด" aria-label="บันทึกคำศัพท์นี้" aria-pressed="false" hidden>☆</button>
+                                    <button type="button" id="btn-lesson-feedback-bookmark" class="glass-btn-icon small lesson-fb-star-btn" title="บันทึกคำศัพท์เข้าคลังคำโปรด" aria-label="บันทึกคำศัพท์นี้" aria-pressed="false" hidden><svg class="ox-icon" width="16" height="16" aria-hidden="true" focusable="false"><use href="#ox-ico-star"></use></svg></button>
                                     <button type="button" id="btn-lesson-feedback-speak" class="glass-btn-icon small speak-btn" title="ฟังประโยคเต็ม" aria-label="ฟังประโยคเต็ม" hidden>
                                         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
                                     </button>
@@ -2404,8 +2406,8 @@
                     <h3 id="gb-title">หน่วยที่ 1</h3>
                 </div>
                 <div class="gb-header-actions">
-                    <button type="button" id="btn-gb-practice-unit" class="gb-practice-btn">▶ ฝึกหน่วยนี้</button>
-                    <button type="button" id="btn-gb-close" class="glass-btn-icon small" aria-label="ปิดคู่มือ">✕</button>
+                    <button type="button" id="btn-gb-practice-unit" class="gb-practice-btn"><svg class="ox-icon" width="14" height="14" aria-hidden="true" focusable="false"><use href="#ox-ico-play"></use></svg> ฝึกหน่วยนี้</button>
+                    <button type="button" id="btn-gb-close" class="glass-btn-icon small" aria-label="ปิดคู่มือ"><svg class="ox-icon" width="16" height="16" aria-hidden="true" focusable="false"><use href="#ox-ico-close"></use></svg></button>
                 </div>
             </div>
             <div class="gb-mastery-row" id="gb-mastery-row">
@@ -2422,9 +2424,9 @@
                         <h4 id="gb-story-title">เรื่องสั้นประจำหน่วย</h4>
                     </div>
                     <div class="gb-story-controls">
-                        <span id="gb-story-done-badge" class="gb-story-done-badge" hidden>✓ อ่านจบแล้ว (+15 XP)</span>
-                        <button type="button" id="btn-gb-story-listen" class="btn glass-btn small-btn gb-story-btn" title="ฟังเสียงอ่านเรื่องสั้นทั้งหมด">🔊 ฟังทั้งเรื่อง</button>
-                        <button type="button" id="btn-gb-story-toggle-th" class="btn glass-btn small-btn gb-story-btn is-active" title="แสดงหรือซ่อนคำแปลภาษาไทย">🇹🇭 คำแปลไทย</button>
+                        <span id="gb-story-done-badge" class="gb-story-done-badge" hidden><svg class="ox-icon" width="14" height="14" aria-hidden="true" focusable="false"><use href="#ox-ico-check"></use></svg> อ่านจบแล้ว (+15 XP)</span>
+                        <button type="button" id="btn-gb-story-listen" class="btn glass-btn small-btn gb-story-btn" title="ฟังเสียงอ่านเรื่องสั้นทั้งหมด"><svg class="ox-icon" width="14" height="14" aria-hidden="true" focusable="false"><use href="#ox-ico-speaker"></use></svg> ฟังทั้งเรื่อง</button>
+                        <button type="button" id="btn-gb-story-toggle-th" class="btn glass-btn small-btn gb-story-btn is-active" title="แสดงหรือซ่อนคำแปลภาษาไทย"><span class="ox-emoji" aria-hidden="true">🇹🇭</span> คำแปลไทย</button>
                     </div>
                 </div>
                 <p class="gb-story-hint">💡 แตะคำศัพท์ที่ไฮไลต์ในเนื้อเรื่องเพื่อฟังเสียงและดูความหมายทันที</p>
