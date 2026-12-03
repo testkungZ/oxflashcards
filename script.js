@@ -72,6 +72,8 @@ document.addEventListener('DOMContentLoaded', () => {
     usageTime: 'ox3k_usage_time_v1',  // { "YYYY-MM-DD": seconds }
     hourlyUsage: 'ox3k_hourly_usage_v1', // { "YYYY-MM-DD|HH": seconds }
     theme: 'ox3k_theme_mode',         // 'light' | 'dark'
+    readingComfort: 'ox3k_reading_comfort_v1', // { fontScale: 'normal'|'lg'|'xl', bgMode: 'calm'|'vivid' }
+    motionMode: 'ox3k_motion_mode_v1', // 'rich' | 'calm' | 'off'
     accent: 'ox3k_accent_v1',         // 'US' | 'UK'
     sbConfig: 'ox3k_sb_config_v1',    // { url, anonKey, syncId, lastSyncedAt }
     fbConfig: 'ox3k_fb_config_v1'     // { config, autoSync, lastSyncedAt, lastEmail, lastUid }
@@ -100,6 +102,41 @@ document.addEventListener('DOMContentLoaded', () => {
   /** @type {(() => void)|null} */
   let clearGoogleOwnership = null;
 
+  /**
+   * Render a crisp SVG icon referencing the #ox-icon-sprite symbol library.
+   * @param {string} name
+   * @param {number} [size]
+   * @param {string} [cls]
+   * @returns {string}
+   */
+  function oxIcon(name, size = 18, cls = '') {
+    const safeName = String(name || '').replace(/[^a-z0-9-]/gi, '');
+    const clsAttr = cls ? `ox-icon ${cls}` : 'ox-icon';
+    return `<svg class="${clsAttr}" width="${size}" height="${size}" aria-hidden="true" focusable="false"><use href="#ox-ico-${safeName}"></use></svg>`;
+  }
+
+  /**
+   * Theme-aware vector empty-state illustration block.
+   * @param {{ kind?: 'search'|'grammar'|'trophy', title: string, subtitle?: string, actionHtml?: string, tag?: 'div'|'li', extraClass?: string, styleAttr?: string }} opts
+   * @returns {string}
+   */
+  function oxEmptyStateHtml(opts) {
+    const kind = opts.kind || 'search';
+    const tag = opts.tag === 'li' ? 'li' : 'div';
+    const extraClass = opts.extraClass ? ` ${opts.extraClass}` : '';
+    const styleAttr = opts.styleAttr ? ` style="${opts.styleAttr}"` : '';
+    let svgInner = '';
+    if (kind === 'trophy') {
+      svgInner = `<circle cx="44" cy="44" r="34" fill="var(--surface-2, rgba(148,163,184,0.12))" stroke="var(--border-subtle, rgba(148,163,184,0.3))"/><path d="M32 30h24v10a12 12 0 0 1-24 0V30Z" fill="none" stroke="var(--accent, #6366f1)" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 33h-5a4 4 0 0 0 0 8h5M56 33h5a4 4 0 0 1 0 8h-5M44 52v8M35 60h18" fill="none" stroke="var(--accent, #6366f1)" stroke-width="2.2" stroke-linecap="round"/><path d="m63 22 1.5 3.5L68 27l-3.5 1.5L63 32l-1.5-3.5L58 27l3.5-1.5Z" fill="var(--accent, #6366f1)" opacity="0.8"/>`;
+    } else if (kind === 'grammar') {
+      svgInner = `<circle cx="44" cy="44" r="34" fill="var(--surface-2, rgba(148,163,184,0.12))" stroke="var(--border-subtle, rgba(148,163,184,0.3))"/><path d="M24 31h14a6 6 0 0 1 6 6v21a4 4 0 0 0-4-4H24V31Z" fill="none" stroke="var(--accent, #6366f1)" stroke-width="2.2" stroke-linejoin="round"/><path d="M64 31H50a6 6 0 0 0-6 6v21a4 4 0 0 1 4-4h16V31Z" fill="none" stroke="var(--accent, #6366f1)" stroke-width="2.2" stroke-linejoin="round"/><path d="M29 38h7M29 44h6M52 38h7M53 44h6" stroke="var(--text-muted, #94a3b8)" stroke-width="2" stroke-linecap="round"/>`;
+    } else {
+      svgInner = `<circle cx="44" cy="44" r="34" fill="var(--surface-2, rgba(148,163,184,0.12))" stroke="var(--border-subtle, rgba(148,163,184,0.3))"/><circle cx="41" cy="41" r="13" fill="none" stroke="var(--accent, #6366f1)" stroke-width="2.2"/><path d="m50.5 50.5 8 8" stroke="var(--accent, #6366f1)" stroke-width="2.5" stroke-linecap="round"/><path d="M36 41h10" stroke="var(--text-muted, #94a3b8)" stroke-width="2" stroke-linecap="round"/>`;
+    }
+    const illust = `<div class="ox-empty-illust" aria-hidden="true"><svg width="88" height="88" viewBox="0 0 88 88" fill="none" aria-hidden="true" focusable="false">${svgInner}</svg></div>`;
+    return `<${tag} class="ox-empty-state${extraClass}"${styleAttr}>${illust}<p class="ox-empty-title">${opts.title}</p>${opts.subtitle ? `<span class="muted small ox-empty-sub">${opts.subtitle}</span>` : ''}${opts.actionHtml ? `<div class="ox-empty-actions">${opts.actionHtml}</div>` : ''}</${tag}>`;
+  }
+
   const ICON_SVG = {
     moon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
     sun: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
@@ -121,13 +158,28 @@ document.addEventListener('DOMContentLoaded', () => {
     flame: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>'
   };
 
-  // In-app "Reduce motion" (Profile) is applied on <html> before first paint-critical work
+  // In-app "Reduce motion" & Motion Mode applied on <html> before first paint-critical work
   try {
-    if (localStorage.getItem('ox3k_reduce_motion') === 'true') document.documentElement.classList.add('ox-reduce-motion');
+    const rawMm = localStorage.getItem('ox3k_motion_mode_v1');
+    let bootMm = '';
+    if (rawMm) {
+      try { bootMm = JSON.parse(rawMm); } catch (_) { bootMm = rawMm; }
+    }
+    if (bootMm !== 'rich' && bootMm !== 'calm' && bootMm !== 'off') {
+      bootMm = localStorage.getItem('ox3k_reduce_motion') === 'true' ? 'off' : 'rich';
+    }
+    document.documentElement.dataset.motionMode = bootMm;
+    if (bootMm === 'off') document.documentElement.classList.add('ox-reduce-motion');
   } catch (_) { }
+  const syncPageVisibilityClass = () => {
+    document.documentElement.classList.toggle('ox-page-hidden', document.visibilityState === 'hidden');
+  };
+  syncPageVisibilityClass();
+  document.addEventListener('visibilitychange', syncPageVisibilityClass);
   const prefersReducedMotion = () =>
     document.documentElement.classList.contains('ox-reduce-motion') ||
     (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const isCalmMotionMode = () => document.documentElement.dataset.motionMode === 'calm';
 
   /* ---------------------------------------------------------
      * Pillar 1: Native WAAPI Spring Physics (OxMotion)
@@ -193,7 +245,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * @param {{ colors?: string[], count?: number, spread?: number }} [opts]
      */
     burst(anchorEl, opts = {}) {
-      if (!anchorEl || prefersReducedMotion() || typeof document === 'undefined') return;
+      if (!anchorEl || prefersReducedMotion() || isCalmMotionMode() || typeof document === 'undefined') return;
       const rect = typeof anchorEl.getBoundingClientRect === 'function' ? anchorEl.getBoundingClientRect() : null;
       if (!rect || (rect.width === 0 && rect.height === 0)) return;
       const cx = rect.left + rect.width / 2;
@@ -240,7 +292,7 @@ document.addEventListener('DOMContentLoaded', () => {
         cardEl.classList.remove('is-tilting');
       };
       cardEl.addEventListener('pointermove', (e) => {
-        if (e.pointerType !== 'mouse' || prefersReducedMotion() || (shouldSkip && shouldSkip())) {
+        if (e.pointerType !== 'mouse' || prefersReducedMotion() || isCalmMotionMode() || (shouldSkip && shouldSkip())) {
           reset();
           return;
         }
@@ -248,7 +300,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (raf) return;
         raf = requestAnimationFrame(() => {
           raf = 0;
-          if (!pendingEvt || prefersReducedMotion() || (shouldSkip && shouldSkip())) {
+          if (!pendingEvt || prefersReducedMotion() || isCalmMotionMode() || (shouldSkip && shouldSkip())) {
             reset();
             return;
           }
@@ -274,7 +326,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const COLORS = ['#4f46e5', '#10b981', '#f59e0b', '#ec4899', '#0ea5e9', '#8b5cf6'];
     /** @param {'good'|'goal'|'perfect'} [intensity] */
     function launch(intensity = 'good') {
-      if (prefersReducedMotion()) return;
+      if (prefersReducedMotion() || isCalmMotionMode()) return;
       const canvas = /** @type {HTMLCanvasElement|null} */ (document.getElementById('celebration-canvas'));
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
@@ -474,6 +526,9 @@ document.addEventListener('DOMContentLoaded', () => {
     _comp: null,
     /** @type {number[]} */
     _voiceEnds: [],
+    _duckCount: 0,
+    /** @type {ReturnType<typeof setTimeout>|null} */
+    _duckTimer: null,
     _cat: 'ui',
     init() {
       if (isSoundMuted) return;
@@ -484,8 +539,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (this.audioCtx) this._buildBus();
       }
-      if (this.audioCtx && this.audioCtx.state === 'suspended') {
-        this.audioCtx.resume()?.catch?.(() => { });
+      this.resumeIfNeeded();
+    },
+    resumeIfNeeded() {
+      if (isSoundMuted || !this.audioCtx) return;
+      const st = /** @type {string} */ (this.audioCtx.state);
+      if (st === 'suspended' || st === 'interrupted') {
+        try { this.audioCtx.resume()?.catch?.(() => { }); } catch (_) { }
       }
     },
     // Master bus: every voice -> masterGain -> DynamicsCompressor -> destination (prevents clipping)
@@ -499,7 +559,8 @@ document.addEventListener('DOMContentLoaded', () => {
         comp.attack.value = 0.003;
         comp.release.value = 0.18;
         const master = ctx.createGain();
-        master.gain.value = this._gainForVolume(soundVolume);
+        const baseGain = isSoundMuted ? 0 : this._gainForVolume(soundVolume);
+        master.gain.value = this._duckCount > 0 ? baseGain * 0.38 : baseGain;
         master.connect(comp);
         comp.connect(ctx.destination);
         this._master = master;
@@ -512,6 +573,45 @@ document.addEventListener('DOMContentLoaded', () => {
     _gainForVolume(v) {
       const x = Math.min(1, Math.max(0, Number(v) || 0));
       return x * x; // perceptual (quadratic) loudness curve
+    },
+    _applyMasterGain(rampSec = 0.04) {
+      if (!this._master || !this.audioCtx) return;
+      const baseGain = isSoundMuted ? 0 : this._gainForVolume(soundVolume);
+      const target = this._duckCount > 0 ? baseGain * 0.38 : baseGain;
+      const now = this.audioCtx.currentTime;
+      const dur = Math.max(0.015, Number(rampSec) || 0.04);
+      try {
+        this._master.gain.cancelScheduledValues(now);
+        this._master.gain.setValueAtTime(this._master.gain.value, now);
+        this._master.gain.linearRampToValueAtTime(target, now + dur);
+      } catch (_) {
+        this._master.gain.value = target;
+      }
+    },
+    /** @param {boolean} active */
+    setDucking(active) {
+      if (active) {
+        this._duckCount++;
+        if (this._duckTimer) clearTimeout(this._duckTimer);
+        this._duckTimer = setTimeout(() => {
+          this._duckTimer = null;
+          this._duckCount = 0;
+          this._applyMasterGain(0.18);
+        }, 15000);
+        this._applyMasterGain(0.06);
+      } else {
+        this._duckCount = Math.max(0, this._duckCount - 1);
+        if (this._duckCount === 0) {
+          if (this._duckTimer) {
+            clearTimeout(this._duckTimer);
+            this._duckTimer = null;
+          }
+          this._applyMasterGain(0.18);
+        }
+      }
+    },
+    _detune(freq, pct = 0.02) {
+      return freq * (1 + (Math.random() * 2 - 1) * pct);
     },
     _out() {
       return this._master || this.audioCtx.destination;
@@ -539,13 +639,7 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     setVolume(v) {
       soundVolume = Math.min(1, Math.max(0, Number(v) || 0));
-      if (this._master && this.audioCtx) {
-        try {
-          this._master.gain.setTargetAtTime(this._gainForVolume(soundVolume), this.audioCtx.currentTime, 0.02);
-        } catch (_) {
-          this._master.gain.value = this._gainForVolume(soundVolume);
-        }
-      }
+      this._applyMasterGain(0.03);
     },
     getActiveVoices() {
       return this._pruneVoices();
@@ -653,13 +747,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const now = performance.now();
       if (this._lastTick && now - this._lastTick < 35) return;
       this._lastTick = now;
-      // Clean soft marimba bubble tap
-      this.playTone(680, 'sine', 0.004, 0.032, 0.08, 460);
+      // Clean soft marimba bubble tap with subtle ±2% organic pitch variation
+      this.playTone(this._detune(680, 0.02), 'sine', 0.004, 0.032, 0.08, this._detune(460, 0.02));
     },
     tilePick() {
       this.init();
       // Word Bank token lifting upward into tray
-      this.playTone(523.25, 'sine', 0.006, 0.055, 0.11, 740);
+      this.playTone(this._detune(523.25, 0.02), 'sine', 0.006, 0.055, 0.11, this._detune(740, 0.02));
     },
     tileDrop() {
       this.init();
@@ -691,7 +785,7 @@ document.addEventListener('DOMContentLoaded', () => {
     nav() {
       this.init();
       // Subtle warm wooden navigation step
-      this.playTone(340, 'sine', 0.008, 0.045, 0.065, 450);
+      this.playTone(this._detune(340, 0.02), 'sine', 0.008, 0.045, 0.065, this._detune(450, 0.02));
     },
     hint() {
       this.init();
@@ -793,7 +887,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (this._lastType && now - this._lastType < 45) return;
       this._lastType = now;
       // Very soft key click for spelling inputs
-      this.playTone(1180 + Math.random() * 120, 'sine', 0.002, 0.022, 0.035, 900);
+      this.playTone(this._detune(1220, 0.02), 'sine', 0.002, 0.022, 0.035, this._detune(900, 0.02));
     },
     error() {
       this.init();
@@ -840,7 +934,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const HAPTIC_FOR_SOUND = {
     known: 12, review: [30, 40, 30], error: [24, 30, 24], chest: [16, 40, 16, 40, 30],
     quest: [14, 30, 20], legendary: [20, 40, 20, 40, 60], victory: [18, 40, 18, 40, 40],
-    streak: [14, 30, 28], levelUp: [16, 30, 16, 30, 50], tilePick: 6, toggle: 8
+    streak: [14, 30, 28], levelUp: [16, 30, 16, 30, 50], tilePick: 6, toggle: 8,
+    flip: 6, bookmark: 8, nav: 4
   };
   let hapticsEnabled = false;
   const OxHaptics = {
@@ -865,6 +960,13 @@ document.addEventListener('DOMContentLoaded', () => {
       try { return orig.apply(this, args); } finally { this._cat = prevCat; }
     };
   });
+
+  // Safari / iOS AudioContext recovery on return-to-tab and user gestures
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) SoundFX.resumeIfNeeded();
+  });
+  document.addEventListener('pointerdown', () => SoundFX.resumeIfNeeded(), { passive: true });
+  document.addEventListener('keydown', () => SoundFX.resumeIfNeeded(), { passive: true });
 
   const storage = {
     _cache: new Map(),
@@ -1272,17 +1374,104 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     try { localStorage.setItem(STORAGE.accent, preferredAccent); } catch (_) { }
   }
-  /** @type {Map<string, string|null>} */
-  const audioUrlCache = new Map();
+  const AUDIO_URL_CACHE_KEY = 'ox3k_audio_url_cache_v1';
+  const AUDIO_URL_CACHE_MAX = 400;
+  const audioUrlCache = (() => {
+    /** @type {Map<string, string|null>} */
+    const map = new Map();
+    try {
+      const raw = localStorage.getItem(AUDIO_URL_CACHE_KEY);
+      if (raw) {
+        const entries = JSON.parse(raw);
+        if (Array.isArray(entries)) {
+          entries.slice(-AUDIO_URL_CACHE_MAX).forEach(pair => {
+            if (Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'string') {
+              map.set(pair[0], pair[1]);
+            }
+          });
+        }
+      }
+    } catch (_) { }
+    const persist = () => {
+      try {
+        const entries = [];
+        for (const [k, v] of map.entries()) {
+          if (typeof v === 'string' && v) entries.push([k, v]);
+        }
+        localStorage.setItem(AUDIO_URL_CACHE_KEY, JSON.stringify(entries.slice(-AUDIO_URL_CACHE_MAX)));
+      } catch (_) { }
+    };
+    return {
+      has(k) { return map.has(k); },
+      get(k) {
+        if (!map.has(k)) return undefined;
+        const val = map.get(k);
+        map.delete(k);
+        map.set(k, val);
+        return val;
+      },
+      set(k, v) {
+        if (map.has(k)) map.delete(k);
+        map.set(k, v);
+        while (map.size > AUDIO_URL_CACHE_MAX) {
+          const oldest = map.keys().next().value;
+          if (oldest === undefined) break;
+          map.delete(oldest);
+        }
+        if (typeof v === 'string' && v) persist();
+      },
+      get size() { return map.size; }
+    };
+  })();
   /** @type {HTMLAudioElement|null} */
   let activeAudioEl = null;
+  /** @type {(() => void)|null} */
+  let activeAudioDuckRelease = null;
   let speakResetTimer = null;
   let speakRequestSeq = 0;
   let preferHumanAudio = storage.get('ox3k_human_audio', true) !== false;
+  const SPEECH_RATE_STORAGE_KEY = 'ox3k_speech_rate_v1';
+  const VALID_SPEECH_RATES = [0.75, 0.9, 1, 1.15];
   let speechRateScale = (() => {
-    const n = Number(storage.get('ox3k_speech_rate', 1));
-    return (n === 0.85 || n === 1.1) ? n : 1;
+    const rawV1 = localStorage.getItem(SPEECH_RATE_STORAGE_KEY);
+    const n = rawV1 !== null ? Number(rawV1) : Number(storage.get('ox3k_speech_rate', 1));
+    if (!Number.isFinite(n)) return 1;
+    const clamped = Math.min(1.15, Math.max(0.75, n));
+    return Number(clamped.toFixed(2));
   })();
+  function getSpeechRate() {
+    return speechRateScale;
+  }
+  function syncSpeechRateUI() {
+    const group = $('more-speech-rate-group');
+    if (!group) return;
+    group.querySelectorAll('.comfort-seg-btn[data-speech-rate]').forEach(btn => {
+      if (!(btn instanceof HTMLElement)) return;
+      const r = Number(btn.dataset.speechRate || 1);
+      const active = Math.abs(r - speechRateScale) < 0.02;
+      btn.classList.toggle('is-active', active);
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+  }
+  /**
+   * @param {number} nextRate
+   * @param {boolean} [persist]
+   */
+  function setSpeechRate(nextRate, persist = true) {
+    const n = Number(nextRate);
+    const clamped = Number.isFinite(n) ? Math.min(1.15, Math.max(0.75, n)) : 1;
+    speechRateScale = Number(clamped.toFixed(2));
+    if (persist) {
+      try { localStorage.setItem(SPEECH_RATE_STORAGE_KEY, String(speechRateScale)); } catch (_) { }
+      storage.set('ox3k_speech_rate', speechRateScale);
+    }
+    syncSpeechRateUI();
+    return speechRateScale;
+  }
+  function getAudioCacheSize() {
+    return audioUrlCache.size;
+  }
   /** @type {{ US: string, UK: string }} */
   let preferredVoiceUris = (() => {
     const raw = storage.get('ox3k_voice_uris_v1', null);
@@ -1510,6 +1699,129 @@ document.addEventListener('DOMContentLoaded', () => {
       if (dashTab === 'dash-overview') renderOverview(computeCategoryStats());
       if (typeof renderQuizHistory === 'function') renderQuizHistory();
     }
+  }
+
+  /* =========================================================
+     * Reading Comfort (fontScale + bgMode)
+     * ========================================================= */
+  const VALID_FONT_SCALES = new Set(['normal', 'lg', 'xl']);
+  const VALID_BG_MODES = new Set(['calm', 'vivid']);
+  /** @type {{ fontScale: 'normal'|'lg'|'xl', bgMode: 'calm'|'vivid' }} */
+  let readingComfort = { fontScale: 'normal', bgMode: 'calm' };
+
+  function readReadingComfort() {
+    const saved = storage.get(STORAGE.readingComfort, null);
+    const fontScale = saved && typeof saved === 'object' && VALID_FONT_SCALES.has(saved.fontScale)
+      ? /** @type {'normal'|'lg'|'xl'} */ (saved.fontScale)
+      : 'normal';
+    const bgMode = saved && typeof saved === 'object' && VALID_BG_MODES.has(saved.bgMode)
+      ? /** @type {'calm'|'vivid'} */ (saved.bgMode)
+      : 'calm';
+    return { fontScale, bgMode };
+  }
+
+  function syncReadingComfortUI() {
+    const fontGroup = $('more-font-scale-group');
+    if (fontGroup) {
+      fontGroup.querySelectorAll('.comfort-seg-btn[data-font-scale]').forEach(btn => {
+        if (!(btn instanceof HTMLElement)) return;
+        const active = btn.dataset.fontScale === readingComfort.fontScale;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+    const bgGroup = $('more-bg-mode-group');
+    if (bgGroup) {
+      bgGroup.querySelectorAll('.comfort-seg-btn[data-bg-mode]').forEach(btn => {
+        if (!(btn instanceof HTMLElement)) return;
+        const active = btn.dataset.bgMode === readingComfort.bgMode;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+  }
+
+  /**
+   * Apply Reading Comfort preferences to <html> dataset and optionally persist.
+   * @param {{ fontScale?: string, bgMode?: string }} next
+   * @param {boolean} [persist]
+   */
+  function applyReadingComfort(next, persist = false) {
+    const fontScale = next && next.fontScale && VALID_FONT_SCALES.has(next.fontScale)
+      ? /** @type {'normal'|'lg'|'xl'} */ (next.fontScale)
+      : 'normal';
+    const bgMode = next && next.bgMode && VALID_BG_MODES.has(next.bgMode)
+      ? /** @type {'calm'|'vivid'} */ (next.bgMode)
+      : 'calm';
+    readingComfort = { fontScale, bgMode };
+    document.documentElement.dataset.fontScale = fontScale;
+    document.documentElement.dataset.bgMode = bgMode;
+    if (persist) {
+      storage.set(STORAGE.readingComfort, readingComfort);
+    }
+    syncReadingComfortUI();
+    syncMotionModeUI();
+  }
+
+  function initReadingComfort() {
+    applyReadingComfort(readReadingComfort(), false);
+  }
+
+  /* =========================================================
+     * Motion Mode (Rich / Calm / Off)
+     * ========================================================= */
+  const VALID_MOTION_MODES = new Set(['rich', 'calm', 'off']);
+  /** @type {'rich'|'calm'|'off'} */
+  let motionMode = 'rich';
+
+  function readMotionMode() {
+    const saved = storage.get(STORAGE.motionMode, null);
+    if (typeof saved === 'string' && VALID_MOTION_MODES.has(saved)) {
+      return /** @type {'rich'|'calm'|'off'} */ (saved);
+    }
+    return localStorage.getItem('ox3k_reduce_motion') === 'true' ? 'off' : 'rich';
+  }
+
+  function syncMotionModeUI() {
+    const group = $('more-motion-mode-group');
+    if (group) {
+      group.querySelectorAll('.comfort-seg-btn[data-motion-mode]').forEach(btn => {
+        if (!(btn instanceof HTMLElement)) return;
+        const active = btn.dataset.motionMode === motionMode;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+    const motionBtn = $('prof-motion-btn');
+    if (motionBtn) {
+      const on = motionMode !== 'off';
+      motionBtn.classList.toggle('is-on', on);
+      motionBtn.setAttribute('aria-checked', String(on));
+    }
+  }
+
+  /**
+   * Apply Motion Mode to <html> dataset & ox-reduce-motion class, syncing legacy toggle.
+   * @param {string} nextMode
+   * @param {boolean} [persist]
+   */
+  function applyMotionMode(nextMode, persist = false) {
+    const mode = VALID_MOTION_MODES.has(nextMode)
+      ? /** @type {'rich'|'calm'|'off'} */ (nextMode)
+      : 'rich';
+    motionMode = mode;
+    const isOff = mode === 'off';
+    document.documentElement.classList.toggle('ox-reduce-motion', isOff);
+    document.documentElement.dataset.motionMode = mode;
+    if (persist) {
+      storage.set(STORAGE.motionMode, mode);
+      storage.set('ox3k_reduce_motion', isOff);
+    }
+    syncMotionModeUI();
+  }
+
+  function initMotionMode() {
+    applyMotionMode(readMotionMode(), false);
   }
 
   /* =========================================================
@@ -2584,6 +2896,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const rotateY = isFlipped ? 180 : 0;
         const rotateZ = deltaX * 0.05; // Slight tilt
         flashcard.style.transform = `translateX(${deltaX}px) rotateY(${rotateY}deg) rotateZ(${rotateZ}deg)`;
+        flashcard.classList.toggle('is-swiping-known', deltaX < -28);
+        flashcard.classList.toggle('is-swiping-review', deltaX > 28);
 
         const targetCard = isFlipped ? flashcard.querySelector('.card-back') : flashcard.querySelector('.card-front');
         if (targetCard instanceof HTMLElement) {
@@ -2601,6 +2915,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     function resetSwipeVisuals() {
+        flashcard.classList.remove('is-swiping-known', 'is-swiping-review');
         flashcard.style.transition = '';
         OxMotion.springSnap(flashcard);
         const cards = flashcard.querySelectorAll('.glass-card');
@@ -3880,7 +4195,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         historyWordList.innerHTML = keys.length
             ? keys.map((k) => wordListItem(k, wordStatus[k] || 'review', q)).join('')
-            : `<li class="empty-state">${q ? 'ไม่พบคำที่ค้นหา' : historyFilter === 'starred' ? 'ยังไม่มีคำที่ปักหมุด ★ (กดรูปดาวบนการ์ดหรือรายการคำเพื่อปักหมุด)' : historyFilter === 'known' ? 'ยังไม่มีคำที่จำได้' : 'ไม่มีคำที่ต้องทบทวน'}</li>`;
+            : oxEmptyStateHtml({
+                kind: q ? 'search' : 'trophy',
+                tag: 'li',
+                title: q ? 'ไม่พบคำที่ค้นหา' : historyFilter === 'starred' ? 'ยังไม่มีคำที่ปักหมุด' : historyFilter === 'known' ? 'ยังไม่มีคำที่จำได้' : 'ไม่มีคำที่ต้องทบทวน',
+                subtitle: q ? 'ลองพิมพ์คำอื่นหรือล้างช่องค้นหา' : historyFilter === 'starred' ? 'กดรูปดาวบนการ์ดหรือรายการคำเพื่อปักหมุด' : 'คำที่คุณต้องทบทวนหรือจำได้จะแสดงที่นี่',
+                extraClass: 'empty-state'
+            });
 
         if (historyFilter === 'starred') {
             const starCount = keys.length;
@@ -4096,8 +4417,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         const stack = $('toast-stack');
         if (!stack) return;
+        const toastDurationMs = 2700;
         const item = document.createElement('div');
         item.className = `toast-item is-${kind}`;
+        item.style.setProperty('--toast-dur', `${toastDurationMs}ms`);
         item.setAttribute('role', 'status');
         item.innerHTML = `<span class="toast-item-icon" aria-hidden="true">${TOAST_ICONS[kind]}</span><span class="toast-item-msg">${escapeHtml(msg)}</span>`;
         let touchStartX = 0;
@@ -4113,7 +4436,7 @@ document.addEventListener('DOMContentLoaded', () => {
         while (active.length > 3) {
             dismissToastItem(active.shift());
         }
-        setTimeout(() => dismissToastItem(item), 2700);
+        setTimeout(() => dismissToastItem(item), toastDurationMs);
         if (kind === 'error') SoundFX.error();
     }
 
@@ -4129,11 +4452,25 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) { }
 
         if (quizHistory.length === 0) {
-            listEl.innerHTML = `<div class="empty-state big" style="grid-column: 1 / -1;">
-        <span class="empty-icon">${ICON_SVG.trophy}</span>
-        <p>คุณยังไม่เคยทำแบบทดสอบ</p>
-        <span class="muted small">ลองกด "โหมดตอบคำถาม" จากหน้าแรกดูสิ!</span>
-      </div>`;
+            listEl.innerHTML = oxEmptyStateHtml({
+              kind: 'trophy',
+              title: 'คุณยังไม่เคยทำแบบทดสอบ',
+              subtitle: 'ลองกด "โหมดตอบคำถาม" จากหน้าแรกดูสิ!',
+              extraClass: 'empty-state big',
+              styleAttr: 'grid-column: 1 / -1;'
+            });
+            const mListEl = document.getElementById('quiz-mistakes-list');
+            const mActBox = document.getElementById('quiz-mistakes-action-box');
+            if (mActBox) mActBox.style.display = 'none';
+            if (mListEl) {
+              mListEl.innerHTML = oxEmptyStateHtml({
+                kind: 'trophy',
+                title: 'ยอดเยี่ยม!',
+                subtitle: 'คุณยังไม่มีคำศัพท์ที่ตอบผิดเลย <span class="ox-emoji" aria-hidden="true">🎉</span> คำที่คุณตอบผิดบ่อยๆ จะมารวมอยู่ที่นี่',
+                extraClass: 'empty-state big',
+                styleAttr: 'grid-column: 1 / -1;'
+              });
+            }
             avgEl.textContent = '0%';
             return;
         }
@@ -4480,11 +4817,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (sortedMistakes.length === 0) {
                 if (actionBox) actionBox.style.display = 'none';
-                mistakesList.innerHTML = `<div class="empty-state big" style="grid-column: 1 / -1;">
-          <span class="empty-icon">✨</span>
-          <p>ยอดเยี่ยม!</p>
-          <span class="muted small">คุณยังไม่มีคำศัพท์ที่ตอบผิดเลย 🎉 คำที่คุณตอบผิดบ่อยๆ จะมารวมอยู่ที่นี่</span>
-        </div>`;
+                mistakesList.innerHTML = oxEmptyStateHtml({
+                  kind: 'trophy',
+                  title: 'ยอดเยี่ยม!',
+                  subtitle: 'คุณยังไม่มีคำศัพท์ที่ตอบผิดเลย <span class="ox-emoji" aria-hidden="true">🎉</span> คำที่คุณตอบผิดบ่อยๆ จะมารวมอยู่ที่นี่',
+                  extraClass: 'empty-state big',
+                  styleAttr: 'grid-column: 1 / -1;'
+                });
             } else {
                 if (actionBox) {
                     actionBox.style.display = 'block';
@@ -5079,7 +5418,54 @@ document.addEventListener('DOMContentLoaded', () => {
         return ranked[0]?.voice || null;
     }
 
+    /**
+     * Normalize raw English instructional text for natural TTS readout.
+     * Strips markdown, converts blanks to brief pauses, expands slashes & common abbreviations.
+     * @param {string} raw
+     * @returns {string}
+     */
+    function normalizeTextForSpeech(raw) {
+        let s = String(raw || '');
+        if (!s.trim()) return '';
+        s = s.replace(/\*\*([^*]+)\*\*/g, '$1')
+             .replace(/\*([^*]+)\*/g, '$1')
+             .replace(/`([^`]+)`/g, '$1')
+             .replace(/[*`]+/g, '');
+        s = s.replace(/_{2,}/g, ', ... , ');
+        s = s.replace(/\b([A-Za-z][A-Za-z'-]*(?:\s*\/\s*[A-Za-z][A-Za-z'-]*)+)\b/g, (m) =>
+            m.split(/\s*\/\s*/).join(' or ')
+        );
+        s = s.replace(/\be\.g\./gi, 'for example')
+             .replace(/\bi\.e\./gi, 'that is')
+             .replace(/\betc\./gi, 'et cetera')
+             .replace(/\bvs\.?(?=\s|$|[.,;!?)])/gi, 'versus')
+             .replace(/\ba\.m\./gi, 'A M')
+             .replace(/\bp\.m\./gi, 'P M');
+        return s.replace(/\s+/g, ' ').trim();
+    }
+
+    /**
+     * Pick 2 distinct English voices for Speaker A & B dialogue lines, or pitch differentiation fallback.
+     * @param {'US'|'UK'} [accent]
+     * @returns {{ voiceA: SpeechSynthesisVoice|null, voiceB: SpeechSynthesisVoice|null, pitchA: number, pitchB: number }}
+     */
+    function pickDialogueVoicePair(accent = preferredAccent) {
+        const ranked = getRankedVoicesForAccent(accent);
+        const voiceA = ranked[0]?.voice || null;
+        const distinct = voiceA
+            ? ranked.find((r, i) => i > 0 && r.voice && (r.voice.voiceURI !== voiceA.voiceURI || r.voice.name !== voiceA.name))
+            : null;
+        if (voiceA && distinct?.voice) {
+            return { voiceA, voiceB: distinct.voice, pitchA: 1.0, pitchB: 1.0 };
+        }
+        return { voiceA, voiceB: voiceA, pitchA: 1.04, pitchB: 0.92 };
+    }
+
     function stopActiveAudioPlayback() {
+        if (activeAudioDuckRelease) {
+            try { activeAudioDuckRelease(); } catch (_) { }
+            activeAudioDuckRelease = null;
+        }
         if (activeAudioEl) {
             try {
                 activeAudioEl.onended = null;
@@ -5177,22 +5563,35 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function playAudioUrlWithGuard(audioUrl, btn, rateOverride = null, reqSeq = speakRequestSeq) {
         if (!audioUrl || reqSeq !== speakRequestSeq) return false;
+        let duckReleased = false;
+        const releaseDuck = () => {
+            if (duckReleased) return;
+            duckReleased = true;
+            if (activeAudioDuckRelease === releaseDuck) activeAudioDuckRelease = null;
+            SoundFX.setDucking(false);
+        };
         try {
             stopActiveAudioPlayback();
             const audio = activeAudioEl || new Audio();
             activeAudioEl = audio;
+            activeAudioDuckRelease = releaseDuck;
+            SoundFX.setDucking(true);
             audio.src = audioUrl;
             const targetRate = (typeof rateOverride === 'number' && rateOverride >= 0.4 && rateOverride <= 2.0)
                 ? rateOverride
                 : speechRateScale;
-            audio.playbackRate = Math.min(1.6, Math.max(0.5, Number(targetRate.toFixed(2))));
-            audio.onended = () => clearSpeakingState();
-            audio.onerror = () => clearSpeakingState();
+            audio.playbackRate = Math.min(1.15, Math.max(0.75, Number(targetRate.toFixed(2))));
+            audio.onended = () => { releaseDuck(); clearSpeakingState(); };
+            audio.onerror = () => { releaseDuck(); clearSpeakingState(); };
             if (btn) setSpeakingState(btn, 3000);
-            if (reqSeq !== speakRequestSeq) return false;
+            if (reqSeq !== speakRequestSeq) {
+                releaseDuck();
+                return false;
+            }
             await audio.play();
             return true;
         } catch (_) {
+            releaseDuck();
             return false;
         }
     }
@@ -5341,6 +5740,104 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
+     * Promise-based sentence/dialogue TTS with normalization, SoundFX ducking, Chrome keep-alive, and cancellation.
+     * @param {string} text
+     * @param {Element|null} [btn]
+     * @param {{ voice?: SpeechSynthesisVoice|null, pitch?: number, rate?: number, accent?: 'US'|'UK'|string|null, cancelToken?: number, isCancelled?: () => boolean }} [opts]
+     * @returns {Promise<boolean>}
+     */
+    function speakSentenceAsync(text, btn = null, opts = {}) {
+        const normalized = normalizeTextForSpeech(text);
+        if (!normalized || (opts.isCancelled && opts.isCancelled())) return Promise.resolve(false);
+        if (!window.speechSynthesis) {
+            clearSpeakingState();
+            return Promise.resolve(false);
+        }
+
+        flushTileSpeechQueue(false);
+        const reqSeq = ++speakRequestSeq;
+        try {
+            stopActiveAudioPlayback();
+            window.speechSynthesis.cancel();
+        } catch (_) { }
+
+        const targetAccent = resolveTargetAccent(opts.accent || null);
+        const langTag = targetAccent === 'UK' ? 'en-GB' : 'en-US';
+        const chosenVoice = opts.voice || pickBestVoiceForAccent(targetAccent);
+        const rawRate = (typeof opts.rate === 'number' && opts.rate >= 0.4 && opts.rate <= 2.0)
+            ? opts.rate
+            : (0.94 * speechRateScale);
+        const safeRate = Math.min(1.6, Math.max(0.5, Number(rawRate.toFixed(2))));
+        const safePitch = (typeof opts.pitch === 'number' && opts.pitch >= 0.5 && opts.pitch <= 1.8) ? opts.pitch : 1.0;
+
+        return new Promise((resolve) => {
+            let settled = false;
+            /** @type {ReturnType<typeof setInterval>|null} */
+            let keepAliveId = null;
+            /** @type {ReturnType<typeof setTimeout>|null} */
+            let safetyTimer = null;
+            /** @type {ReturnType<typeof setInterval>|null} */
+            let cancelPollId = null;
+
+            const finish = (ok) => {
+                if (settled) return;
+                settled = true;
+                if (keepAliveId) clearInterval(keepAliveId);
+                if (safetyTimer) clearTimeout(safetyTimer);
+                if (cancelPollId) clearInterval(cancelPollId);
+                SoundFX.setDucking(false);
+                if (reqSeq === speakRequestSeq) clearSpeakingState();
+                resolve(ok);
+            };
+
+            const safetyMs = Math.max(4500, Math.min(25000, Math.round((normalized.length * 145) / Math.max(0.6, safeRate))));
+            SoundFX.setDucking(true);
+            if (btn) setSpeakingState(btn, safetyMs);
+
+            const utterance = new SpeechSynthesisUtterance(normalized);
+            utterance.lang = chosenVoice?.lang || langTag;
+            if (chosenVoice) utterance.voice = chosenVoice;
+            utterance.pitch = safePitch;
+            utterance.rate = safeRate;
+            utterance.onend = () => finish(true);
+            utterance.onerror = () => finish(false);
+
+            safetyTimer = setTimeout(() => finish(false), safetyMs);
+            if (typeof opts.isCancelled === 'function') {
+                cancelPollId = setInterval(() => {
+                    if (reqSeq !== speakRequestSeq || opts.isCancelled()) {
+                        try { window.speechSynthesis.cancel(); } catch (_) { }
+                        finish(false);
+                    }
+                }, 120);
+            }
+            if (normalized.length > 100) {
+                keepAliveId = setInterval(() => {
+                    try {
+                        if (window.speechSynthesis?.speaking && !window.speechSynthesis.paused) {
+                            window.speechSynthesis.pause();
+                            window.speechSynthesis.resume();
+                        }
+                    } catch (_) { }
+                }, 10000);
+            }
+
+            setTimeout(() => {
+                if (settled || reqSeq !== speakRequestSeq || (opts.isCancelled && opts.isCancelled())) {
+                    finish(false);
+                    return;
+                }
+                try {
+                    if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+                    window.speechSynthesis.speak(utterance);
+                } catch (_) {
+                    finish(false);
+                }
+            }, 32);
+        });
+    }
+
+    /**
      * @param {string} text
      * @param {boolean} [isManual]
      * @param {EventTarget|null} [targetBtn]
@@ -5400,7 +5897,13 @@ document.addEventListener('DOMContentLoaded', () => {
         scoreVoice: scoreWebSpeechVoice,
         getRankedVoices: getRankedVoicesForAccent,
         pickBestVoice: pickBestVoiceForAccent,
-        prefetch: prefetchWordAudio
+        prefetch: prefetchWordAudio,
+        normalizeTextForSpeech,
+        pickDialogueVoicePair,
+        speakSentenceAsync,
+        getSpeechRate,
+        setSpeechRate,
+        getAudioCacheSize
     };
 
     function renderQuizQuestion() {
@@ -6245,6 +6748,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function toggleSoundMute() {
         isSoundMuted = !isSoundMuted;
         storage.set('ox3k_sound_muted', isSoundMuted);
+        SoundFX._applyMasterGain(0.02);
         updateSoundUI();
         showToast(isSoundMuted ? 'ปิดเสียงอัตโนมัติแล้ว (กดปุ่มลำโพงฟังได้)' : 'เปิดเสียงอ่านอัตโนมัติแล้ว');
         if (!isSoundMuted) SoundFX.next();
@@ -6268,6 +6772,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
     initTheme();
+    initReadingComfort();
+    initMotionMode();
+    syncSpeechRateUI();
 
     /* =========================================================
      * Example Sentence TTS
@@ -6346,7 +6853,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const starBtn = e.target.closest('[data-star-key]');
             if (starBtn instanceof HTMLElement) {
                 e.stopPropagation();
-                toggleBookmark(starBtn.dataset.starKey || '');
+                const nowStar = toggleBookmark(starBtn.dataset.starKey || '');
+                OxMotion.springPop(starBtn);
+                if (nowStar) {
+                    OxMotion.burst(starBtn, { colors: ['#f59e0b', '#fbbf24', '#fde68a'], count: 5, spread: 34 });
+                }
                 if (currentScreen === 'history' && historyFilter === 'starred') {
                     renderHistoryWords();
                 } else if (currentScreen === 'dictionary' && dictFilterState.status === 'starred') {
@@ -6610,7 +7121,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e) e.stopPropagation();
         if (!session) return;
         const w = wordsData[session.indices[session.currentIndex]];
-        if (w) toggleBookmark(keyOf(w));
+        if (!w) return;
+        const nowStar = toggleBookmark(keyOf(w));
+        const targetBtn = (e && e.currentTarget instanceof HTMLElement)
+            ? e.currentTarget
+            : (isFlipped ? btnStarBack : btnStarFront);
+        if (targetBtn) {
+            OxMotion.springPop(targetBtn);
+            if (nowStar) {
+                OxMotion.burst(targetBtn, { colors: ['#f59e0b', '#fbbf24', '#fde68a'], count: 5, spread: 34 });
+            }
+        }
     };
     if (btnStarFront) btnStarFront.addEventListener('click', handleCardStarClick);
     if (btnStarBack) btnStarBack.addEventListener('click', handleCardStarClick);
@@ -6768,7 +7289,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const topItems = scored.slice(0, 40);
         if (!topItems.length) {
             qsFocusIndex = -1;
-            quickSearchResults.innerHTML = `<li class="empty-state">ไม่พบคำศัพท์ที่ตรงกับเงื่อนไข</li>`;
+            quickSearchResults.innerHTML = oxEmptyStateHtml({
+              kind: 'search',
+              tag: 'li',
+              title: 'ไม่พบคำศัพท์ที่ตรงกับเงื่อนไข',
+              subtitle: 'ลองพิมพ์คำศัพท์ภาษาอังกฤษหรือคำแปลไทยแบบสั้นๆ',
+              extraClass: 'empty-state'
+            });
             return;
         }
         qsFocusIndex = q ? 0 : -1;
@@ -14297,6 +14824,9 @@ document.addEventListener('DOMContentLoaded', () => {
           const nowStar = toggleBookmark(wKey);
           syncBookState(nowStar);
           OxMotion.springPop(fbBookBtn);
+          if (nowStar) {
+            OxMotion.burst(fbBookBtn, { colors: ['#f59e0b', '#fbbf24', '#fde68a'], count: 5, spread: 34 });
+          }
           showToast(nowStar ? `⭐ บันทึก "${wo.word}" เข้าคำโปรดแล้ว` : `นำ "${wo.word}" ออกจากคำโปรดแล้ว`);
         };
       } else {
@@ -14961,7 +15491,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const k = keyOf(wordsData[m.idx]);
         return wordListItem(k, wordStatus[k] || 'unseen', dictFilterState.q.trim());
       }).join('')
-      : `<li class="empty-state">ไม่พบคำศัพท์ที่ตรงกับเงื่อนไข</li>`;
+      : oxEmptyStateHtml({
+        kind: 'search',
+        tag: 'li',
+        title: 'ไม่พบคำศัพท์ที่ตรงกับเงื่อนไข',
+        subtitle: 'ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง CEFR / หมวดหมู่ดูนะ',
+        extraClass: 'empty-state'
+      });
 
     if (btnDictLoadMore) {
       btnDictLoadMore.hidden = matches.length <= dictFilterState.limit;
@@ -15215,7 +15751,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (idx !== undefined && wordsData[idx].extraExample) speakWordOverride(wordsData[idx].extraExample, true, $('wi-extra-example-speak-btn'));
   });
   $('wi-star-btn')?.addEventListener('click', () => {
-    if (activeInspectorKey) toggleBookmark(activeInspectorKey);
+    if (!activeInspectorKey) return;
+    const nowStar = toggleBookmark(activeInspectorKey);
+    const wiStar = $('wi-star-btn');
+    if (wiStar) {
+      OxMotion.springPop(wiStar);
+      if (nowStar) {
+        OxMotion.burst(wiStar, { colors: ['#f59e0b', '#fbbf24', '#fde68a'], count: 5, spread: 34 });
+      }
+    }
   });
   $('wi-btn-known')?.addEventListener('click', () => {
     if (!activeInspectorKey) return;
@@ -15543,14 +16087,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setSwitch('more-listening-btn', listeningEnabled);
     setSwitch('more-human-audio-btn', preferHumanAudio);
 
-    const rateBox = $('prof-speech-rate-chips');
-    if (rateBox) {
-      rateBox.querySelectorAll('[data-rate]').forEach(btn => {
-        if (!(btn instanceof HTMLElement)) return;
-        const r = Number(btn.dataset.rate || 1);
-        btn.classList.toggle('active', Math.abs(r - speechRateScale) < 0.02);
-      });
-    }
+    syncSpeechRateUI();
     populateVoicePickerOptions();
 
     const themePills = $('more-theme-pills');
@@ -15563,6 +16100,8 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.setAttribute('aria-pressed', String(active));
       });
     }
+    syncReadingComfortUI();
+    syncMotionModeUI();
 
     const volSlider = /** @type {HTMLInputElement|null} */ ($('prof-sound-volume'));
     const volLabel = $('prof-sound-vol-label');
@@ -16008,6 +16547,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  let lastVolPreviewAt = 0;
   $('prof-sound-volume')?.addEventListener('input', (e) => {
     const el = /** @type {HTMLInputElement} */ (e.target);
     const pct = Math.min(100, Math.max(0, Number(el.value) || 0));
@@ -16015,18 +16555,25 @@ document.addEventListener('DOMContentLoaded', () => {
     storage.setBatched('ox3k_sound_volume', pct / 100);
     const lbl = $('prof-sound-vol-label');
     if (lbl) lbl.textContent = `${pct}%`;
+    const now = performance.now();
+    if (pct > 0 && !isSoundMuted && now - lastVolPreviewAt >= 180) {
+      lastVolPreviewAt = now;
+      SoundFX.tick();
+    }
   });
   $('prof-sound-volume')?.addEventListener('change', () => {
     storage.flush();
     if (!isSoundMuted && soundVolume > 0) SoundFX.tick();
   });
+  $('btn-sfx-test-ui')?.addEventListener('click', () => SoundFX.tick());
+  $('btn-sfx-test-feedback')?.addEventListener('click', () => SoundFX.known(1));
+  $('btn-sfx-test-reward')?.addEventListener('click', () => SoundFX.quest());
   $('prof-motion-btn')?.addEventListener('click', () => {
-    const next = !document.documentElement.classList.contains('ox-reduce-motion');
-    document.documentElement.classList.toggle('ox-reduce-motion', next);
-    storage.set('ox3k_reduce_motion', next);
-    SoundFX.toggle(!next);
+    const nextOff = motionMode !== 'off';
+    applyMotionMode(nextOff ? 'off' : 'rich', true);
+    SoundFX.toggle(!nextOff);
     renderProfile();
-    showToast(next ? 'เปิดโหมดลดการเคลื่อนไหวแล้ว' : 'กลับมาใช้ลูกเล่นเคลื่อนไหวปกติแล้ว');
+    showToast(nextOff ? 'ปิดภาพเคลื่อนไหวแล้ว' : 'กลับมาใช้ลูกเล่นเคลื่อนไหวเต็มรูปแบบแล้ว');
   });
   $('more-listening-btn')?.addEventListener('click', () => {
     listeningEnabled = !listeningEnabled;
@@ -16061,16 +16608,18 @@ document.addEventListener('DOMContentLoaded', () => {
       speakViaWebSpeech(VOICE_TEST_SAMPLES[acc], /** @type {EventTarget|null} */ (e.currentTarget), null, acc === 'UK' ? 'en-GB' : 'en-US', ++speakRequestSeq);
     });
   });
-  $('prof-speech-rate-chips')?.addEventListener('click', (e) => {
+  $('more-speech-rate-group')?.addEventListener('click', (e) => {
     if (!(e.target instanceof Element)) return;
-    const chip = e.target.closest('[data-rate]');
-    if (!(chip instanceof HTMLElement)) return;
-    const nextRate = Number(chip.dataset.rate || 1);
-    speechRateScale = (nextRate === 0.85 || nextRate === 1.1) ? nextRate : 1;
-    storage.set('ox3k_speech_rate', speechRateScale);
+    const btn = e.target.closest('.comfort-seg-btn[data-speech-rate]');
+    if (!(btn instanceof HTMLElement)) return;
+    const nextRate = Number(btn.dataset.speechRate || 1);
+    const applied = setSpeechRate(nextRate, true);
     SoundFX.tick();
-    renderProfile();
-    showToast(`ความเร็วเสียงพูด: ${speechRateScale}x`);
+    showToast(`ความเร็วเสียงพูด: ${applied}x`);
+  });
+  $('btn-test-speech-rate')?.addEventListener('click', (e) => {
+    const btn = /** @type {Element|null} */ (e.currentTarget instanceof Element ? e.currentTarget : null);
+    speakSentenceAsync('Oxford three thousand helps you speak naturally every day.', btn, { rate: speechRateScale });
   });
   $('more-theme-pills')?.addEventListener('click', (e) => {
     if (!(e.target instanceof Element)) return;
@@ -16085,6 +16634,39 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const labels = { light: 'โหมดสว่าง', dark: 'โหมดมืด', auto: 'ตามระบบอุปกรณ์' };
     showToast(`เปลี่ยนธีมเป็น ${labels[mode] || mode}`);
+  });
+  $('more-font-scale-group')?.addEventListener('click', (e) => {
+    if (!(e.target instanceof Element)) return;
+    const btn = e.target.closest('.comfort-seg-btn[data-font-scale]');
+    if (!(btn instanceof HTMLElement)) return;
+    const fontScale = btn.dataset.fontScale || 'normal';
+    applyReadingComfort({ ...readingComfort, fontScale }, true);
+    SoundFX.tick();
+    /** @type {Record<string, string>} */
+    const labels = { normal: 'ปกติ', lg: 'ใหญ่', xl: 'ใหญ่มาก' };
+    showToast(`ขนาดตัวอักษร: ${labels[fontScale] || fontScale}`);
+  });
+  $('more-bg-mode-group')?.addEventListener('click', (e) => {
+    if (!(e.target instanceof Element)) return;
+    const btn = e.target.closest('.comfort-seg-btn[data-bg-mode]');
+    if (!(btn instanceof HTMLElement)) return;
+    const bgMode = btn.dataset.bgMode || 'calm';
+    applyReadingComfort({ ...readingComfort, bgMode }, true);
+    SoundFX.tick();
+    /** @type {Record<string, string>} */
+    const labels = { calm: 'นุ่มนวลสบายตา', vivid: 'สดใส' };
+    showToast(`สไตล์พื้นหลัง: ${labels[bgMode] || bgMode}`);
+  });
+  $('more-motion-mode-group')?.addEventListener('click', (e) => {
+    if (!(e.target instanceof Element)) return;
+    const btn = e.target.closest('.comfort-seg-btn[data-motion-mode]');
+    if (!(btn instanceof HTMLElement)) return;
+    const nextMode = btn.dataset.motionMode || 'rich';
+    applyMotionMode(nextMode, true);
+    SoundFX.tick();
+    /** @type {Record<string, string>} */
+    const labels = { rich: 'เต็มรูปแบบ', calm: 'นุ่มนวล', off: 'ปิด' };
+    showToast(`ระดับการเคลื่อนไหว: ${labels[nextMode] || nextMode}`);
   });
 
   $('btn-prof-sync')?.addEventListener('click', openSyncModal);
@@ -16241,12 +16823,18 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   let lastShellXpValue = null;
+  let lastShellStreakValue = null;
 
   function refreshShellTelemetry() {
     const streak = typeof computeStreak === 'function' ? computeStreak() : 0;
     const setTxt = (id, v) => { const el = $(id); if (el) el.textContent = String(v); };
     setTxt('rail-streak-val', streak);
     setTxt('mob-streak-val', streak);
+    if (lastShellStreakValue !== null && streak > lastShellStreakValue) {
+      OxMotion.springPop($('btn-rail-streak-shop'));
+      OxMotion.springPop($('mob-streak-chip'));
+    }
+    lastShellStreakValue = streak;
 
     const railXpEl = $('rail-xp-val');
     const mobXpEl = $('mob-xp-val');
@@ -16255,6 +16843,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const delta = nextXp - lastShellXpValue;
       if (railXpEl) OxMotion.countTo(railXpEl, lastShellXpValue, nextXp);
       if (mobXpEl) OxMotion.countTo(mobXpEl, lastShellXpValue, nextXp);
+      OxMotion.springPop($('btn-rail-xp-shop'));
+      OxMotion.springPop($('mob-xp-chip'));
       const anchor = (railXpEl && railXpEl.offsetParent) ? railXpEl : mobXpEl;
       if (anchor) OxMotion.spawnFloatingXp(anchor, delta);
     } else {
@@ -16993,16 +17583,23 @@ document.addEventListener('DOMContentLoaded', () => {
   function stopGrammarPlayAll() {
     gaState.playAllToken++;
     gaState.dlgPlayToken = (gaState.dlgPlayToken || 0) + 1;
+    speakRequestSeq++;
+    try {
+      stopActiveAudioPlayback();
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+    } catch (_) { }
+    SoundFX.setDucking(false);
+    clearSpeakingState();
     document.querySelectorAll('#ga-study-content .ga-example-item.is-playing, #ga-study-content .ga-dlg-row.is-playing').forEach(el => el.classList.remove('is-playing'));
     const playAllBtn = $('btn-ga-play-all');
     if (playAllBtn) {
       playAllBtn.classList.remove('is-active');
-      playAllBtn.textContent = '🔊 ฟังทุกตัวอย่าง';
+      playAllBtn.innerHTML = `${oxIcon('speaker', 15)} ฟังทุกตัวอย่าง`;
     }
     const dlgPlayBtn = $('btn-ga-dlg-play-all');
     if (dlgPlayBtn) {
       dlgPlayBtn.classList.remove('is-active');
-      dlgPlayBtn.textContent = '▶ ฟังทั้งบทสนทนา';
+      dlgPlayBtn.innerHTML = `${oxIcon('play', 15)} ฟังทั้งบทสนทนา`;
     }
   }
 
@@ -17040,11 +17637,11 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="ga-dlg-en">${formatGrammarDialogueEn(line.en)}</div>
             <div class="ga-dlg-th" title="แตะเพื่อดู/ซ่อนคำแปล">
               <span class="ga-ex-th-text">${escapeHtml(line.th || '')}</span>
-              <span class="ga-ex-th-mask" aria-hidden="true">👁 แตะเพื่อดูคำแปล</span>
+              <span class="ga-ex-th-mask" aria-hidden="true">${oxIcon('eye', 13)} แตะเพื่อดูคำแปล</span>
             </div>
           </div>
           <button type="button" class="word-item-speak-btn speak-btn ga-dlg-speak" data-ga-dlg-speak="${idx}" aria-label="ฟังเสียงบทสนทนาบรรทัดที่ ${idx + 1}">
-            <svg class="speak-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+            <svg class="speak-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
             <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
           </button>
         </div>
@@ -17073,8 +17670,8 @@ document.addEventListener('DOMContentLoaded', () => {
               </div>
             </div>
             <div class="ga-dlg-controls">
-              <button type="button" id="btn-ga-dlg-play-all" class="ga-tool-btn ga-dlg-play-btn">▶ ฟังทั้งบทสนทนา</button>
-              <button type="button" id="btn-ga-dlg-hide-th" class="ga-tool-btn ${gaState.hideStudyTrans ? 'is-active' : ''}">${gaState.hideStudyTrans ? '👁 แสดงคำแปล' : '🙈 ซ่อนคำแปล'}</button>
+              <button type="button" id="btn-ga-dlg-play-all" class="ga-tool-btn ga-dlg-play-btn">${oxIcon('play', 15)} ฟังทั้งบทสนทนา</button>
+              <button type="button" id="btn-ga-dlg-hide-th" class="ga-tool-btn ${gaState.hideStudyTrans ? 'is-active' : ''}">${gaState.hideStudyTrans ? `${oxIcon('eye', 15)} แสดงคำแปล` : `${oxIcon('eye-off', 15)} ซ่อนคำแปล`}</button>
             </div>
           </div>
           <div class="ga-dlg-legend">
@@ -17495,6 +18092,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function setGrammarSubView(which) {
+    const VIEW_ORDER = { hub: 0, study: 1, drill: 2 };
+    const prevWhich = gaState.subView || 'hub';
+    const isBack = (VIEW_ORDER[which] ?? 0) < (VIEW_ORDER[prevWhich] ?? 0);
+    const animCls = prevWhich === which ? 'ga-view-enter' : (isBack ? 'ga-view-slide-back' : 'ga-view-slide-fwd');
+
     gaState.subView = which;
     stopGrammarPlayAll();
     if (which !== 'drill') clearGrammarExamTimer();
@@ -17504,9 +18106,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const hub = $('grammar-hub-view');
     const study = $('grammar-study-view');
     const drill = $('grammar-drill-view');
-    if (hub) { hub.hidden = which !== 'hub'; if (which === 'hub') hub.classList.add('ga-view-enter'); }
-    if (study) { study.hidden = which !== 'study'; if (which === 'study') study.classList.add('ga-view-enter'); }
-    if (drill) { drill.hidden = which !== 'drill'; if (which === 'drill') drill.classList.add('ga-view-enter'); }
+    const applyView = (el, active) => {
+      if (!el) return;
+      el.hidden = !active;
+      el.classList.remove('ga-view-enter', 'ga-view-slide-fwd', 'ga-view-slide-back');
+      if (active) {
+        void el.offsetWidth;
+        el.classList.add(animCls);
+      }
+    };
+    applyView(hub, which === 'hub');
+    applyView(study, which === 'study');
+    applyView(drill, which === 'drill');
     syncFocusMode();
   }
 
@@ -17553,6 +18164,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const nextPending = lessons.find(l => !gp.masteredIds.includes(l.id)) || lessons[0];
+    const nextPendingId = (nextPending && !gp.masteredIds.includes(nextPending.id)) ? nextPending.id : '';
     const contBtn = $('btn-ga-continue');
     if (contBtn && nextPending) {
       contBtn.textContent = masteredCnt >= lessons.length
@@ -17619,13 +18231,15 @@ document.addEventListener('DOMContentLoaded', () => {
           const tblCnt = (live.tables || []).length;
           const hasVisual = GRAMMAR_VISUAL_IDS.has(live.id);
           const hasDlg = typeof GRAMMAR_DIALOGUES !== 'undefined' && Boolean(GRAMMAR_DIALOGUES?.[live.id]);
+          const isNextRec = Boolean(nextPendingId && live.id === nextPendingId);
           const delayMs = Math.min(6, cardAnimIdx++) * 22;
           cardsHtml.push(`
-            <button type="button" class="ga-lesson-card ${isMastered ? 'is-mastered' : ''}" data-ga-phase-accent="${ph.number}" data-ga-lesson-id="${escapeHtml(live.id)}" style="--ga-delay:${delayMs}ms">
+            <button type="button" class="ga-lesson-card ${isMastered ? 'is-mastered' : ''} ${isNextRec ? 'is-next-recommended' : ''}" data-ga-phase-accent="${ph.number}" data-ga-lesson-id="${escapeHtml(live.id)}" style="--ga-delay:${delayMs}ms">
               <div class="ga-lesson-top">
                 <div class="ga-lesson-tags">
                   <span class="ga-lesson-num">บทที่ ${live.num}</span>
                   <span class="ga-lesson-cefr">${escapeHtml(live.level)}</span>
+                  ${isNextRec ? '<span class="ga-next-badge">✨ แนะนำถัดไป</span>' : ''}
                 </div>
                 <span class="ga-lesson-state ${statusClass}">${escapeHtml(statusLabel)}</span>
               </div>
@@ -17634,7 +18248,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <p class="ga-lesson-desc">${escapeHtml(live.summaryTh)}</p>
               </div>
               <div class="ga-lesson-foot">
-                <span>${hasVisual ? '🧭 แผนภาพ · ' : ''}${hasDlg ? '💬 บทสนทนา · ' : ''}${tblCnt} ตาราง · ${(live.exercises || []).length} โจทย์</span>
+                <span>⏱ ${live.estMinutes || 5} นาที · ${hasVisual ? '🧭 แผนภาพ · ' : ''}${hasDlg ? '💬 บทสนทนา · ' : ''}${tblCnt} ตาราง · ${(live.exercises || []).length} โจทย์</span>
                 <span class="ga-lesson-go">เปิดอ่าน →</span>
               </div>
               ${bestPct !== undefined ? `<div class="ga-card-acc-track" aria-hidden="true"><div class="ga-card-acc-fill ${isMastered ? 'is-pass' : ''}" style="width:${Math.min(100, Number(bestPct))}%"></div></div>` : ''}
@@ -17667,14 +18281,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (cardsHtml.length === 0) return '';
       const isCollapsed = !qSearch && gaState.phaseFilter === 'all' && gaState.collapsedPhases.has(ph.number);
+      const phasePct = phaseLiveCount > 0 ? Math.round((phaseMasteredCount / phaseLiveCount) * 100) : 0;
       return `
         <div class="ga-phase-block ${isCollapsed ? 'is-collapsed' : ''}" data-ga-phase-accent="${ph.number}">
           <button type="button" class="ga-phase-head" data-ga-phase-toggle="${ph.number}" aria-expanded="${!isCollapsed}">
             <div class="ga-phase-head-text">
               <div class="ga-phase-meta-row">
                 <span class="ga-phase-badge">Phase ${ph.number} · ${escapeHtml(ph.badge)}</span>
-                <span class="ga-phase-count">ผ่านแล้ว ${phaseMasteredCount} / ${phaseLiveCount} บท</span>
+                <span class="ga-phase-count">ผ่านแล้ว ${phaseMasteredCount} / ${phaseLiveCount} บท (${phasePct}%)</span>
               </div>
+              <div class="ga-phase-prog" aria-hidden="true"><div class="ga-phase-prog-fill" style="width:${phasePct}%"></div></div>
               <h3>${escapeHtml(ph.titleTh)}</h3>
               <p>${escapeHtml(ph.subtitleTh)}</p>
             </div>
@@ -17685,7 +18301,15 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
         </div>
       `;
-    }).join('') || `<p class="ga-empty-state">ไม่พบบทเรียนที่ตรงกับคำค้นหา (หลักสูตรมีทั้งหมด ${totalRoad} บท)</p>`;
+    }).join('') || oxEmptyStateHtml({
+      kind: 'grammar',
+      title: 'ไม่พบบทเรียนที่ตรงกับคำค้นหา',
+      subtitle: `ลองค้นด้วยคำสั้นๆ เช่น <code>Tense</code>, <code>If</code>, <code>Passive</code> (หลักสูตรมีทั้งหมด ${totalRoad} บท)`,
+      actionHtml: (qSearch || gaState.filter !== 'all' || gaState.phaseFilter !== 'all')
+        ? '<button type="button" class="btn glass-btn btn-xs" id="btn-ga-clear-search">↺ ล้างตัวกรองและคำค้นหา</button>'
+        : '',
+      extraClass: 'ga-empty-state'
+    });
   }
 
   function openGrammarStudy(lessonId) {
@@ -17737,12 +18361,12 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="ga-example-en">${renderHintableSentenceHtml(ex.en)}</div>
             <div class="ga-example-th" title="แตะเพื่อดู/ซ่อนคำแปล">
               <span class="ga-ex-th-text">${escapeHtml(ex.th)}</span>
-              <span class="ga-ex-th-mask" aria-hidden="true">👁 แตะเพื่อดูคำแปล</span>
+              <span class="ga-ex-th-mask" aria-hidden="true">${oxIcon('eye', 13)} แตะเพื่อดูคำแปล</span>
             </div>
-            ${ex.focus ? `<span class="ga-example-focus">💡 ${formatGrammarRichText(ex.focus)}</span>` : ''}
+            ${ex.focus ? `<span class="ga-example-focus"><span class="ox-emoji" aria-hidden="true">💡</span> ${formatGrammarRichText(ex.focus)}</span>` : ''}
           </div>
           <button type="button" class="word-item-speak-btn speak-btn ga-ex-speak" data-ga-speak-ex="${idx}" aria-label="ฟังเสียงตัวอย่างประโยค">
-            <svg class="speak-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+            <svg class="speak-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
             <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
           </button>
         </div>
@@ -17800,32 +18424,39 @@ document.addEventListener('DOMContentLoaded', () => {
       ` : '';
 
       contentEl.innerHTML = `
-        <div class="ga-study-header">
-          <span class="hub-page-eyebrow">${escapeHtml(lesson.titleEn)}</span>
-          <h2>บทที่ ${lesson.num}: ${escapeHtml(lesson.titleTh)}</h2>
-        </div>
-        <div class="ga-study-tools-bar">
-          <div class="ga-study-jumps" aria-label="ทางลัดข้ามหัวข้อ">
-            ${jumpLinks.map(j => `<button type="button" class="ga-jump-pill" data-ga-jump="${j.target}">${j.label}</button>`).join('')}
+        <div class="ga-study-layout">
+          <div class="ga-study-header">
+            <span class="hub-page-eyebrow">${escapeHtml(lesson.titleEn)}</span>
+            <h2>บทที่ ${lesson.num}: ${escapeHtml(lesson.titleTh)}</h2>
           </div>
-          <div class="ga-study-audio-controls">
-            <button type="button" id="btn-ga-play-all" class="ga-tool-btn">🔊 ฟังทุกตัวอย่าง</button>
-            <button type="button" id="btn-ga-speed" class="ga-tool-btn ${gaState.studySlow ? 'is-active' : ''}" title="สลับความเร็วเสียงอ่าน">${gaState.studySlow ? '🐢 0.8x' : '⚡ 1.0x'}</button>
-            <button type="button" id="btn-ga-hide-trans" class="ga-tool-btn ${gaState.hideStudyTrans ? 'is-active' : ''}" title="ซ่อนคำแปลไทยเพื่อฝึกแปลเอง">${gaState.hideStudyTrans ? '👁 แสดงคำแปล' : '🙈 ซ่อนคำแปล'}</button>
+          <aside class="ga-study-toc-rail" aria-label="สารบัญและตัวช่วยอ่าน">
+            <div class="ga-study-tools-bar">
+              <div class="ga-toc-rail-title">สารบัญบทเรียน</div>
+              <div class="ga-study-jumps" aria-label="ทางลัดข้ามหัวข้อ">
+                ${jumpLinks.map((j, ji) => `<button type="button" class="ga-jump-pill ${ji === 0 ? 'is-active' : ''}" data-ga-jump="${j.target}">${j.label}</button>`).join('')}
+              </div>
+              <div class="ga-study-audio-controls">
+                <button type="button" id="btn-ga-play-all" class="ga-tool-btn">${oxIcon('speaker', 15)} ฟังทุกตัวอย่าง</button>
+                <button type="button" id="btn-ga-speed" class="ga-tool-btn ${gaState.studySlow ? 'is-active' : ''}" title="สลับความเร็วเสียงอ่าน">${gaState.studySlow ? '🐢 0.8x' : '⚡ 1.0x'}</button>
+                <button type="button" id="btn-ga-hide-trans" class="ga-tool-btn ${gaState.hideStudyTrans ? 'is-active' : ''}" title="ซ่อนคำแปลไทยเพื่อฝึกแปลเอง">${gaState.hideStudyTrans ? `${oxIcon('eye', 15)} แสดงคำแปล` : `${oxIcon('eye-off', 15)} ซ่อนคำแปล`}</button>
+              </div>
+            </div>
+          </aside>
+          <div class="ga-study-main-col">
+            ${buildGrammarPeekHtml(lesson, true)}
+            <section class="ga-study-section" id="ga-sec-examples">
+              <div class="ga-section-title">🔊 ตัวอย่างประโยคจริง (กดปุ่มลำโพงเพื่อฟังทั้งประโยค หรือแตะที่คำเพื่อฟังรายคำ)</div>
+              <div class="ga-examples-list ${gaState.hideStudyTrans ? 'is-trans-hidden' : ''}">${examplesHtml}</div>
+            </section>
+            ${dialogueHtml}
+            <section class="ga-study-section" id="ga-sec-mistakes">
+              <div class="ga-section-title">⚠️ จุดที่คนไทยมักใช้ผิด</div>
+              <div class="ga-mistakes-list">${mistakesHtml}</div>
+            </section>
+            ${checklistHtml}
+            ${quickCheckHtml}
           </div>
         </div>
-        ${buildGrammarPeekHtml(lesson, true)}
-        <section class="ga-study-section" id="ga-sec-examples">
-          <div class="ga-section-title">🔊 ตัวอย่างประโยคจริง (กดปุ่มลำโพงเพื่อฟังทั้งประโยค หรือแตะที่คำเพื่อฟังรายคำ)</div>
-          <div class="ga-examples-list ${gaState.hideStudyTrans ? 'is-trans-hidden' : ''}">${examplesHtml}</div>
-        </section>
-        ${dialogueHtml}
-        <section class="ga-study-section" id="ga-sec-mistakes">
-          <div class="ga-section-title">⚠️ จุดที่คนไทยมักใช้ผิด</div>
-          <div class="ga-mistakes-list">${mistakesHtml}</div>
-        </section>
-        ${checklistHtml}
-        ${quickCheckHtml}
       `;
 
       wireHintButtons(contentEl);
@@ -17921,13 +18552,15 @@ document.addEventListener('DOMContentLoaded', () => {
         });
       });
 
-      const speakStudySentence = (text, btn) => speakWordOverride(text, true, btn, gaState.studySlow ? { rate: 0.78 } : null);
+      const getStudyRate = () => gaState.studySlow
+        ? Math.max(0.65, Number((0.78 * speechRateScale).toFixed(2)))
+        : undefined;
       contentEl.querySelectorAll('.ga-ex-speak').forEach(btn => {
         btn.addEventListener('click', () => {
           stopGrammarPlayAll();
           const exIdx = Number(/** @type {HTMLElement} */(btn).dataset.gaSpeakEx);
           const item = (lesson.examples || [])[exIdx];
-          if (item?.en) speakStudySentence(item.en, btn);
+          if (item?.en) speakSentenceAsync(item.en, btn, { rate: getStudyRate() });
         });
       });
 
@@ -17951,7 +18584,7 @@ document.addEventListener('DOMContentLoaded', () => {
         saveGrammarPrefs({ hideStudyTrans: gaState.hideStudyTrans });
         const b = /** @type {HTMLElement} */(e.currentTarget);
         b.classList.toggle('is-active', gaState.hideStudyTrans);
-        b.textContent = gaState.hideStudyTrans ? '👁 แสดงคำแปล' : '🙈 ซ่อนคำแปล';
+        b.innerHTML = gaState.hideStudyTrans ? `${oxIcon('eye', 15)} แสดงคำแปล` : `${oxIcon('eye-off', 15)} ซ่อนคำแปล`;
         const listEl = contentEl.querySelector('.ga-examples-list');
         if (listEl) {
           listEl.classList.toggle('is-trans-hidden', gaState.hideStudyTrans);
@@ -17965,7 +18598,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (dlgHideBtn) {
           dlgHideBtn.classList.toggle('is-active', gaState.hideStudyTrans);
-          dlgHideBtn.textContent = gaState.hideStudyTrans ? '👁 แสดงคำแปล' : '🙈 ซ่อนคำแปล';
+          dlgHideBtn.innerHTML = gaState.hideStudyTrans ? `${oxIcon('eye', 15)} แสดงคำแปล` : `${oxIcon('eye-off', 15)} ซ่อนคำแปล`;
         }
         SoundFX.tick();
       });
@@ -17977,7 +18610,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const lineIdx = Number(/** @type {HTMLElement} */(btn).dataset.gaDlgSpeak);
             const item = (dlgObj.lines || [])[lineIdx];
             const cleanEn = stripGrammarDialogueStars(item?.en);
-            if (cleanEn) speakStudySentence(cleanEn, btn);
+            if (cleanEn) {
+              const pair = pickDialogueVoicePair(preferredAccent);
+              const isB = item?.sp === 'B';
+              speakSentenceAsync(cleanEn, btn, {
+                voice: isB ? pair.voiceB : pair.voiceA,
+                pitch: isB ? pair.pitchB : pair.pitchA,
+                rate: getStudyRate()
+              });
+            }
           });
         });
 
@@ -17994,7 +18635,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const nowHidden = stream.classList.toggle('is-trans-hidden');
           const b = /** @type {HTMLElement} */(e.currentTarget);
           b.classList.toggle('is-active', nowHidden);
-          b.textContent = nowHidden ? '👁 แสดงคำแปล' : '🙈 ซ่อนคำแปล';
+          b.innerHTML = nowHidden ? `${oxIcon('eye', 15)} แสดงคำแปล` : `${oxIcon('eye-off', 15)} ซ่อนคำแปล`;
           stream.querySelectorAll('.ga-dlg-th.is-peeked').forEach(x => x.classList.remove('is-peeked'));
           SoundFX.tick();
         });
@@ -18011,19 +18652,29 @@ document.addEventListener('DOMContentLoaded', () => {
           const myTok = ++gaState.dlgPlayToken;
           if (playBtn) {
             playBtn.classList.add('is-active');
-            playBtn.textContent = '⏹ หยุดเล่น';
+            playBtn.innerHTML = `${oxIcon('stop', 15)} หยุดเล่น`;
           }
+          const pair = pickDialogueVoicePair(preferredAccent);
           for (let i = 0; i < lines.length; i++) {
-            if (gaState.dlgPlayToken !== myTok) break;
+            if (gaState.dlgPlayToken !== myTok || currentScreen !== 'grammar-academy') break;
             const row = contentEl.querySelector(`[data-ga-dlg-row="${i}"]`);
-            const spkBtn = row?.querySelector('.ga-dlg-speak');
+            const spkBtn = row?.querySelector('.ga-dlg-speak') || null;
             contentEl.querySelectorAll('.ga-dlg-row.is-playing').forEach(el => el.classList.remove('is-playing'));
             row?.classList.add('is-playing');
+            if (row && !document.documentElement.classList.contains('ox-reduce-motion')) {
+              try { row.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) { }
+            }
             const cleanEn = stripGrammarDialogueStars(lines[i].en);
             if (cleanEn) {
-              speakStudySentence(cleanEn, spkBtn || null);
-              const waitMs = Math.max(2000, Math.min(5400, cleanEn.length * (gaState.studySlow ? 94 : 72)));
-              await new Promise(r => setTimeout(r, waitMs));
+              const isB = lines[i].sp === 'B';
+              await speakSentenceAsync(cleanEn, spkBtn, {
+                voice: isB ? pair.voiceB : pair.voiceA,
+                pitch: isB ? pair.pitchB : pair.pitchA,
+                rate: getStudyRate(),
+                isCancelled: () => gaState.dlgPlayToken !== myTok || currentScreen !== 'grammar-academy'
+              });
+              if (gaState.dlgPlayToken !== myTok || currentScreen !== 'grammar-academy') break;
+              await new Promise(r => setTimeout(r, 320));
             }
           }
           if (gaState.dlgPlayToken === myTok) stopGrammarPlayAll();
@@ -18038,20 +18689,24 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         const exList = lesson.examples || [];
         if (!exList.length) return;
+        stopGrammarPlayAll();
         const myTok = ++gaState.playAllToken;
         if (playBtn) {
           playBtn.classList.add('is-active');
-          playBtn.textContent = '⏹ หยุดเล่น';
+          playBtn.innerHTML = `${oxIcon('stop', 15)} หยุดเล่น`;
         }
         for (let i = 0; i < exList.length; i++) {
-          if (gaState.playAllToken !== myTok) break;
+          if (gaState.playAllToken !== myTok || currentScreen !== 'grammar-academy') break;
           const card = contentEl.querySelector(`[data-ga-ex-card="${i}"]`);
-          const spkBtn = card?.querySelector('.ga-ex-speak');
+          const spkBtn = card?.querySelector('.ga-ex-speak') || null;
           contentEl.querySelectorAll('.ga-example-item.is-playing').forEach(el => el.classList.remove('is-playing'));
           card?.classList.add('is-playing');
-          speakStudySentence(exList[i].en, spkBtn || null);
-          const waitMs = Math.max(2100, Math.min(5200, exList[i].en.length * (gaState.studySlow ? 92 : 70)));
-          await new Promise(r => setTimeout(r, waitMs));
+          await speakSentenceAsync(exList[i].en, spkBtn, {
+            rate: getStudyRate(),
+            isCancelled: () => gaState.playAllToken !== myTok || currentScreen !== 'grammar-academy'
+          });
+          if (gaState.playAllToken !== myTok || currentScreen !== 'grammar-academy') break;
+          await new Promise(r => setTimeout(r, 320));
         }
         if (gaState.playAllToken === myTok) stopGrammarPlayAll();
       });
@@ -18059,7 +18714,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const qCnt = Array.isArray(lesson.exercises) ? lesson.exercises.length : 10;
     if (startBtn) {
-      startBtn.textContent = `✍️ เข้าใจแล้ว · ลองทำโจทย์บทนี้ (${qCnt} ข้อ)`;
+      startBtn.textContent = `✍️ พร้อมลุย! ทำโจทย์บทนี้ (${qCnt} ข้อ · ~3 นาที)`;
       startBtn.dataset.lessonId = lesson.id;
     }
     if (topDrillBtn) {
@@ -18406,7 +19061,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (timerEl) {
       timerEl.hidden = !timed;
       timerEl.classList.remove('is-low');
-      if (timed) timerEl.textContent = `⏱ ${formatExamClock(totalSec)}`;
+      if (timed) timerEl.innerHTML = `${oxIcon('clock', 14)} ${formatExamClock(totalSec)}`;
     }
 
     if (timed) {
@@ -18419,7 +19074,7 @@ document.addEventListener('DOMContentLoaded', () => {
         d.examRemainingSec = Math.max(0, d.examRemainingSec - 1);
         const tEl = $('ga-exam-timer');
         if (tEl) {
-          tEl.textContent = `⏱ ${formatExamClock(d.examRemainingSec)}`;
+          tEl.innerHTML = `${oxIcon('clock', 14)} ${formatExamClock(d.examRemainingSec)}`;
           tEl.classList.toggle('is-low', d.examRemainingSec <= 120);
         }
         if (d.examRemainingSec <= 0) {
@@ -18509,7 +19164,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const isFlagged = Boolean(resp && resp.flagged);
       flagBtn.classList.toggle('is-flagged', isFlagged);
       flagBtn.setAttribute('aria-pressed', String(isFlagged));
-      flagBtn.textContent = isFlagged ? '🚩 ปักธงแล้ว' : '🚩 ปักธง';
+      flagBtn.innerHTML = `${oxIcon('flag', 15)} ${isFlagged ? 'ปักธงแล้ว' : 'ปักธง'}`;
     }
     if (submitBtn) {
       submitBtn.textContent = `📤 ส่งข้อสอบ (${answeredCnt}/${d.queue.length})`;
@@ -19318,6 +19973,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (fbEl) {
       fbEl.hidden = false;
       const comboPill = isCorrect && d.streak >= 2 ? `<span class="ga-fb-combo-pill">🔥 คอมโบ ${d.streak}</span>` : '';
+      const praiseList = ['แม่นมาก!', 'ถูกต้องเลย!', 'จับหลักได้เป๊ะ!'];
+      const fbTitle = !isCorrect
+        ? 'เกือบแล้ว! ลองดูจุดต่างตรงนี้'
+        : (d.streak >= 5
+          ? `⚡ คอมโบ ${d.streak}! แม่นระดับโปร`
+          : (d.streak >= 3 ? `🔥 รัว ${d.streak} ข้อติด! กำลังเข้ามือ` : praiseList[d.index % praiseList.length]));
+      const fbBadge = isCorrect
+        ? '<svg class="ga-fb-check-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>'
+        : '✕';
       const ansChip = !isCorrect && answerDisplay
         ? `<div class="ga-fb-ans-row"><span class="ga-fb-ans-label">คำตอบที่ถูกต้อง</span><strong class="ga-fb-ans-val">${escapeHtml(answerDisplay)}</strong></div>`
         : '';
@@ -19325,8 +19989,8 @@ document.addEventListener('DOMContentLoaded', () => {
       fbEl.innerHTML = `
         <div class="ga-fb-head">
           <div class="ga-fb-title-wrap">
-            <span class="ga-fb-badge" aria-hidden="true">${isCorrect ? '✓' : '✕'}</span>
-            <strong>${isCorrect ? 'ถูกต้องยอดเยี่ยม!' : 'ยังไม่ถูก — ดูเฉลยด้านล่าง'}</strong>
+            <span class="ga-fb-badge" aria-hidden="true">${fbBadge}</span>
+            <strong>${fbTitle}</strong>
             ${comboPill}
           </div>
           ${spokenAnswerSentence ? `<button type="button" class="btn glass-btn btn-xs ga-fb-speak" id="btn-ga-fb-speak">🔊 ฟังประโยคเฉลย</button>` : ''}
@@ -19469,19 +20133,19 @@ document.addEventListener('DOMContentLoaded', () => {
           <p class="ga-sum-xp-line">${passed ? 'ปลดล็อกสถานะ "ผ่านแล้ว ✓" เรียบร้อย' : 'ทำให้ได้ 80%+ เพื่อพิชิตบทนี้'}</p>
         </div>
         <div class="ga-sum-stats-grid">
-          <div class="ga-sum-stat-card">
+          <div class="ga-sum-stat-card" style="--stagger-i:0">
             <span class="ga-sum-stat-label">ตอบถูกครั้งแรก</span>
             <strong>${d.firstTryCorrect} / ${d.firstTryTotal} ข้อ</strong>
           </div>
-          <div class="ga-sum-stat-card is-xp">
+          <div class="ga-sum-stat-card is-xp" style="--stagger-i:1">
             <span class="ga-sum-stat-label">โบนัส XP</span>
             <strong>+${earnedXp} XP</strong>
           </div>
-          <div class="ga-sum-stat-card is-streak">
+          <div class="ga-sum-stat-card is-streak" style="--stagger-i:2">
             <span class="ga-sum-stat-label">คอมโบสูงสุด</span>
             <strong>🔥 ${d.maxStreak}</strong>
           </div>
-          <div class="ga-sum-stat-card">
+          <div class="ga-sum-stat-card" style="--stagger-i:3">
             <span class="ga-sum-stat-label">เวลาที่ใช้</span>
             <strong>⏱ ${timeLabel}</strong>
           </div>
@@ -19720,6 +20384,19 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     $('ga-phases-container')?.addEventListener('click', (e) => {
       if (!(e.target instanceof Element)) return;
+      const clearBtn = e.target.closest('#btn-ga-clear-search');
+      if (clearBtn) {
+        gaState.search = '';
+        gaState.filter = 'all';
+        gaState.phaseFilter = 'all';
+        const sInp = /** @type {HTMLInputElement|null} */ ($('ga-search-input'));
+        if (sInp) sInp.value = '';
+        $('ga-phase-tabs')?.querySelectorAll('.ga-phase-tab').forEach(t => t.classList.toggle('active', t.getAttribute('data-ga-phase') === 'all'));
+        $('ga-filter-bar')?.querySelectorAll('.cefr-pill').forEach(p => p.classList.toggle('active', p.getAttribute('data-ga-filter') === 'all'));
+        SoundFX.tick();
+        renderGrammarHub();
+        return;
+      }
       const toggleBtn = e.target.closest('[data-ga-phase-toggle]');
       if (toggleBtn instanceof HTMLElement) {
         const phNum = Number(toggleBtn.dataset.gaPhaseToggle);
