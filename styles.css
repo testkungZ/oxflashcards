@@ -12079,24 +12079,29 @@ body.dark-theme #more-screen .more-data-btn.btn-danger-outline:hover {
 
 @media (max-width: 640px) {
     .unit-mascot {
-        width: 102px;
-        height: 102px;
+        width: 104px;
+        height: 104px;
     }
 
     .unit-mascot.side-right,
     .unit-mascot.slot-upper.side-right {
-        right: 2px;
+        right: 4px;
         left: auto;
-        top: 24%;
+        top: 27%;
         transform: translateY(-50%);
     }
 
     .unit-mascot.side-left,
     .unit-mascot.slot-lower.side-left {
-        left: 2px;
+        left: 4px;
         right: auto;
-        top: 72%;
+        top: 74%;
         transform: translateY(-50%);
+    }
+
+    .mascot-speech-pop {
+        max-width: min(176px, calc(100vw - 24px));
+        font-size: 0.72rem;
     }
 }
 
@@ -12155,18 +12160,51 @@ body.dark-theme .mobile-top-bar .glass-accent-pill {
         padding: 0;
         font-size: 0.72rem;
     }
+
+    .unit-mascot {
+        width: 92px;
+        height: 92px;
+    }
+
+    .unit-mascot.side-right,
+    .unit-mascot.slot-upper.side-right {
+        right: 2px;
+        left: auto;
+        top: 28%;
+    }
+
+    .unit-mascot.side-left,
+    .unit-mascot.slot-lower.side-left {
+        left: 2px;
+        right: auto;
+        top: 75%;
+    }
+}
+
+@media (max-width: 360px) {
+    .unit-mascot {
+        width: 82px;
+        height: 82px;
+    }
+
+    .unit-mascot.side-right,
+    .unit-mascot.slot-upper.side-right {
+        right: 0;
+        left: auto;
+        top: 28%;
+    }
+
+    .unit-mascot.side-left,
+    .unit-mascot.slot-lower.side-left {
+        left: 0;
+        right: auto;
+        top: 75%;
+    }
 }
 
 /* =========================================================
  * OxMotion Pro: Node Popover, Legendary Crown & Living Mascots
  * ========================================================= */
-
-/* Hide mascot only on ultra-narrow viewports so S-curve stays spacious */
-@media (max-width: 369px) {
-    .unit-mascot {
-        display: none;
-    }
-}
 
 /* 1. Node Action Popover (Duolingo-style Floating Card) */
 .learn-node-popover {
