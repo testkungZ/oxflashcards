@@ -5706,7 +5706,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const utterance = new SpeechSynthesisUtterance(text);
         const exact = _isRetry ? null : pickBestVoiceForAccent(targetAccent);
         utterance.lang = exact?.lang || langTag;
-        if (exact) utterance.voice = exact;
+        if (exact) {
+            try { utterance.voice = exact; } catch (_) { }
+        }
         utterance.pitch = 1.0;
 
         const baseRate = text.includes(' ') ? 0.96 : 0.95;
@@ -6053,7 +6055,9 @@ document.addEventListener('DOMContentLoaded', () => {
             utteranceRef = utterance;
             activeUtterancePool.add(utterance);
             utterance.lang = preferredVoice?.lang || langTag;
-            if (preferredVoice) utterance.voice = preferredVoice;
+            if (preferredVoice) {
+                try { utterance.voice = preferredVoice; } catch (_) { }
+            }
             utterance.pitch = 1.0;
             const scaledRate = 1.0 * (Number(speechRateScale) || 1);
             utterance.rate = Math.min(1.4, Math.max(0.85, Number(scaledRate.toFixed(2))));
@@ -6215,7 +6219,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 currentUtterance = utterance;
                 activeUtterancePool.add(utterance);
                 utterance.lang = chosenVoice?.lang || langTag;
-                if (chosenVoice) utterance.voice = chosenVoice;
+                if (chosenVoice) {
+                    try { utterance.voice = chosenVoice; } catch (_) { }
+                }
                 utterance.pitch = safePitch;
                 utterance.rate = safeRate;
 
