@@ -1,4 +1,4 @@
-const CACHE_NAME = 'oxflashcards-v399';
+const CACHE_NAME = 'oxflashcards-v400';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -9,7 +9,6 @@ const STATIC_ASSETS = [
   './grammar-curriculum-v2.js',
   './grammar-exam-data.js',
   './grammar-dialogues.js',
-  './audio-pack-index.json',
   './og-image.png',
   './icon-192.png',
   './icon-512.png',
