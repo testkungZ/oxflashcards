@@ -535,6 +535,11 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureRecordAudioSession() {
     recordAudioSessionActive = true;
     try {
+      if (SoundFX.audioCtx && SoundFX.audioCtx.state === 'running' && typeof SoundFX.audioCtx.suspend === 'function') {
+        SoundFX.audioCtx.suspend().catch(() => { });
+      }
+    } catch (_) { }
+    try {
       const audioSess = /** @type {any} */ (navigator).audioSession;
       if (audioSess && 'type' in audioSess && audioSess.type !== 'play-and-record') audioSess.type = 'play-and-record';
     } catch (_) { }
@@ -542,6 +547,11 @@ document.addEventListener('DOMContentLoaded', () => {
   function releaseRecordAudioSession() {
     recordAudioSessionActive = false;
     ensurePlaybackAudioSession();
+    try {
+      if (!isSoundMuted && SoundFX.audioCtx && SoundFX.audioCtx.state === 'suspended' && typeof SoundFX.audioCtx.resume === 'function') {
+        SoundFX.audioCtx.resume().catch(() => { });
+      }
+    } catch (_) { }
   }
   ensurePlaybackAudioSession();
 
@@ -1127,7 +1137,9 @@ document.addEventListener('DOMContentLoaded', () => {
     ensurePlaybackAudioSession();
     SoundFX.resumeIfNeeded();
   });
-  const handleGestureAudioRecover = () => {
+  const handleGestureAudioRecover = (ev) => {
+    if (recordAudioSessionActive) return;
+    if (ev && ev.target instanceof Element && ev.target.closest('.lesson-mic-btn, .quiz-mic-btn')) return;
     SoundFX.resumeIfNeeded();
     if (!htmlAudioUnlocked || htmlAudioNeedsReunlock) unlockHtmlAudioSync();
   };
@@ -2168,6 +2180,7 @@ document.addEventListener('DOMContentLoaded', () => {
     'no-speech': 'ยังไม่ได้ยินเสียงพูด ลองขยับไมค์ให้ใกล้ขึ้นแล้วพูดอีกครั้งนะ',
     network: 'การรับเสียงพูดต้องใช้อินเทอร์เน็ต กรุณาตรวจสอบการเชื่อมต่อ',
     'in-app-blocked': 'เบราว์เซอร์ในแอปนี้ไม่รองรับไมค์ กรุณาเปิดลิงก์ใน Chrome หรือ Safari โดยตรง',
+    aborted: 'ไมโครโฟนถูกตัดการเชื่อมต่อชั่วคราว กรุณาแตะพูดใหม่อีกครั้ง',
     'not-supported': 'เบราว์เซอร์นี้ยังไม่รองรับการรับเสียงพูด (แนะนำ Chrome / Edge / Safari บน HTTPS)'
   };
 
@@ -2347,7 +2360,10 @@ document.addEventListener('DOMContentLoaded', () => {
       let hasStarted = false;
       let hasEmittedFinal = false;
       let _retriedState = false;
+      let earlyRetryCount = 0;
+      let triedGetUserMedia = false;
       let isRetryingState = false;
+      let attemptStartedAt = Date.now();
 
       const clearSessionTimers = () => {
         clearWatchdog();
@@ -2358,25 +2374,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const hasSpokenData = () => Boolean(accumulatedFinal || lastInterimText || bestInterimText);
 
+      const detachRecHandlers = (targetRec) => {
+        if (!targetRec) return;
+        try {
+          targetRec.onstart = null;
+          targetRec.onresult = null;
+          targetRec.onerror = null;
+          targetRec.onend = null;
+        } catch (_) { }
+      };
+
       const emitFinalNow = () => {
         if (hasEmittedFinal || token !== recToken) return;
         hasEmittedFinal = true;
         hadResult = true;
         recToken++;
         clearSessionTimers();
+        const curRec = activeRec;
         activeRec = null;
         activeCallbacks = null;
         activeSession = null;
         releaseRecordAudioSession();
 
-        if (rec) {
-          try {
-            rec.onstart = null;
-            rec.onresult = null;
-            rec.onerror = null;
-            rec.onend = null;
-            if (typeof rec.stop === 'function') rec.stop();
-          } catch (_) { }
+        if (curRec) {
+          detachRecHandlers(curRec);
+          try { if (typeof curRec.stop === 'function') curRec.stop(); } catch (_) { }
         }
 
         const rawCands = [accumulatedFinal, ...finalAltsList, bestInterimText, lastInterimText];
@@ -2408,51 +2430,47 @@ document.addEventListener('DOMContentLoaded', () => {
       startingAt = Date.now();
       setState('starting', opts);
 
-      startWatchdogTimer = setTimeout(() => {
-        startWatchdogTimer = null;
-        if (token !== recToken || activeRec !== rec || hasStarted || hasEmittedFinal || stoppedByUser || isRetryingState) return;
-        clearSessionTimers();
-        recToken++;
-        activeRec = null;
-        activeCallbacks = null;
-        activeSession = null;
-        try {
-          rec.onstart = null;
-          rec.onresult = null;
-          rec.onerror = null;
-          rec.onend = null;
-          if (typeof rec.abort === 'function') rec.abort();
-        } catch (_) { }
-        releaseRecordAudioSession();
-        setState('error', opts);
-        if (typeof opts.onError === 'function') {
-          try {
-            opts.onError({
-              code: 'start-timeout',
-              message: 'เปิดไมโครโฟนไม่สำเร็จบนเบราว์เซอร์นี้ กรุณาตรวจสอบสิทธิ์ไมค์หรือเปิดใน Chrome / Safari'
-            });
-          } catch (_) { }
-        }
-      }, 2800);
+      const scheduleStartWatchdog = () => {
+        if (startWatchdogTimer) clearTimeout(startWatchdogTimer);
+        startWatchdogTimer = setTimeout(() => {
+          startWatchdogTimer = null;
+          if (token !== recToken || !activeRec || hasStarted || hasEmittedFinal || stoppedByUser || isRetryingState) return;
+          const staleRec = activeRec;
+          clearSessionTimers();
+          recToken++;
+          activeRec = null;
+          activeCallbacks = null;
+          activeSession = null;
+          detachRecHandlers(staleRec);
+          try { if (typeof staleRec.abort === 'function') staleRec.abort(); } catch (_) { }
+          releaseRecordAudioSession();
+          setState('error', opts);
+          if (typeof opts.onError === 'function') {
+            try {
+              opts.onError({
+                code: 'start-timeout',
+                message: 'เปิดไมโครโฟนไม่สำเร็จบนเบราว์เซอร์นี้ กรุณาตรวจสอบสิทธิ์ไมค์หรือเปิดใน Chrome / Safari'
+              });
+            } catch (_) { }
+          }
+        }, 2800);
+      };
+      scheduleStartWatchdog();
 
       maxListenTimer = setTimeout(() => {
-        if (token !== recToken || activeRec !== rec || hasEmittedFinal) return;
+        if (token !== recToken || !activeRec || hasEmittedFinal) return;
         if (hasSpokenData()) {
           emitFinalNow();
           return;
         }
+        const staleRec = activeRec;
         clearSessionTimers();
         recToken++;
         activeRec = null;
         activeCallbacks = null;
         activeSession = null;
-        try {
-          rec.onstart = null;
-          rec.onresult = null;
-          rec.onerror = null;
-          rec.onend = null;
-          if (typeof rec.stop === 'function') rec.stop();
-        } catch (_) { }
+        detachRecHandlers(staleRec);
+        try { if (typeof staleRec.stop === 'function') staleRec.stop(); } catch (_) { }
         releaseRecordAudioSession();
         setState('idle', opts);
         if (!stoppedByUser && typeof opts.onError === 'function') {
@@ -2460,141 +2478,209 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }, 10000);
 
-      rec.onstart = () => {
-        if (token !== recToken) return;
-        hasStarted = true;
-        if (startWatchdogTimer) { clearTimeout(startWatchdogTimer); startWatchdogTimer = null; }
-        setState('listening', opts);
-      };
-
-      rec.onresult = (ev) => {
-        if (token !== recToken || hasEmittedFinal) return;
-        const resultsArr = Array.from(ev?.results || []);
-        /** @type {string[]} */
-        const finalChunks = [];
-        /** @type {string[]} */
-        let finalAltTail = [];
-        /** @type {string[]} */
-        const interimChunks = [];
-
-        for (let i = 0; i < resultsArr.length; i++) {
-          const res = resultsArr[i];
-          if (!res) continue;
-          if (res.isFinal) {
-            const alts = Array.from(res).map(a => String(a?.transcript || '').trim()).filter(Boolean);
-            if (alts.length > 0) {
-              finalChunks.push(alts[0]);
-              if (finalChunks.length === 1) {
-                finalAltTail = alts;
-              } else {
-                const prefix = finalChunks.slice(0, -1).join(' ');
-                finalAltTail = alts.map(a => `${prefix} ${a}`.trim());
-              }
-            }
-          } else {
-            const t = String(res[0]?.transcript || '').trim();
-            if (t) interimChunks.push(t);
-          }
-        }
-
-        accumulatedFinal = finalChunks.join(' ').trim();
-        if (accumulatedFinal || finalAltTail.length > 0) {
-          /** @type {string[]} */
-          const mergedAlts = [];
-          const seenAlt = new Set();
-          for (const a of [accumulatedFinal, ...finalAltTail]) {
-            const s = String(a || '').trim();
-            if (s && !seenAlt.has(s)) {
-              seenAlt.add(s);
-              mergedAlts.push(s);
-            }
-          }
-          finalAltsList = mergedAlts;
-        }
-
-        const interimText = interimChunks.join(' ').trim();
-        const combined = [accumulatedFinal, interimText].filter(Boolean).join(' ').trim();
-        lastInterimText = combined || lastInterimText;
-
-        if (state === 'starting' && combined) {
+      const bindRecHandlers = (targetRec) => {
+        targetRec.onstart = () => {
+          if (token !== recToken || activeRec !== targetRec) return;
           hasStarted = true;
           if (startWatchdogTimer) { clearTimeout(startWatchdogTimer); startWatchdogTimer = null; }
           setState('listening', opts);
-        }
+        };
 
-        if (opts.targetEn && combined) {
-          const liveRes = evaluateSpokenSentence(opts.targetEn, [combined, ...finalAltsList]);
-          if (liveRes.accuracy > bestInterimScore) {
-            bestInterimScore = liveRes.accuracy;
-            bestInterimText = combined;
+        targetRec.onresult = (ev) => {
+          if (token !== recToken || activeRec !== targetRec || hasEmittedFinal) return;
+          const resultsArr = Array.from(ev?.results || []);
+          /** @type {string[]} */
+          const finalChunks = [];
+          /** @type {string[]} */
+          let finalAltTail = [];
+          /** @type {string[]} */
+          const interimChunks = [];
+
+          for (let i = 0; i < resultsArr.length; i++) {
+            const res = resultsArr[i];
+            if (!res) continue;
+            if (res.isFinal) {
+              const alts = Array.from(res).map(a => String(a?.transcript || '').trim()).filter(Boolean);
+              if (alts.length > 0) {
+                finalChunks.push(alts[0]);
+                if (finalChunks.length === 1) {
+                  finalAltTail = alts;
+                } else {
+                  const prefix = finalChunks.slice(0, -1).join(' ');
+                  finalAltTail = alts.map(a => `${prefix} ${a}`.trim());
+                }
+              }
+            } else {
+              const t = String(res[0]?.transcript || '').trim();
+              if (t) interimChunks.push(t);
+            }
           }
-          if (liveRes.passed && liveRes.accuracy >= 88 && liveRes.wordStates.every(st => st !== 'miss')) {
+
+          accumulatedFinal = finalChunks.join(' ').trim();
+          if (accumulatedFinal || finalAltTail.length > 0) {
+            /** @type {string[]} */
+            const mergedAlts = [];
+            const seenAlt = new Set();
+            for (const a of [accumulatedFinal, ...finalAltTail]) {
+              const s = String(a || '').trim();
+              if (s && !seenAlt.has(s)) {
+                seenAlt.add(s);
+                mergedAlts.push(s);
+              }
+            }
+            finalAltsList = mergedAlts;
+          }
+
+          const interimText = interimChunks.join(' ').trim();
+          const combined = [accumulatedFinal, interimText].filter(Boolean).join(' ').trim();
+          lastInterimText = combined || lastInterimText;
+
+          if (state === 'starting' && combined) {
+            hasStarted = true;
+            if (startWatchdogTimer) { clearTimeout(startWatchdogTimer); startWatchdogTimer = null; }
+            setState('listening', opts);
+          }
+
+          if (opts.targetEn && combined) {
+            const liveRes = evaluateSpokenSentence(opts.targetEn, [combined, ...finalAltsList]);
+            if (liveRes.accuracy > bestInterimScore) {
+              bestInterimScore = liveRes.accuracy;
+              bestInterimText = combined;
+            }
+            if (liveRes.passed && liveRes.accuracy >= 88 && liveRes.wordStates.every(st => st !== 'miss')) {
+              emitFinalNow();
+              return;
+            }
+          }
+
+          if (combined && typeof opts.onInterim === 'function') {
+            opts.onInterim(combined);
+          }
+
+          if (combined && combined !== lastCombined) {
+            lastCombined = combined;
+            if (silenceFinishTimer) clearTimeout(silenceFinishTimer);
+            silenceFinishTimer = setTimeout(() => {
+              if (token !== recToken || hasEmittedFinal) return;
+              emitFinalNow();
+            }, 1600);
+          }
+        };
+
+        const retryWithFreshInstance = (delayMs = 160) => {
+          isRetryingState = true;
+          hasStarted = false;
+          detachRecHandlers(targetRec);
+          try { if (typeof targetRec.abort === 'function') targetRec.abort(); } catch (_) { }
+          retryTimer = setTimeout(() => {
+            retryTimer = null;
+            isRetryingState = false;
+            if (token !== recToken || stoppedByUser || hasEmittedFinal) return;
+            try {
+              const nextRec = new Ctor();
+              nextRec.lang = opts.lang || (preferredAccent === 'UK' ? 'en-GB' : 'en-US');
+              nextRec.continuous = false;
+              nextRec.interimResults = true;
+              nextRec.maxAlternatives = 5;
+              activeRec = nextRec;
+              bindRecHandlers(nextRec);
+              scheduleStartWatchdog();
+              startRecInstance(nextRec);
+            } catch (_) {
+              clearSessionTimers();
+              recToken++;
+              activeRec = null;
+              activeCallbacks = null;
+              activeSession = null;
+              releaseRecordAudioSession();
+              setState('error', opts);
+              if (typeof opts.onError === 'function') {
+                opts.onError({ code: 'audio-capture', message: SPEECH_REC_ERROR_TH['audio-capture'] });
+              }
+            }
+          }, delayMs);
+        };
+
+        targetRec.onerror = (ev) => {
+          if (token !== recToken || activeRec !== targetRec || isRetryingState) return;
+          const code = String(ev?.error || 'unknown').toLowerCase();
+          if (code === 'no-speech' && !hasEmittedFinal && !stoppedByUser && hasSpokenData()) {
             emitFinalNow();
             return;
           }
-        }
+          const elapsed = Date.now() - attemptStartedAt;
+          if ((code === 'aborted' || (code === 'audio-capture' && elapsed < 600)) && earlyRetryCount < 1 && !hasSpokenData() && !stoppedByUser) {
+            earlyRetryCount++;
+            retryWithFreshInstance(160);
+            return;
+          }
+          if ((code === 'not-allowed' || code === 'audio-capture') && !triedGetUserMedia && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+            triedGetUserMedia = true;
+            isRetryingState = true;
+            detachRecHandlers(targetRec);
+            navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+              try { stream.getTracks().forEach(t => t.stop()); } catch (_) { }
+              retryWithFreshInstance(80);
+            }).catch(() => {
+              isRetryingState = false;
+              clearSessionTimers();
+              recToken++;
+              activeRec = null;
+              activeCallbacks = null;
+              activeSession = null;
+              releaseRecordAudioSession();
+              const message = SPEECH_REC_ERROR_TH[code] || SPEECH_REC_ERROR_TH['not-allowed'];
+              setState('error', opts);
+              if (typeof opts.onError === 'function') opts.onError({ code, message });
+            });
+            return;
+          }
+          clearSessionTimers();
+          recToken++;
+          activeRec = null;
+          activeCallbacks = null;
+          activeSession = null;
+          releaseRecordAudioSession();
+          const message = SPEECH_REC_ERROR_TH[code] || `เกิดข้อผิดพลาดในการรับเสียง (${code}) กรุณาลองใหม่อีกครั้ง`;
+          setState(code === 'aborted' ? 'error' : 'error', opts);
+          if (typeof opts.onError === 'function') {
+            opts.onError({ code, message });
+          }
+        };
 
-        if (combined && typeof opts.onInterim === 'function') {
-          opts.onInterim(combined);
-        }
-
-        if (combined && combined !== lastCombined) {
-          lastCombined = combined;
-          if (silenceFinishTimer) clearTimeout(silenceFinishTimer);
-          silenceFinishTimer = setTimeout(() => {
-            if (token !== recToken || hasEmittedFinal) return;
+        targetRec.onend = () => {
+          if (token !== recToken || activeRec !== targetRec || isRetryingState) return;
+          if (!hasEmittedFinal && !stoppedByUser && hasSpokenData()) {
             emitFinalNow();
-          }, 1600);
-        }
-      };
-
-      rec.onerror = (ev) => {
-        if (token !== recToken || isRetryingState) return;
-        const code = String(ev?.error || 'unknown').toLowerCase();
-        if (code === 'no-speech' && !hasEmittedFinal && !stoppedByUser && hasSpokenData()) {
-          emitFinalNow();
-          return;
-        }
-        clearSessionTimers();
-        recToken++;
-        activeRec = null;
-        activeCallbacks = null;
-        activeSession = null;
-        releaseRecordAudioSession();
-        if (code === 'aborted') {
+            return;
+          }
+          const elapsed = Date.now() - attemptStartedAt;
+          if (!hasEmittedFinal && !stoppedByUser && !hasSpokenData() && elapsed < 550 && earlyRetryCount < 1) {
+            earlyRetryCount++;
+            retryWithFreshInstance(160);
+            return;
+          }
+          clearSessionTimers();
+          recToken++;
+          activeRec = null;
+          activeCallbacks = null;
+          activeSession = null;
+          releaseRecordAudioSession();
           setState('idle', opts);
-          return;
-        }
-        const message = SPEECH_REC_ERROR_TH[code] || 'เกิดข้อผิดพลาดในการรับเสียง กรุณาลองใหม่อีกครั้ง';
-        setState('error', opts);
-        if (typeof opts.onError === 'function') {
-          opts.onError({ code, message });
-        }
+          if (!hasEmittedFinal && !stoppedByUser && typeof opts.onError === 'function') {
+            opts.onError({ code: 'no-speech', message: SPEECH_REC_ERROR_TH['no-speech'] });
+          }
+        };
       };
 
-      rec.onend = () => {
-        if (token !== recToken || isRetryingState) return;
-        if (!hasEmittedFinal && !stoppedByUser && hasSpokenData()) {
-          emitFinalNow();
-          return;
-        }
-        clearSessionTimers();
-        recToken++;
-        activeRec = null;
-        activeCallbacks = null;
-        activeSession = null;
-        releaseRecordAudioSession();
-        setState('idle', opts);
-        if (!hasEmittedFinal && !stoppedByUser && typeof opts.onError === 'function') {
-          opts.onError({ code: 'no-speech', message: SPEECH_REC_ERROR_TH['no-speech'] });
-        }
-      };
+      bindRecHandlers(rec);
 
-      const startRecInstance = () => {
-        if (token !== recToken || stoppedByUser || hasEmittedFinal) return false;
+      const startRecInstance = (targetRec = activeRec) => {
+        if (token !== recToken || stoppedByUser || hasEmittedFinal || !targetRec) return false;
+        attemptStartedAt = Date.now();
         try {
           ensureRecordAudioSession();
-          rec.start();
+          targetRec.start();
           return true;
         } catch (err) {
           if (token !== recToken) return false;
@@ -2602,13 +2688,33 @@ document.addEventListener('DOMContentLoaded', () => {
           if (errName === 'InvalidStateError' && !_retriedState) {
             _retriedState = true;
             isRetryingState = true;
-            try {
-              if (typeof rec.abort === 'function') rec.abort();
-            } catch (_) { }
+            detachRecHandlers(targetRec);
+            try { if (typeof targetRec.abort === 'function') targetRec.abort(); } catch (_) { }
             retryTimer = setTimeout(() => {
               retryTimer = null;
               isRetryingState = false;
-              startRecInstance();
+              if (token !== recToken || stoppedByUser || hasEmittedFinal) return;
+              try {
+                const nextRec = new Ctor();
+                nextRec.lang = opts.lang || (preferredAccent === 'UK' ? 'en-GB' : 'en-US');
+                nextRec.continuous = false;
+                nextRec.interimResults = true;
+                nextRec.maxAlternatives = 5;
+                activeRec = nextRec;
+                bindRecHandlers(nextRec);
+                startRecInstance(nextRec);
+              } catch (_) {
+                clearSessionTimers();
+                recToken++;
+                activeRec = null;
+                activeCallbacks = null;
+                activeSession = null;
+                releaseRecordAudioSession();
+                setState('error', opts);
+                if (typeof opts.onError === 'function') {
+                  opts.onError({ code: 'audio-capture', message: SPEECH_REC_ERROR_TH['audio-capture'] });
+                }
+              }
             }, 180);
             return true;
           }
@@ -2630,7 +2736,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // Always invoke rec.start() synchronously inside the user click gesture across Android, iOS & Desktop!
       void hadTts;
-      return startRecInstance();
+      return startRecInstance(rec);
     };
 
     return {
