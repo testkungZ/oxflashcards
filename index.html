@@ -382,6 +382,7 @@
             <symbol id="ox-ico-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
             <symbol id="ox-ico-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></symbol>
             <symbol id="ox-ico-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+            <symbol id="ox-ico-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></symbol>
         </defs>
     </svg>
 
@@ -1753,6 +1754,29 @@
                         </div>
                     </div>
 
+                    <!-- Speaking Practice Mode Box -->
+                    <div id="quiz-speaking-box" class="quiz-speaking-box" hidden>
+                        <div class="quiz-speak-prompt-card">
+                            <div class="quiz-speak-tokens" id="quiz-speak-tokens" aria-live="polite"></div>
+                            <p class="quiz-speak-trans" id="quiz-speak-trans"></p>
+                            <div class="quiz-speak-audio-row">
+                                <button type="button" id="btn-quiz-speak-model" class="btn glass-btn small-btn" title="ฟังตัวอย่างปกติ (R)">🔊 ฟังตัวอย่าง</button>
+                                <button type="button" id="btn-quiz-speak-slow" class="btn glass-btn small-btn" title="ฟังช้า 0.62x (S)">🐢 ฟังช้า</button>
+                            </div>
+                        </div>
+                        <div class="speak-mic-stage">
+                            <button type="button" id="btn-quiz-mic" class="lesson-mic-btn quiz-mic-btn" aria-pressed="false">
+                                <span class="mic-pulse-ring" aria-hidden="true"></span>
+                                <span class="mic-btn-ico" aria-hidden="true"><svg class="ox-icon" width="22" height="22" focusable="false"><use href="#ox-ico-mic"></use></svg></span>
+                                <span class="mic-btn-label" id="quiz-mic-label">แตะเพื่อพูด</span>
+                            </button>
+                            <div class="speak-live-transcript" id="quiz-speak-transcript" aria-live="polite">กดปุ่มไมโครโฟนแล้วอ่านประโยคด้านบนให้ชัดเจน</div>
+                            <div class="quiz-speak-secondary-row">
+                                <button type="button" id="btn-quiz-speak-skip" class="btn glass-btn small-btn">ข้ามข้อนี้</button>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Unified Sequential Feedback Dock (All Quiz Modes) -->
                     <div id="quiz-feedback-bar" class="quiz-feedback-bar" hidden aria-live="polite">
                         <div class="quiz-fb-head">
@@ -1903,6 +1927,12 @@
                             <span class="qmc-icon">📘</span>
                             <strong>เรียน Grammar จาก 0</strong>
                             <small>อ่านสูตรเข้าใจง่าย + ลองทำโจทย์</small>
+                        </button>
+                        <button type="button" class="quiz-mode-card is-special-speaking" data-qh-mode="speaking">
+                            <span class="qmc-badge">NEW</span>
+                            <span class="qmc-icon">🎙️</span>
+                            <strong>ฝึกพูดออกเสียง</strong>
+                            <small>พูดตามคำศัพท์และประโยคจริง</small>
                         </button>
                     </div>
 
@@ -2589,6 +2619,14 @@
                                     <small>รวมโจทย์ฟังเสียง (ปิดชั่วคราวเมื่ออยู่ในที่เงียบ)</small>
                                 </div>
                                 <button type="button" id="more-listening-btn" class="ox-switch is-on" role="switch" aria-checked="true" aria-label="เปิดหรือปิดแบบฝึกหัดการฟัง"><span class="ox-switch-thumb"></span></button>
+                            </div>
+
+                            <div class="more-row">
+                                <div class="more-row-info">
+                                    <strong>แบบฝึกหัดการพูดออกเสียงในบทเรียน</strong>
+                                    <small id="more-speaking-hint">รวมโจทย์พูดตามคำและประโยค (ปิดชั่วคราวเมื่ออยู่ในที่เงียบ)</small>
+                                </div>
+                                <button type="button" id="more-speaking-btn" class="ox-switch is-on" role="switch" aria-checked="true" aria-label="เปิดหรือปิดแบบฝึกหัดการพูด"><span class="ox-switch-thumb"></span></button>
                             </div>
                         </div>
 

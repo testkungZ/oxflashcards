@@ -155,7 +155,8 @@ document.addEventListener('DOMContentLoaded', () => {
     search: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
     book: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
     sprout: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8Z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2Z"/></svg>',
-    flame: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>'
+    flame: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
+    mic: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>'
   };
 
   // In-app "Reduce motion" & Motion Mode applied on <html> before first paint-critical work
@@ -451,25 +452,28 @@ document.addEventListener('DOMContentLoaded', () => {
       if ((w.usageTip || '').toLowerCase().includes(q)) return 390;
       if ((w.grammarPattern || '').toLowerCase().includes(q) || (w.rootBreakdown || '').toLowerCase().includes(q) || (Array.isArray(w.phrases) && w.phrases.some(p => p.toLowerCase().includes(q)))) return 380;
 
-      if (/^[a-z\-']+$/.test(q) && q.length >= 3) {
-        let qi = 0;
-        let firstHit = -1;
-        let lastHit = 0;
-        for (let wi = 0; wi < word.length && qi < q.length; wi++) {
-          if (word[wi] === q[qi]) {
-            if (firstHit === -1) firstHit = wi;
-            lastHit = wi;
-            qi++;
-          }
+      return this.scoreFuzzyWordOnly(word, q);
+    },
+    /** @param {string} word @param {string} q */
+    scoreFuzzyWordOnly(word, q) {
+      if (!/^[a-z\-']+$/.test(q) || q.length < 3) return 0;
+      let qi = 0;
+      let firstHit = -1;
+      let lastHit = 0;
+      for (let wi = 0; wi < word.length && qi < q.length; wi++) {
+        if (word[wi] === q[qi]) {
+          if (firstHit === -1) firstHit = wi;
+          lastHit = wi;
+          qi++;
         }
-        if (qi === q.length) {
-          const spanPenalty = (lastHit - firstHit) - q.length;
-          if (spanPenalty <= 4) return 360 - spanPenalty * 20;
-        }
-        const maxD = q.length >= 5 ? 2 : 1;
-        const dist = this.levenshtein(word, q, maxD);
-        if (dist <= maxD) return 300 - dist * 75 - Math.abs(word.length - q.length);
       }
+      if (qi === q.length) {
+        const spanPenalty = (lastHit - firstHit) - q.length;
+        if (spanPenalty <= 4) return 360 - spanPenalty * 20;
+      }
+      const maxD = q.length >= 5 ? 2 : 1;
+      const dist = this.levenshtein(word, q, maxD);
+      if (dist <= maxD) return 300 - dist * 75 - Math.abs(word.length - q.length);
       return 0;
     },
     /** @param {string} rawText @param {string} query */
@@ -1119,6 +1123,12 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('click', handleGestureAudioRecover, { passive: true });
   document.addEventListener('keydown', () => SoundFX.resumeIfNeeded(), { passive: true });
 
+  let wordStatusVersion = 0;
+  /** @type {{ known: number, review: number, unseen: number }|null} */
+  let cachedCounts = null;
+  let cachedCountsVer = -1;
+  let cachedCountsTotal = -1;
+
   const storage = {
     _cache: new Map(),
     _pending: new Map(),
@@ -1137,6 +1147,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     },
     set(key, value) {
+      if (key === STORAGE.status) wordStatusVersion++;
       if (this._pending.has(key)) this._pending.delete(key);
       try {
         const json = JSON.stringify(value);
@@ -1164,6 +1175,7 @@ document.addEventListener('DOMContentLoaded', () => {
       entries.forEach(([key, entry]) => this.set(key, entry.val));
     },
     remove(key) {
+      if (key === STORAGE.status) wordStatusVersion++;
       this._pending.delete(key);
       this._cache.delete(key);
       try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
@@ -1224,6 +1236,8 @@ document.addEventListener('DOMContentLoaded', () => {
   })();
   let mascotEncourageEnabled = storage.get('ox3k_mascot_encourage', true) !== false;
   let listeningEnabled = storage.get('ox3k_listening_enabled', true) !== false;
+  let speakingEnabled = storage.get('ox3k_speaking_enabled', true) !== false;
+  let lessonSpeakingMutedUntil = 0;
   let userProfile = (() => {
     const d = storage.get('ox3k_profile_v1', null);
     const joinedAt = (d && Number.isFinite(Number(d.joinedAt))) ? Number(d.joinedAt) : Date.now();
@@ -1490,7 +1504,10 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     };
 
-    setInterval(() => flushActiveSeconds(true), 15000);
+    setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      flushActiveSeconds(true);
+    }, 15000);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
         flushActiveSeconds(true);
@@ -2131,7 +2148,255 @@ document.addEventListener('DOMContentLoaded', () => {
     return isFocus;
   }
 
+  function isSpeechRecAvailable() {
+    const win = /** @type {any} */ (window);
+    const Ctor = win.SpeechRecognition || win.webkitSpeechRecognition;
+    return Boolean(Ctor && window.isSecureContext && navigator.onLine !== false);
+  }
+
+  const SPEECH_REC_ERROR_TH = {
+    'not-allowed': 'ไม่ได้รับอนุญาตให้ใช้ไมโครโฟน กรุณาอนุญาตสิทธิ์ไมค์ในเบราว์เซอร์',
+    'service-not-allowed': 'ไม่ได้รับอนุญาตให้ใช้บริการรับเสียงพูดในเบราว์เซอร์นี้',
+    'audio-capture': 'ไม่พบไมโครโฟนบนอุปกรณ์นี้ กรุณาตรวจสอบการเชื่อมต่อ',
+    'no-speech': 'ยังไม่ได้ยินเสียงพูด ลองขยับไมค์ให้ใกล้ขึ้นแล้วพูดอีกครั้งนะ',
+    network: 'การรับเสียงพูดต้องใช้อินเทอร์เน็ต กรุณาตรวจสอบการเชื่อมต่อ',
+    'not-supported': 'เบราว์เซอร์นี้ยังไม่รองรับการรับเสียงพูด (แนะนำ Chrome / Edge / Safari บน HTTPS)'
+  };
+
+  /** Single-instance Web SpeechRecognition controller with epoch guard against stale callbacks */
+  const OxSpeechRec = (() => {
+    /** @type {'idle'|'starting'|'listening'|'error'} */
+    let state = 'idle';
+    let recToken = 0;
+    /** @type {any} */
+    let activeRec = null;
+    /** @type {ReturnType<typeof setTimeout>|null} */
+    let maxListenTimer = null;
+    /** @type {any} */
+    let activeCallbacks = null;
+    let hadResult = false;
+    let stoppedByUser = false;
+
+    const setState = (nextState, cb) => {
+      state = nextState;
+      const targetCb = cb || activeCallbacks;
+      if (targetCb && typeof targetCb.onStateChange === 'function') {
+        try { targetCb.onStateChange(nextState); } catch (_) { }
+      }
+    };
+
+    const clearWatchdog = () => {
+      if (maxListenTimer) {
+        clearTimeout(maxListenTimer);
+        maxListenTimer = null;
+      }
+    };
+
+    const stop = (silent = false) => {
+      recToken++;
+      stoppedByUser = true;
+      clearWatchdog();
+      const rec = activeRec;
+      const prevCb = activeCallbacks;
+      const wasActive = state === 'starting' || state === 'listening';
+      activeRec = null;
+      activeCallbacks = null;
+      if (rec) {
+        try {
+          rec.onstart = null;
+          rec.onresult = null;
+          rec.onerror = null;
+          rec.onend = null;
+          if (typeof rec.abort === 'function') rec.abort();
+          else if (typeof rec.stop === 'function') rec.stop();
+        } catch (_) { }
+      }
+      state = 'idle';
+      if (wasActive && prevCb && typeof prevCb.onStateChange === 'function') {
+        try { prevCb.onStateChange('idle'); } catch (_) { }
+      }
+      void silent;
+    };
+
+    /**
+     * @param {{ lang?: string, onInterim?: (txt: string) => void, onFinal?: (alts: string[]) => void, onError?: (err: { code: string, message: string }) => void, onStateChange?: (state: 'idle'|'starting'|'listening'|'error') => void }} [opts]
+     */
+    const start = (opts = {}) => {
+      stop(true);
+      const token = ++recToken;
+      stoppedByUser = false;
+      hadResult = false;
+
+      if (typeof safeCancelSpeech === 'function') safeCancelSpeech();
+      if (typeof stopActiveAudioPlayback === 'function') stopActiveAudioPlayback();
+      if (typeof flushTileSpeechQueue === 'function') flushTileSpeechQueue(true);
+
+      const win = /** @type {any} */ (window);
+      const Ctor = win.SpeechRecognition || win.webkitSpeechRecognition;
+      if (!Ctor || !window.isSecureContext || navigator.onLine === false) {
+        const msg = navigator.onLine === false
+          ? SPEECH_REC_ERROR_TH.network
+          : SPEECH_REC_ERROR_TH['not-supported'];
+        const code = navigator.onLine === false ? 'network' : 'not-supported';
+        state = 'error';
+        if (typeof opts.onStateChange === 'function') {
+          try { opts.onStateChange('error'); } catch (_) { }
+        }
+        if (typeof opts.onError === 'function') {
+          try { opts.onError({ code, message: msg }); } catch (_) { }
+        }
+        return false;
+      }
+
+      let rec;
+      try {
+        rec = new Ctor();
+      } catch (_) {
+        state = 'error';
+        if (typeof opts.onStateChange === 'function') {
+          try { opts.onStateChange('error'); } catch (_) { }
+        }
+        if (typeof opts.onError === 'function') {
+          try { opts.onError({ code: 'not-supported', message: SPEECH_REC_ERROR_TH['not-supported'] }); } catch (_) { }
+        }
+        return false;
+      }
+
+      activeRec = rec;
+      activeCallbacks = opts;
+      rec.lang = opts.lang || (preferredAccent === 'UK' ? 'en-GB' : 'en-US');
+      rec.continuous = false;
+      rec.interimResults = true;
+      rec.maxAlternatives = 3;
+
+      setState('starting', opts);
+
+      maxListenTimer = setTimeout(() => {
+        if (token !== recToken || activeRec !== rec) return;
+        try {
+          if (typeof rec.stop === 'function') rec.stop();
+        } catch (_) {
+          if (token === recToken && !hadResult && !stoppedByUser) {
+            recToken++;
+            activeRec = null;
+            const cb = activeCallbacks;
+            activeCallbacks = null;
+            state = 'idle';
+            if (cb?.onStateChange) try { cb.onStateChange('idle'); } catch (_) { }
+            if (cb?.onError) try { cb.onError({ code: 'no-speech', message: SPEECH_REC_ERROR_TH['no-speech'] }); } catch (_) { }
+          }
+        }
+      }, 8500);
+
+      rec.onstart = () => {
+        if (token !== recToken) return;
+        setState('listening', opts);
+      };
+
+      rec.onresult = (ev) => {
+        if (token !== recToken) return;
+        const resultsArr = Array.from(ev?.results || []);
+        let hasFinal = false;
+        let interimText = '';
+        /** @type {string[]} */
+        const finalAlts = [];
+        for (let i = 0; i < resultsArr.length; i++) {
+          const res = resultsArr[i];
+          if (!res) continue;
+          if (res.isFinal) {
+            hasFinal = true;
+            const alts = Array.from(res).map(a => String(a?.transcript || '').trim()).filter(Boolean);
+            if (finalAlts.length === 0) {
+              finalAlts.push(...alts);
+            } else if (alts.length > 0) {
+              finalAlts[0] = `${finalAlts[0]} ${alts[0]}`.trim();
+            }
+          } else {
+            const t = String(res[0]?.transcript || '').trim();
+            if (t) interimText += (interimText ? ' ' : '') + t;
+          }
+        }
+
+        if (hasFinal && finalAlts.length > 0) {
+          hadResult = true;
+          clearWatchdog();
+          recToken++;
+          activeRec = null;
+          activeCallbacks = null;
+          try { if (typeof rec.stop === 'function') rec.stop(); } catch (_) { }
+          setState('idle', opts);
+          if (typeof opts.onFinal === 'function') {
+            opts.onFinal(finalAlts);
+          }
+        } else if (interimText && typeof opts.onInterim === 'function') {
+          if (state === 'starting') setState('listening', opts);
+          opts.onInterim(interimText);
+        }
+      };
+
+      rec.onerror = (ev) => {
+        if (token !== recToken) return;
+        clearWatchdog();
+        recToken++;
+        activeRec = null;
+        activeCallbacks = null;
+        const code = String(ev?.error || 'unknown').toLowerCase();
+        if (code === 'aborted') {
+          setState('idle', opts);
+          return;
+        }
+        const message = SPEECH_REC_ERROR_TH[code] || 'เกิดข้อผิดพลาดในการรับเสียง กรุณาลองใหม่อีกครั้ง';
+        setState('error', opts);
+        if (typeof opts.onError === 'function') {
+          opts.onError({ code, message });
+        }
+      };
+
+      rec.onend = () => {
+        if (token !== recToken) return;
+        clearWatchdog();
+        recToken++;
+        activeRec = null;
+        activeCallbacks = null;
+        setState('idle', opts);
+        if (!hadResult && !stoppedByUser && typeof opts.onError === 'function') {
+          opts.onError({ code: 'no-speech', message: SPEECH_REC_ERROR_TH['no-speech'] });
+        }
+      };
+
+      try {
+        rec.start();
+        return true;
+      } catch (err) {
+        if (token === recToken) {
+          clearWatchdog();
+          recToken++;
+          activeRec = null;
+          activeCallbacks = null;
+          setState('error', opts);
+          if (typeof opts.onError === 'function') {
+            const name = String(/** @type {any} */ (err)?.name || '').toLowerCase();
+            const code = name === 'notallowederror' ? 'not-allowed' : 'audio-capture';
+            opts.onError({ code, message: SPEECH_REC_ERROR_TH[code] || 'ไม่สามารถเปิดไมโครโฟนได้ กรุณาลองใหม่' });
+          }
+        }
+        return false;
+      }
+    };
+
+    return {
+      start,
+      stop,
+      getState: () => state
+    };
+  })();
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') OxSpeechRec.stop(true);
+  });
+
   function showScreen(name) {
+    OxSpeechRec.stop(true);
     const prevScreen = currentScreen;
     if (prevScreen && prevScreen !== name && !FOCUS_SCREENS.has(prevScreen)) {
       screenScrollMap[prevScreen] = window.scrollY || 0;
@@ -2176,13 +2441,25 @@ document.addEventListener('DOMContentLoaded', () => {
      * Welcome screen
      * ========================================================= */
   function countStatuses() {
+    if (
+      cachedCounts !== null &&
+      cachedCountsVer === wordStatusVersion &&
+      cachedCountsTotal === totalWords
+    ) {
+      return { ...cachedCounts };
+    }
     let known = 0;
     let review = 0;
-    Object.values(wordStatus).forEach((s) => {
+    const values = Object.values(wordStatus);
+    for (let i = 0; i < values.length; i++) {
+      const s = values[i];
       if (s === 'known') known++;
       else if (s === 'review') review++;
-    });
-    return { known, review, unseen: Math.max(0, totalWords - known - review) };
+    }
+    cachedCounts = { known, review, unseen: Math.max(0, totalWords - known - review) };
+    cachedCountsVer = wordStatusVersion;
+    cachedCountsTotal = totalWords;
+    return { ...cachedCounts };
   }
 
   function renderWelcome() {
@@ -2462,6 +2739,7 @@ document.addEventListener('DOMContentLoaded', () => {
     session.answers[i] = status;
     const wordKey = keyOf(wordsData[session.indices[i]]);
     wordStatus[wordKey] = status;
+    wordStatusVersion++;
     storage.set(STORAGE.status, wordStatus);
 
     recordWordMastery(wordKey, status);
@@ -3147,7 +3425,24 @@ document.addEventListener('DOMContentLoaded', () => {
             else if (key === '2' || key === 'b') optionIndex = 1;
             else if (key === '3' || key === 'c') optionIndex = 2;
             else if (key === '4' || key === 'd') optionIndex = 3;
-            else if (e.key === ' ' || key === 'r') {
+            else if (quizSession.mode === 'speaking') {
+                if (e.key === ' ') {
+                    e.preventDefault();
+                    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+                    $('btn-quiz-mic')?.click();
+                    return;
+                }
+                if (key === 'r') {
+                    e.preventDefault();
+                    $('btn-quiz-speak-model')?.click();
+                    return;
+                }
+                if (key === 's') {
+                    e.preventDefault();
+                    $('btn-quiz-speak-slow')?.click();
+                    return;
+                }
+            } else if (e.key === ' ' || key === 'r') {
                 e.preventDefault();
                 if (btnQuizSpeak) btnQuizSpeak.click();
                 return;
@@ -3594,15 +3889,20 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     let lastWindowWidth = window.innerWidth;
+    let flashResizeRaf = 0;
     window.addEventListener('resize', () => {
-        // Only recompute if window width changed (ignore mobile address bar height-only resize when scrolling!)
-        if (window.innerWidth !== lastWindowWidth) {
-            lastWindowWidth = window.innerWidth;
-            if (currentScreen === 'history') {
-                moveDashIndicator(false);
+        if (flashResizeRaf) return;
+        flashResizeRaf = requestAnimationFrame(() => {
+            flashResizeRaf = 0;
+            // Only recompute if window width changed (ignore mobile address bar height-only resize when scrolling!)
+            if (window.innerWidth !== lastWindowWidth) {
+                lastWindowWidth = window.innerWidth;
+                if (currentScreen === 'history') {
+                    moveDashIndicator(false);
+                }
             }
-        }
-    });
+        });
+    }, { passive: true });
 
     function computeCategoryStats() {
         return CATEGORY_IDS.map((id) => {
@@ -4425,6 +4725,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const keepGoalTarget = !!opts.keepGoalTarget;
         sessions = [];
         wordStatus = {};
+        wordStatusVersion++;
         wordMastery = {};
         dailyGoal = {
             target: keepGoalTarget ? (dailyGoal.target || 20) : 20,
@@ -5376,6 +5677,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 openGrammarAcademy();
                 return;
             }
+            if (selectedQuizMode === 'speaking' && !isSpeechRecAvailable()) {
+                showToast('เบราว์เซอร์นี้ยังไม่รองรับการรับเสียงพูด (แนะนำ Chrome / Edge / Safari บน HTTPS)');
+                return;
+            }
 
             let pool = [];
             for (let i = 0; i < totalWords; i++) {
@@ -5408,6 +5713,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (btnQuizHome) {
         btnQuizHome.addEventListener('click', async () => {
+            OxSpeechRec.stop(true);
             if (quizSession && (quizSession.currentIndex < quizSession.indices.length && !quizSession.forceFinishBlitz)) {
                 if (quizSession.mode === 'blitz') quizSession.blitzPaused = true;
                 const ok = await confirmDialog({
@@ -5420,6 +5726,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
             }
+            OxSpeechRec.stop(true);
             stopBlitzTimers();
             quizSession = null;
             showScreen('quiz-hub');
@@ -5429,6 +5736,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnQuizSpeak) {
         btnQuizSpeak.addEventListener('click', () => {
             if (!quizSession) return;
+            if (quizSession.mode === 'speaking' && quizSession.speakTarget?.en) {
+                speakWordOverride(quizSession.speakTarget.en, true, btnQuizSpeak);
+                return;
+            }
             if (quizSession.mode === 'confusables' && Array.isArray(quizSession.confusableItems)) {
                 const cfItem = quizSession.confusableItems[quizSession.currentIndex];
                 if (cfItem) {
@@ -5460,6 +5771,7 @@ document.addEventListener('DOMContentLoaded', () => {
             currentSpeakingBtn = null;
         }
         document.querySelectorAll('.is-speaking').forEach(b => b.classList.remove('is-speaking'));
+        document.querySelectorAll('#lesson-stage-body .lesson-cast-avatar.is-speaking-cast').forEach(av => av.classList.remove('is-speaking-cast'));
     }
 
     function setSpeakingState(btn, timeoutMs = 2800) {
@@ -5467,6 +5779,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!btn) return;
         currentSpeakingBtn = btn;
         btn.classList.add('is-speaking');
+        const lessonScreen = document.getElementById('lesson-screen');
+        if (lessonScreen?.classList.contains('active')) {
+            document.querySelectorAll('#lesson-stage-body .lesson-cast-avatar').forEach(av => av.classList.add('is-speaking-cast'));
+        }
         speakResetTimer = setTimeout(() => clearSpeakingState(), timeoutMs);
     }
 
@@ -6080,6 +6396,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!text || isSoundMuted) return;
         const clean = String(text).replace(/^[\s"'(]+|[\s"')?!.,;:]+$/g, '').trim();
         if (!clean || !window.speechSynthesis) return;
+        OxSpeechRec.stop(true);
         wakeUpEngines(true);
 
         const synth = window.speechSynthesis;
@@ -6121,6 +6438,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function speakSentenceAsync(text, btn = null, opts = {}) {
         const normalized = normalizeTextForSpeech(text);
         if (!normalized || (opts.isCancelled && opts.isCancelled())) return Promise.resolve(false);
+        OxSpeechRec.stop(true);
         if (!window.speechSynthesis) {
             clearSpeakingState();
             return Promise.resolve(false);
@@ -6308,6 +6626,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isSoundMuted && !isManual) return;
         const clean = String(text).trim();
         if (!clean) return;
+        OxSpeechRec.stop(true);
 
         const rateOverride = opts && typeof opts.rate === 'number' ? opts.rate : null;
         const langOverride = opts && typeof opts.lang === 'string' ? opts.lang : null;
@@ -6404,6 +6723,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     function renderQuizQuestion() {
+        OxSpeechRec.stop(true);
         if (!quizSession) return;
         const isBlitzFinished = quizSession.mode === 'blitz' && quizSession.forceFinishBlitz;
         if (isBlitzFinished || quizSession.currentIndex >= quizSession.indices.length) {
@@ -6544,12 +6864,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const contextTrans = $('quiz-context-trans');
         const spellingBox = $('quiz-spelling-box');
         const spellInput = /** @type {HTMLInputElement|null} */ ($('quiz-spelling-input'));
+        const speakingBox = $('quiz-speaking-box');
+        if (speakingBox) speakingBox.hidden = true;
 
         const MODE_LABELS = {
             choice: 'Multiple Choice · ทายคำแปล 4 ตัวเลือก',
             cloze: 'Context Cloze · เติมคำศัพท์ในประโยค',
             listening: 'Listening Dictation · ฟังเสียงทายความหมาย',
             spelling: 'Spelling Challenge · พิมพ์สะกดคำศัพท์',
+            speaking: '🎙️ ฝึกพูดออกเสียง',
             blitz: '⚡ Speed Blitz 60s · ท้าความไวล่าคอมโบ',
             confusables: '⚔️ ปราบคำสับสน · เลือกคำให้ถูกบริบท'
         };
@@ -6658,6 +6981,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (qMode === 'spelling') {
             quizOptions.hidden = true;
+            if (speakingBox) speakingBox.hidden = true;
             if (spellingBox) {
                 spellingBox.hidden = false;
                 OxMotion.pulseClass(spellingBox, 'is-entering', 380);
@@ -6674,8 +6998,179 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        if (qMode === 'speaking') {
+            quizOptions.innerHTML = '';
+            quizOptions.hidden = true;
+            if (spellingBox) spellingBox.hidden = true;
+            if (speakingBox) {
+                speakingBox.hidden = false;
+                OxMotion.pulseClass(speakingBox, 'is-entering', 380);
+            }
+            const speakTarget = pickSpeakTargetForWord(correctWord, quizSession.currentIndex);
+            quizSession.speakTarget = speakTarget;
+            quizSession.speakAttempts = 0;
+            quizSession.speakMaxAttempts = 3;
+            quizSession.speakResolved = false;
+
+            const tokensEl = $('quiz-speak-tokens');
+            const transEl = $('quiz-speak-trans');
+            const modelBtn = /** @type {HTMLButtonElement|null} */ ($('btn-quiz-speak-model'));
+            const slowBtn = /** @type {HTMLButtonElement|null} */ ($('btn-quiz-speak-slow'));
+            const micBtn = /** @type {HTMLButtonElement|null} */ ($('btn-quiz-mic'));
+            const micLabel = $('quiz-mic-label');
+            const transcriptEl = $('quiz-speak-transcript');
+            const skipBtn = /** @type {HTMLButtonElement|null} */ ($('btn-quiz-speak-skip'));
+
+            const dispTokens = String(speakTarget.en || correctWord.word).trim().split(/\s+/).filter(Boolean);
+            if (tokensEl) {
+                tokensEl.innerHTML = dispTokens.map((tok, i) => `<span class="speak-word-tok" data-tok-idx="${i}">${escapeHtml(tok)}</span>`).join(' ');
+                tokensEl.querySelectorAll('.speak-word-tok').forEach((tokEl, i) => {
+                    tokEl.addEventListener('click', () => {
+                        if (dispTokens[i]) speakWordBankTile(dispTokens[i]);
+                    });
+                });
+            }
+            if (transEl) transEl.textContent = speakTarget.th || correctWord.translation || '';
+            if (micBtn) {
+                micBtn.classList.remove('is-listening', 'is-passed');
+                micBtn.setAttribute('aria-pressed', 'false');
+                micBtn.disabled = false;
+            }
+            if (micLabel) micLabel.textContent = 'แตะเพื่อพูด';
+            if (transcriptEl) {
+                transcriptEl.classList.remove('is-pass', 'is-retry', 'is-error');
+                transcriptEl.textContent = 'กดปุ่มไมโครโฟนแล้วอ่านประโยคด้านบนให้ชัดเจน';
+            }
+            if (skipBtn) {
+                skipBtn.hidden = false;
+                skipBtn.disabled = false;
+            }
+            if (modelBtn) {
+                modelBtn.onclick = () => speakWordOverride(speakTarget.en, true, modelBtn);
+            }
+            if (slowBtn) {
+                slowBtn.onclick = () => speakWordOverride(speakTarget.en, true, slowBtn, { rate: 0.62 });
+            }
+            if (skipBtn) {
+                skipBtn.onclick = () => {
+                    if (!quizSession || quizAnswered || quizSession.speakResolved) return;
+                    OxSpeechRec.stop(true);
+                    quizSession.speakResolved = true;
+                    if (micBtn) {
+                        micBtn.classList.remove('is-listening');
+                        micBtn.setAttribute('aria-pressed', 'false');
+                        micBtn.disabled = true;
+                    }
+                    skipBtn.disabled = true;
+                    presentQuizSequentialFeedback({ isCorrect: false, correctWordData: correctWord });
+                };
+            }
+            if (micBtn) {
+                const sessionSnap = quizSession;
+                const qIdxSnap = quizSession.currentIndex;
+                micBtn.onclick = () => {
+                    if (!quizSession || quizSession !== sessionSnap || quizSession.currentIndex !== qIdxSnap || quizAnswered || sessionSnap.speakResolved) return;
+                    if (OxSpeechRec.getState() === 'listening' || OxSpeechRec.getState() === 'starting') {
+                        OxSpeechRec.stop(false);
+                        return;
+                    }
+                    OxSpeechRec.start({
+                        onStateChange(st) {
+                            if (quizSession !== sessionSnap || quizSession.currentIndex !== qIdxSnap) return;
+                            const listening = st === 'listening' || st === 'starting';
+                            micBtn.classList.toggle('is-listening', listening);
+                            micBtn.setAttribute('aria-pressed', listening ? 'true' : 'false');
+                            if (micLabel && !sessionSnap.speakResolved) {
+                                micLabel.textContent = listening ? 'กำลังฟัง... แตะเพื่อหยุด' : 'แตะเพื่อพูด';
+                            }
+                        },
+                        onInterim(interimText) {
+                            if (quizSession !== sessionSnap || quizSession.currentIndex !== qIdxSnap || quizAnswered || sessionSnap.speakResolved) return;
+                            const prev = evaluateSpokenSentence(speakTarget.en, interimText);
+                            tokensEl?.querySelectorAll('.speak-word-tok').forEach((el, ti) => {
+                                const ws = prev.wordStates[ti];
+                                el.classList.toggle('is-match', ws === 'match');
+                                el.classList.toggle('is-near', ws === 'near');
+                                el.classList.remove('is-miss');
+                            });
+                            if (transcriptEl) {
+                                transcriptEl.classList.remove('is-pass', 'is-retry', 'is-error');
+                                transcriptEl.textContent = `🎤 "${interimText}"`;
+                            }
+                        },
+                        onFinal(alts) {
+                            if (quizSession !== sessionSnap || quizSession.currentIndex !== qIdxSnap || quizAnswered || sessionSnap.speakResolved) return;
+                            const res = evaluateSpokenSentence(speakTarget.en, alts);
+                            sessionSnap.speakAttempts = (sessionSnap.speakAttempts || 0) + 1;
+                            tokensEl?.querySelectorAll('.speak-word-tok').forEach((el, ti) => {
+                                const ws = res.wordStates[ti] || 'miss';
+                                el.classList.toggle('is-match', ws === 'match');
+                                el.classList.toggle('is-near', ws === 'near');
+                                el.classList.toggle('is-miss', ws === 'miss');
+                            });
+                            if (res.passed) {
+                                sessionSnap.speakResolved = true;
+                                micBtn.classList.remove('is-listening');
+                                micBtn.classList.add('is-passed');
+                                micBtn.setAttribute('aria-pressed', 'false');
+                                micBtn.disabled = true;
+                                if (micLabel) micLabel.textContent = 'พูดผ่านแล้ว ✓';
+                                if (skipBtn) skipBtn.disabled = true;
+                                if (transcriptEl) {
+                                    transcriptEl.classList.remove('is-retry', 'is-error');
+                                    transcriptEl.classList.add('is-pass');
+                                    transcriptEl.innerHTML = `<span>✓ "${escapeHtml(res.heardText)}"</span> <span class="speak-acc-pill">${res.accuracy}%</span>`;
+                                }
+                                presentQuizSequentialFeedback({ isCorrect: true, correctWordData: correctWord });
+                            } else if (sessionSnap.speakAttempts < (sessionSnap.speakMaxAttempts || 3)) {
+                                const left = (sessionSnap.speakMaxAttempts || 3) - sessionSnap.speakAttempts;
+                                SoundFX.review();
+                                if (transcriptEl) {
+                                    transcriptEl.classList.remove('is-pass', 'is-error');
+                                    transcriptEl.classList.add('is-retry');
+                                    transcriptEl.innerHTML = `<span>"${escapeHtml(res.heardText)}"</span> <span class="speak-acc-pill">${res.accuracy}%</span> <span class="speak-retry-hint">ลองพูดอีกครั้ง (เหลือ ${left} ครั้ง)</span>`;
+                                }
+                            } else {
+                                sessionSnap.speakResolved = true;
+                                micBtn.classList.remove('is-listening');
+                                micBtn.setAttribute('aria-pressed', 'false');
+                                micBtn.disabled = true;
+                                if (skipBtn) skipBtn.disabled = true;
+                                if (transcriptEl) {
+                                    transcriptEl.classList.remove('is-pass', 'is-retry');
+                                    transcriptEl.classList.add('is-error');
+                                    transcriptEl.innerHTML = `<span>"${escapeHtml(res.heardText)}"</span> <span class="speak-acc-pill">${res.accuracy}%</span>`;
+                                }
+                                presentQuizSequentialFeedback({ isCorrect: false, correctWordData: correctWord });
+                            }
+                        },
+                        onError({ code, message }) {
+                            if (quizSession !== sessionSnap || quizSession.currentIndex !== qIdxSnap || quizAnswered || sessionSnap.speakResolved) return;
+                            micBtn.classList.remove('is-listening');
+                            micBtn.setAttribute('aria-pressed', 'false');
+                            if (micLabel) micLabel.textContent = 'แตะเพื่อพูด';
+                            if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
+                                showToast(message);
+                                if (transcriptEl) {
+                                    transcriptEl.classList.remove('is-pass', 'is-retry');
+                                    transcriptEl.classList.add('is-error');
+                                    transcriptEl.textContent = `${message} — กด "ข้ามข้อนี้" เพื่อดำเนินการต่อ`;
+                                }
+                            } else if (transcriptEl) {
+                                transcriptEl.classList.remove('is-pass', 'is-retry');
+                                transcriptEl.classList.add('is-error');
+                                transcriptEl.textContent = message;
+                            }
+                        }
+                    });
+                };
+            }
+            return;
+        }
+
         quizOptions.hidden = false;
         if (spellingBox) spellingBox.hidden = true;
+        if (speakingBox) speakingBox.hidden = true;
 
         let options = [];
         if (qMode === 'confusables' && cfItem) {
@@ -6879,7 +7374,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // Beat 2: Highlight choices & dim unrelated distractors
-        if (qMode !== 'spelling') {
+        if (qMode !== 'spelling' && qMode !== 'speaking') {
             const buttons = quizOptions.querySelectorAll('.quiz-btn');
             buttons.forEach(btn => {
                 if (btn instanceof HTMLButtonElement) btn.disabled = true;
@@ -6942,7 +7437,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const cheers = ['ถูกต้อง! เก่งมาก', 'เป๊ะเลย! ยอดเยี่ยม', 'แม่นยำมาก!', 'เยี่ยมยอด!'];
                 const answerWordLabel = cfItem
                     ? cfItem.answer
-                    : ((qMode === 'choice' || qMode === 'listening') ? correctWordData.translation : correctWordData.word);
+                    : (qMode === 'speaking'
+                        ? (quizSession.speakTarget?.en || correctWordData.word)
+                        : ((qMode === 'choice' || qMode === 'listening') ? correctWordData.translation : correctWordData.word));
                 fbTitle.textContent = isCorrect
                     ? cheers[quizSession.currentIndex % cheers.length]
                     : `ยังไม่ถูก · เฉลย: ${answerWordLabel}`;
@@ -6963,7 +7460,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     const phon = correctWordData.phonetic ? ` (${correctWordData.phonetic})` : '';
                     const typedNote = (!isCorrect && typedText) ? ` · คุณพิมพ์: "${typedText}"` : '';
                     const exNote = (qMode === 'spelling' && correctWordData.example) ? ` · Ex: ${correctWordData.example}` : '';
-                    fbDetail.textContent = `${correctWordData.word}${phon} — ${correctWordData.translation}${typedNote}${exNote}`;
+                    fbDetail.textContent = qMode === 'speaking' && quizSession.speakTarget?.en
+                        ? `${quizSession.speakTarget.en} — ${quizSession.speakTarget.th || correctWordData.translation}`
+                        : `${correctWordData.word}${phon} — ${correctWordData.translation}${typedNote}${exNote}`;
                 }
             }
             if (fbNuance) {
@@ -7306,6 +7805,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!keyToIndex.has(key)) return;
         if (status !== 'known' && status !== 'review') return;
         wordStatus[key] = status;
+        wordStatusVersion++;
         storage.set(STORAGE.status, wordStatus);
         recordWordMastery(key, status);
         if (status === 'known') SoundFX.known();
@@ -7506,6 +8006,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             }
                         }
                         wordStatus = cleanStatus;
+                        wordStatusVersion++;
                         storage.set(STORAGE.status, wordStatus);
                     }
                     if (Array.isArray(parsed.sessions)) {
@@ -8030,11 +8531,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!keyToIndex.has(k) || !VALID_STATUS.includes(rVal)) continue;
                 if (!wordStatus[k]) {
                     wordStatus[k] = rVal;
+                    wordStatusVersion++;
                     wordsAdded++;
                 } else if (wordStatus[k] !== rVal) {
                     const rTs = toMs(remoteMastery[k]?.lastStudied);
                     const lTs = toMs(wordMastery[k]?.lastStudied);
-                    if (rTs > lTs) wordStatus[k] = rVal;
+                    if (rTs > lTs) {
+                        wordStatus[k] = rVal;
+                        wordStatusVersion++;
+                    }
                 }
             }
             storage.set(STORAGE.status, wordStatus);
@@ -10782,13 +11287,13 @@ document.addEventListener('DOMContentLoaded', () => {
             ${isRetry ? '<path d="M35 39l13 3M75 39l-13 3" stroke="#14532d" stroke-width="2.5" stroke-linecap="round"/>' : ''}
           </g>`;
         const beakMouth = isHappy
-          ? '<path d="M47 57c5 7 11 7 16 0Z" fill="url(#oxg-owl-beak)" stroke="#b45309" stroke-width="1.8" stroke-linejoin="round"/>'
+          ? '<path class="ox-mouth" d="M47 57c5 7 11 7 16 0Z" fill="url(#oxg-owl-beak)" stroke="#b45309" stroke-width="1.8" stroke-linejoin="round"/>'
           : isRetry
-            ? '<path d="M49 62c4-2.5 8-2.5 12 0" stroke="#b45309" stroke-width="2.4" stroke-linecap="round" fill="none"/>'
-            : '<path d="M50 57.5h10l-5 6.5-5-6.5Z" fill="url(#oxg-owl-beak)" stroke="#b45309" stroke-width="1.1" stroke-linejoin="round"/>';
+            ? '<path class="ox-mouth" d="M49 62c4-2.5 8-2.5 12 0" stroke="#b45309" stroke-width="2.4" stroke-linecap="round" fill="none"/>'
+            : '<path class="ox-mouth" d="M50 57.5h10l-5 6.5-5-6.5Z" fill="url(#oxg-owl-beak)" stroke="#b45309" stroke-width="1.1" stroke-linejoin="round"/>';
         return `${badgeHtml}<svg class="ox-mascot-svg" width="94" height="108" viewBox="0 0 110 124" fill="none" aria-hidden="true">
           ${sparklesSvg}
-          <ellipse cx="55" cy="115" rx="28" ry="6" fill="url(#oxg-shadow)"/>
+          <ellipse class="ox-shadow" cx="55" cy="115" rx="28" ry="6" fill="url(#oxg-shadow)"/>
           <g class="ox-body-float">
             <rect x="40" y="96" width="10" height="15" rx="5" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.1"/>
             <rect x="60" y="96" width="10" height="15" rx="5" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.1"/>
@@ -12043,7 +12548,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', () => {
         schedulePositionNodePopover();
         if (currentScreen === 'learn') scheduleUnitPathTrails();
-    });
+    }, { passive: true });
     window.addEventListener('scroll', schedulePositionNodePopover, { passive: true });
 
     /* =========================================================
@@ -12100,10 +12605,10 @@ document.addEventListener('DOMContentLoaded', () => {
         ${isRetry ? '<path d="M38 38.5l10 2.5M72 38.5l-10 2.5" stroke="#7c2d12" stroke-width="2.2" stroke-linecap="round"/>' : ''}
        </g>`;
         const mouthSvg = isHappy
-            ? '<path d="M44 58c6 8 16 8 22 0Z" fill="#e11d48" stroke="#9f1239" stroke-width="1.8" stroke-linejoin="round"/>'
+            ? '<path class="ox-mouth" d="M44 58c6 8 16 8 22 0Z" fill="#e11d48" stroke="#9f1239" stroke-width="1.8" stroke-linejoin="round"/>'
             : isRetry
-                ? '<path d="M47 63c4-3 12-3 16 0" stroke="#7c2d12" stroke-width="2.4" stroke-linecap="round" fill="none"/>'
-                : '<path d="M48 60c5 3.5 9 3.5 14 0" stroke="#7c2d12" stroke-width="2.4" stroke-linecap="round" fill="none"/>';
+                ? '<path class="ox-mouth" d="M47 63c4-3 12-3 16 0" stroke="#7c2d12" stroke-width="2.4" stroke-linecap="round" fill="none"/>'
+                : '<path class="ox-mouth" d="M48 60c5 3.5 9 3.5 14 0" stroke="#7c2d12" stroke-width="2.4" stroke-linecap="round" fill="none"/>';
         const headwear = p.turban
             ? `<ellipse cx="55" cy="24" rx="23" ry="13.5" fill="${p.turban}" stroke="#0369a1" stroke-width="1.4"/>
                <path d="M38 22c10-6 24-6 34 0" stroke="rgba(255,255,255,0.45)" stroke-width="2.2" stroke-linecap="round"/>
@@ -12127,14 +12632,14 @@ document.addEventListener('DOMContentLoaded', () => {
          <line x1="63" y1="49" x2="70" y2="43" stroke="rgba(255,255,255,0.75)" stroke-width="1.8" stroke-linecap="round"/>`
             : '';
         const armsSvg = isHappy
-            ? `<g class="ox-wing-l"><rect x="14" y="46" width="13" height="28" rx="6.5" transform="rotate(-28 20 60)" fill="${p.shirt}" stroke="${p.shirtStroke || '#1e293b'}" stroke-width="1.3"/></g>
-         <g class="ox-wing-r"><rect x="83" y="46" width="13" height="28" rx="6.5" transform="rotate(28 89 60)" fill="${p.shirt}" stroke="${p.shirtStroke || '#1e293b'}" stroke-width="1.3"/></g>`
+            ? `<g class="ox-wing-l"><rect x="17" y="54" width="13" height="28" rx="6.5" fill="${p.shirt}" stroke="${p.shirtStroke || '#1e293b'}" stroke-width="1.3"/></g>
+         <g class="ox-wing-r"><rect x="80" y="54" width="13" height="28" rx="6.5" fill="${p.shirt}" stroke="${p.shirtStroke || '#1e293b'}" stroke-width="1.3"/></g>`
             : `<g class="ox-wing-l"><rect x="19" y="70" width="13" height="24" rx="6.5" fill="${p.shirt}" stroke="${p.shirtStroke || '#1e293b'}" stroke-width="1.3"/></g>
          <g class="ox-wing-r"><rect x="78" y="70" width="13" height="24" rx="6.5" fill="${p.shirt}" stroke="${p.shirtStroke || '#1e293b'}" stroke-width="1.3"/></g>`;
 
         return `${badgeHtml}<svg class="ox-mascot-svg" width="94" height="108" viewBox="0 0 110 124" fill="none" aria-hidden="true">
       ${sparklesSvg}
-      <ellipse cx="55" cy="115" rx="28" ry="6" fill="url(#oxg-shadow)"/>
+      <ellipse class="ox-shadow" cx="55" cy="115" rx="28" ry="6" fill="url(#oxg-shadow)"/>
       <g class="ox-body-float">
         <rect x="37" y="96" width="13" height="17" rx="5" fill="${p.pants || '#334155'}"/>
         <rect x="60" y="96" width="13" height="17" rx="5" fill="${p.pants || '#334155'}"/>
@@ -12158,7 +12663,7 @@ document.addEventListener('DOMContentLoaded', () => {
     </svg>`;
     }
 
-    function renderClozeSceneSvg(wordObj) {
+    function renderClozeSceneSvg(wordObj, opts = {}) {
         const text = `${wordObj?.word || ''} ${wordObj?.example || ''}`.toLowerCase();
         const topic = wordObj?.topic || '';
         // 1. Food & Drink Model (Animated steam + liquid sparkle)
@@ -12267,7 +12772,11 @@ document.addEventListener('DOMContentLoaded', () => {
             </svg>`;
         }
         // 7. Communication & Cast Avatar Model
-        return renderCastAvatar(Math.abs((wordObj?.word || '').charCodeAt(0) || 0), 'calm');
+        const rawCast = opts?.castIdx;
+        const cIdx = (rawCast !== undefined && rawCast !== null && Number.isFinite(Number(rawCast)))
+            ? Number(rawCast)
+            : Math.abs((wordObj?.word || '').charCodeAt(0) || 0);
+        return `<button type="button" class="lesson-cast-avatar" data-cast-idx="${cIdx}" title="แตะเพื่อรับกำลังใจ">${renderCastAvatar(cIdx, 'calm')}</button>`;
     }
 
     // 2. Dotted Word Hints Lookup (OxWordHint)
@@ -12378,15 +12887,20 @@ document.addEventListener('DOMContentLoaded', () => {
         let popOpenedScrollY = 0;
         if (isStudySheet && !stageBody.dataset.gaScrollWired) {
             stageBody.dataset.gaScrollWired = '1';
+            let gaHintScrollRaf = 0;
             window.addEventListener('scroll', () => {
-                const openPop = stageBody.querySelector('.lesson-word-hint-popover:not([hidden])');
-                if (!openPop) return;
-                const ts = Number(openPop.dataset.openedAt || 0);
-                const sy = Number(openPop.dataset.openedScrollY || 0);
-                if (Date.now() - ts > 220 && Math.abs(window.scrollY - sy) > 20) {
-                    openPop.hidden = true;
-                    stageBody.querySelectorAll('.hint-word-btn.is-active').forEach(b => b.classList.remove('is-active'));
-                }
+                if (gaHintScrollRaf) return;
+                gaHintScrollRaf = requestAnimationFrame(() => {
+                    gaHintScrollRaf = 0;
+                    const openPop = stageBody.querySelector('.lesson-word-hint-popover:not([hidden])');
+                    if (!openPop) return;
+                    const ts = Number(openPop.dataset.openedAt || 0);
+                    const sy = Number(openPop.dataset.openedScrollY || 0);
+                    if (Date.now() - ts > 220 && Math.abs(window.scrollY - sy) > 20) {
+                        openPop.hidden = true;
+                        stageBody.querySelectorAll('.hint-word-btn.is-active').forEach(b => b.classList.remove('is-active'));
+                    }
+                });
             }, { passive: true });
         }
 
@@ -13899,6 +14413,227 @@ document.addEventListener('DOMContentLoaded', () => {
     return dp[m][n];
   }
 
+  const SPEAK_NUMBER_MAP = {
+    '0': 'zero', '1': 'one', '2': 'two', '3': 'three', '4': 'four',
+    '5': 'five', '6': 'six', '7': 'seven', '8': 'eight', '9': 'nine',
+    '10': 'ten', '11': 'eleven', '12': 'twelve', '13': 'thirteen', '14': 'fourteen',
+    '15': 'fifteen', '16': 'sixteen', '17': 'seventeen', '18': 'eighteen', '19': 'nineteen',
+    '20': 'twenty', '30': 'thirty', '40': 'forty', '50': 'fifty',
+    '60': 'sixty', '70': 'seventy', '80': 'eighty', '90': 'ninety', '100': 'one hundred'
+  };
+
+  const SPEAK_UK_US_CANON = {
+    colour: 'color', colours: 'colors',
+    centre: 'center', centres: 'centers',
+    favourite: 'favorite', favourites: 'favorites',
+    travelling: 'traveling', travelled: 'traveled', traveller: 'traveler',
+    practise: 'practice', practised: 'practiced', practising: 'practicing', practices: 'practices',
+    analyse: 'analyze', analysed: 'analyzed',
+    organise: 'organize', organised: 'organized',
+    realise: 'realize', realised: 'realized',
+    grey: 'gray', theatre: 'theater', programme: 'program',
+    behaviour: 'behavior', favour: 'favor', honour: 'honor', neighbour: 'neighbor'
+  };
+
+  const SPEAK_HOMOPHONE_GROUPS = [
+    ['to', 'too', 'two'],
+    ['for', 'four'],
+    ['hear', 'here'],
+    ['their', 'there', 'theyre'],
+    ['know', 'no'],
+    ['right', 'write'],
+    ['by', 'buy', 'bye'],
+    ['see', 'sea'],
+    ['one', 'won'],
+    ['wear', 'where'],
+    ['sun', 'son'],
+    ['wait', 'weight'],
+    ['hour', 'our'],
+    ['meet', 'meat'],
+    ['week', 'weak']
+  ];
+  /** @type {Map<string, number>} */
+  const SPEAK_HOMOPHONE_MAP = new Map();
+  SPEAK_HOMOPHONE_GROUPS.forEach((grp, idx) => grp.forEach(w => SPEAK_HOMOPHONE_MAP.set(w, idx)));
+
+  function normalizeSpeakFragment(raw) {
+    let s = String(raw || '').trim().toLowerCase()
+      .replace(/[’‘`]/g, "'")
+      .replace(/[“”"]/g, '');
+    for (const [rx, rep] of CONTRACTIONS_EXPAND) s = s.replace(rx, rep);
+    s = s
+      .replace(/\b(dont|doesnt|didnt|cant|wont|isnt|arent|wasnt|werent|havent|hasnt|im|youre)\b/g, (m) => {
+        const map = {
+          dont: 'do not', doesnt: 'does not', didnt: 'did not', cant: 'can not', wont: 'will not',
+          isnt: 'is not', arent: 'are not', wasnt: 'was not', werent: 'were not',
+          havent: 'have not', hasnt: 'has not', im: 'i am', youre: 'you are'
+        };
+        return map[m] || m;
+      })
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!s) return [];
+    const out = [];
+    for (const tok of s.split(' ')) {
+      const mapped = Object.prototype.hasOwnProperty.call(SPEAK_NUMBER_MAP, tok) ? SPEAK_NUMBER_MAP[tok] : tok;
+      for (const part of mapped.split(' ')) {
+        if (!part) continue;
+        out.push(Object.prototype.hasOwnProperty.call(SPEAK_UK_US_CANON, part) ? SPEAK_UK_US_CANON[part] : part);
+      }
+    }
+    return out;
+  }
+
+  function stripSpeakSuffix(tok) {
+    if (tok.endsWith('ing') && tok.length >= 6) return tok.slice(0, -3);
+    if (tok.endsWith('ied') && tok.length >= 5) return `${tok.slice(0, -3)}y`;
+    if (tok.endsWith('ed') && tok.length >= 5) return tok.slice(0, -2);
+    if (tok.endsWith('ies') && tok.length >= 5) return `${tok.slice(0, -3)}y`;
+    if (tok.endsWith('es') && tok.length >= 5) return tok.slice(0, -2);
+    if (tok.endsWith('s') && tok.length >= 4 && !tok.endsWith('ss')) return tok.slice(0, -1);
+    return tok;
+  }
+
+  function scoreSpeakTokenPair(expTok, spkTok) {
+    if (expTok === spkTok) return { status: 'match', score: 1.0 };
+    const hgExp = SPEAK_HOMOPHONE_MAP.get(expTok);
+    const hgSpk = SPEAK_HOMOPHONE_MAP.get(spkTok);
+    if (hgExp !== undefined && hgExp === hgSpk) return { status: 'match', score: 1.0 };
+    if (expTok.length >= 4 && spkTok.length >= 4 && editDistance(expTok, spkTok) <= 1) {
+      return { status: 'near', score: 0.75 };
+    }
+    const stemExp = stripSpeakSuffix(expTok);
+    const stemSpk = stripSpeakSuffix(spkTok);
+    if (stemExp.length >= 3 && stemExp === stemSpk) {
+      return { status: 'near', score: 0.75 };
+    }
+    return { status: 'miss', score: 0 };
+  }
+
+  /**
+   * Align spoken transcript(s) against an expected English sentence/word using contraction expansion,
+   * number/UK-US/homophone normalization, and word-level LCS + typo/inflection tolerance.
+   * @param {string} expectedEn
+   * @param {string|string[]} spokenOrAlts
+   */
+  function evaluateSpokenSentence(expectedEn, spokenOrAlts) {
+    const displayTokens = String(expectedEn || '').trim().split(/\s+/).filter(Boolean);
+    /** @type {{ tok: string, dispIdx: number }[]} */
+    const expectedNorm = [];
+    displayTokens.forEach((rawTok, dispIdx) => {
+      normalizeSpeakFragment(rawTok).forEach(tok => expectedNorm.push({ tok, dispIdx }));
+    });
+    const totalWords = expectedNorm.length;
+    const threshold = totalWords <= 2 ? 85 : 80;
+
+    const candidatesRaw = Array.isArray(spokenOrAlts) ? spokenOrAlts : [spokenOrAlts];
+    const candidates = candidatesRaw.map(s => String(s || '').trim()).filter(Boolean);
+    if (candidates.length === 0 || totalWords === 0) {
+      return {
+        accuracy: 0,
+        passed: false,
+        wordStates: displayTokens.map(() => 'miss'),
+        heardText: candidates[0] || '',
+        expectedTokens: displayTokens,
+        matchedCount: 0,
+        totalWords
+      };
+    }
+
+    let best = null;
+    for (const cand of candidates) {
+      const spkToks = normalizeSpeakFragment(cand);
+      const E = totalWords;
+      const S = spkToks.length;
+      const dp = Array.from({ length: E + 1 }, () => new Float64Array(S + 1));
+      for (let i = E - 1; i >= 0; i--) {
+        for (let j = S - 1; j >= 0; j--) {
+          const skipExp = dp[i + 1][j];
+          const skipSpk = dp[i][j + 1];
+          const pair = scoreSpeakTokenPair(expectedNorm[i].tok, spkToks[j]);
+          const take = pair.score > 0 ? (pair.score + dp[i + 1][j + 1]) : -1;
+          dp[i][j] = Math.max(skipExp, skipSpk, take);
+        }
+      }
+
+      /** @type {('match'|'near'|'miss')[]} */
+      const normStates = new Array(E).fill('miss');
+      let i = 0;
+      let j = 0;
+      let matchedWeight = 0;
+      let matchedCount = 0;
+      while (i < E && j < S) {
+        const pair = scoreSpeakTokenPair(expectedNorm[i].tok, spkToks[j]);
+        const take = pair.score > 0 ? (pair.score + dp[i + 1][j + 1]) : -1;
+        if (pair.score > 0 && Math.abs(dp[i][j] - take) < 1e-6) {
+          normStates[i] = /** @type {'match'|'near'} */ (pair.status);
+          matchedWeight += pair.score;
+          matchedCount++;
+          i++;
+          j++;
+        } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+          i++;
+        } else {
+          j++;
+        }
+      }
+
+      const wordStates = displayTokens.map((_, dIdx) => {
+        const sub = [];
+        for (let k = 0; k < E; k++) {
+          if (expectedNorm[k].dispIdx === dIdx) sub.push(normStates[k]);
+        }
+        if (sub.length === 0) return 'match';
+        if (sub.every(st => st === 'match')) return 'match';
+        if (sub.some(st => st === 'match' || st === 'near')) return 'near';
+        return 'miss';
+      });
+
+      const accuracy = Math.min(100, Math.round((matchedWeight / Math.max(1, totalWords)) * 100));
+      const res = {
+        accuracy,
+        passed: accuracy >= threshold,
+        wordStates,
+        heardText: cand,
+        expectedTokens: displayTokens,
+        matchedCount,
+        totalWords
+      };
+      if (!best || res.accuracy > best.accuracy || (res.accuracy === best.accuracy && res.matchedCount > best.matchedCount)) {
+        best = res;
+      }
+    }
+    return best;
+  }
+
+  function pickSpeakTargetForWord(wordObj, saltVal = 0) {
+    if (!wordObj) return { en: '', th: '' };
+    const candidates = [
+      pickWordSentenceVariant(wordObj, saltVal),
+      pickWordSentenceVariant(wordObj, saltVal + 1)
+    ];
+    for (const v of candidates) {
+      const en = String(v?.en || '').trim();
+      if (!en) continue;
+      const wc = en.split(/\s+/).filter(Boolean).length;
+      if (wc >= 2 && wc <= 10) {
+        return { en, th: String(v.th || wordObj.translation || '').trim() };
+      }
+    }
+    return {
+      en: String(wordObj.word || '').trim(),
+      th: String(wordObj.translation || '').trim()
+    };
+  }
+
+  /** @type {any} */ (window).OxSpeak = {
+    isAvailable: isSpeechRecAvailable,
+    evaluate: evaluateSpokenSentence,
+    stop: () => OxSpeechRec.stop(true),
+    getState: () => OxSpeechRec.getState()
+  };
+
   function gradeLessonTextAnswer(userText, expectedVariants, isThai = false, allowTypo = false) {
     const normUser = normalizeAnswerText(userText, isThai);
     if (!normUser) return { ok: false, nearMiss: false };
@@ -14374,34 +15109,35 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const distractorPool = unit.wordIndices.length >= 8 ? unit.wordIndices : pool;
     const listeningMutedNow = !listeningEnabled || Date.now() < lessonListeningMutedUntil;
+    const speakingAllowed = isSpeechRecAvailable() && speakingEnabled && Date.now() >= lessonSpeakingMutedUntil;
     const topicDialogues = OX_DIALOGUES_BY_TOPIC[unit.topicId] || OX_DIALOGUES_BY_TOPIC.basics;
     const stageOffset = Math.max(0, (unit.nodes || []).indexOf(stage)) + (roundNum - 1) * 5 + replaySalt * 3 + Math.floor(Math.random() * 7);
     const usedDialogues = new Set();
 
     const TIER_WEIGHTS = {
       lesson: {
-        1: { choice_bubble_match: 28, dialogue_complete: 16, listening_word_bank: 16, order_en_to_th: 14, sentence_cloze_inline: 12, pair_match: 12, order_th_to_en: 8, spelling_context: 6 },
-        2: { choice_bubble_match: 16, dialogue_complete: 16, listening_word_bank: 18, order_en_to_th: 12, sentence_cloze_inline: 18, pair_match: 12, order_th_to_en: 14, spelling_context: 10 },
-        3: { sentence_cloze_inline: 24, order_th_to_en: 18, spelling_context: 18, listening_word_bank: 16, dialogue_complete: 12, pair_match: 10, order_en_to_th: 8, choice_bubble_match: 8 },
-        4: { spelling_context: 24, sentence_cloze_inline: 24, order_th_to_en: 18, listening_word_bank: 16, dialogue_complete: 12, pair_match: 10, choice_bubble_match: 6, order_en_to_th: 4 }
+        1: { choice_bubble_match: 26, dialogue_complete: 16, listening_word_bank: 14, speak_repeat: 12, order_en_to_th: 14, sentence_cloze_inline: 12, pair_match: 12, order_th_to_en: 8, spelling_context: 6 },
+        2: { choice_bubble_match: 16, dialogue_complete: 16, listening_word_bank: 16, speak_repeat: 12, order_en_to_th: 12, sentence_cloze_inline: 18, pair_match: 12, order_th_to_en: 14, spelling_context: 10 },
+        3: { sentence_cloze_inline: 22, order_th_to_en: 18, spelling_context: 18, listening_word_bank: 14, speak_repeat: 14, dialogue_complete: 12, pair_match: 10, order_en_to_th: 8, choice_bubble_match: 8 },
+        4: { spelling_context: 24, sentence_cloze_inline: 22, order_th_to_en: 18, listening_word_bank: 14, speak_repeat: 14, dialogue_complete: 12, pair_match: 10, choice_bubble_match: 6, order_en_to_th: 4 }
       },
       review: {
-        1: { choice_bubble_match: 24, listening_word_bank: 18, dialogue_complete: 16, sentence_cloze_inline: 16, order_en_to_th: 14, pair_match: 14, spelling_context: 8 },
-        2: { sentence_cloze_inline: 22, listening_word_bank: 16, dialogue_complete: 16, order_en_to_th: 12, order_th_to_en: 14, pair_match: 12, spelling_context: 12, choice_bubble_match: 10 },
-        3: { sentence_cloze_inline: 24, order_th_to_en: 20, spelling_context: 20, listening_word_bank: 14, pair_match: 12, dialogue_complete: 10, choice_bubble_match: 6 },
-        4: { spelling_context: 26, sentence_cloze_inline: 24, order_th_to_en: 20, listening_word_bank: 14, dialogue_complete: 12, pair_match: 10 }
+        1: { choice_bubble_match: 22, listening_word_bank: 16, speak_repeat: 14, dialogue_complete: 16, sentence_cloze_inline: 16, order_en_to_th: 14, pair_match: 14, spelling_context: 8 },
+        2: { sentence_cloze_inline: 22, listening_word_bank: 16, speak_repeat: 14, dialogue_complete: 16, order_en_to_th: 12, order_th_to_en: 14, pair_match: 12, spelling_context: 12, choice_bubble_match: 10 },
+        3: { sentence_cloze_inline: 22, order_th_to_en: 20, spelling_context: 18, listening_word_bank: 14, speak_repeat: 14, pair_match: 12, dialogue_complete: 10, choice_bubble_match: 6 },
+        4: { spelling_context: 24, sentence_cloze_inline: 24, order_th_to_en: 20, listening_word_bank: 14, speak_repeat: 14, dialogue_complete: 12, pair_match: 10 }
       },
       boss: {
-        1: { choice_bubble_match: 20, dialogue_complete: 18, listening_word_bank: 18, sentence_cloze_inline: 18, order_en_to_th: 14, order_th_to_en: 12, pair_match: 10 },
-        2: { sentence_cloze_inline: 22, dialogue_complete: 18, listening_word_bank: 18, order_th_to_en: 16, order_en_to_th: 12, spelling_context: 12, pair_match: 10 },
-        3: { sentence_cloze_inline: 24, order_th_to_en: 20, spelling_context: 20, listening_word_bank: 16, dialogue_complete: 14, pair_match: 10 },
-        4: { spelling_context: 26, sentence_cloze_inline: 24, order_th_to_en: 20, listening_word_bank: 16, dialogue_complete: 14, pair_match: 10 }
+        1: { choice_bubble_match: 20, dialogue_complete: 18, listening_word_bank: 16, speak_repeat: 14, sentence_cloze_inline: 18, order_en_to_th: 14, order_th_to_en: 12, pair_match: 10 },
+        2: { sentence_cloze_inline: 22, dialogue_complete: 18, listening_word_bank: 16, speak_repeat: 14, order_th_to_en: 16, order_en_to_th: 12, spelling_context: 12, pair_match: 10 },
+        3: { sentence_cloze_inline: 22, order_th_to_en: 20, spelling_context: 18, listening_word_bank: 14, speak_repeat: 14, dialogue_complete: 14, pair_match: 10 },
+        4: { spelling_context: 24, sentence_cloze_inline: 22, order_th_to_en: 20, listening_word_bank: 14, speak_repeat: 14, dialogue_complete: 14, pair_match: 10 }
       },
       audio: {
-        1: { listening_word_bank: 68, choice_bubble_match: 18, dialogue_complete: 14 },
-        2: { listening_word_bank: 62, order_th_to_en: 18, sentence_cloze_inline: 12, choice_bubble_match: 8 },
-        3: { listening_word_bank: 56, sentence_cloze_inline: 20, order_th_to_en: 14, spelling_context: 10 },
-        4: { listening_word_bank: 52, spelling_context: 22, sentence_cloze_inline: 16, order_th_to_en: 10 }
+        1: { listening_word_bank: 60, speak_repeat: 16, choice_bubble_match: 14, dialogue_complete: 10 },
+        2: { listening_word_bank: 56, speak_repeat: 16, order_th_to_en: 14, sentence_cloze_inline: 10, choice_bubble_match: 8 },
+        3: { listening_word_bank: 50, speak_repeat: 16, sentence_cloze_inline: 18, order_th_to_en: 12, spelling_context: 10 },
+        4: { listening_word_bank: 46, speak_repeat: 16, spelling_context: 20, sentence_cloze_inline: 14, order_th_to_en: 10 }
       }
     };
 
@@ -14414,6 +15150,7 @@ document.addEventListener('DOMContentLoaded', () => {
       spelling_context: difficultyTier >= 3 ? 3 : 2,
       choice_bubble_match: difficultyTier === 1 ? 3 : 2,
       listening_word_bank: stage.nodeType === 'audio' ? totalQ : 2,
+      speak_repeat: 2,
       sentence_cloze_inline: 3,
       order_en_to_th: 2,
       order_th_to_en: 2
@@ -14422,6 +15159,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const pickWeightedMode = (excludeModes = []) => {
       const entries = Object.entries(weightTable).filter(([modeName]) => {
         if (listeningMutedNow && modeName === 'listening_word_bank') return false;
+        if (!speakingAllowed && modeName === 'speak_repeat') return false;
         if (excludeModes.includes(modeName)) return false;
         if (modeName === 'dialogue_complete' && topicDialogues.length === 0) return false;
         if (modeName === 'pair_match' && pool.length < 3) return false;
@@ -14430,7 +15168,11 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       const activeEntries = entries.length > 0
         ? entries
-        : Object.entries(weightTable).filter(([modeName]) => !(listeningMutedNow && modeName === 'listening_word_bank'));
+        : Object.entries(weightTable).filter(([modeName]) => {
+            if (listeningMutedNow && modeName === 'listening_word_bank') return false;
+            if (!speakingAllowed && modeName === 'speak_repeat') return false;
+            return true;
+          });
       const totalW = activeEntries.reduce((sum, [, wVal]) => sum + wVal, 0) || 1;
       let r = Math.random() * totalW;
       for (const [modeName, wVal] of activeEntries) {
@@ -14446,6 +15188,9 @@ document.addEventListener('DOMContentLoaded', () => {
       let picked = pickWeightedMode(stage.nodeType === 'audio' ? [] : [plannedModes[pos - 1]]);
       if (listeningMutedNow && picked === 'listening_word_bank') {
         picked = difficultyTier >= 3 ? 'order_th_to_en' : 'sentence_cloze_inline';
+      }
+      if (!speakingAllowed && picked === 'speak_repeat') {
+        picked = difficultyTier >= 3 ? 'order_th_to_en' : 'choice_bubble_match';
       }
       modeCounts[picked] = (modeCounts[picked] || 0) + 1;
       plannedModes.push(picked);
@@ -14488,6 +15233,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (modeName === 'sentence_cloze_inline') return Boolean(findBestClozeVariant(w, salt));
       if (modeName === 'spelling_context') return !w.word.includes(' ') && w.word.length <= 13;
       if (modeName === 'listening_word_bank') return collectCompleteListeningPhrases(w, difficultyTier).length > 0 || tokenizeEnglishSentence(w.example || '').length >= 2;
+      if (modeName === 'speak_repeat') return speakingAllowed && Boolean(w.word);
       return true;
     };
     for (let p = 0; p < plannedModes.length; p++) {
@@ -14520,6 +15266,29 @@ document.addEventListener('DOMContentLoaded', () => {
       if (desired === 'listening_word_bank') {
         steps.push({ ...buildListeningStepData(idx, distractorPool, distSalt, difficultyTier), castIdx: pos });
         return;
+      }
+
+      if (desired === 'speak_repeat') {
+        if (!speakingAllowed) {
+          desired = 'choice_bubble_match';
+        } else {
+          const tgt = pickSpeakTargetForWord(w, distSalt);
+          steps.push({
+            type: 'speak_repeat',
+            wordIdx: idx,
+            targetEn: tgt.en,
+            targetTh: tgt.th,
+            castIdx: pos,
+            attempts: 0,
+            maxAttempts: 3,
+            bestAcc: 0,
+            lastHeard: '',
+            lastEval: null,
+            passed: false,
+            requeued: false
+          });
+          return;
+        }
       }
 
       if (desired === 'dialogue_complete' && topicDialogues.length > 0 && usedDialogues.size < topicDialogues.length) {
@@ -14768,8 +15537,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const streakAfter = Number(wordMastery[key]?.streak || 0);
       if (isCorrect && (wordStatus[key] !== 'review' || streakAfter >= 2)) {
         wordStatus[key] = 'known';
+        wordStatusVersion++;
       } else if (!isCorrect) {
         wordStatus[key] = 'review';
+        wordStatusVersion++;
       }
       storage.set(STORAGE.status, wordStatus);
     }
@@ -14966,6 +15737,8 @@ document.addEventListener('DOMContentLoaded', () => {
       ready = step._useKeyboard ? Boolean(String(step.keyboardVal || '').trim()) : (step.selectedChoice !== null && step.selectedChoice !== undefined);
     } else if (step.type === 'spelling_context') {
       ready = Boolean(String(step.keyboardVal || '').trim());
+    } else if (step.type === 'speak_repeat') {
+      ready = Boolean(step.passed || step.attempts > 0);
     } else if (step.type === 'order_en_to_th' || step.type === 'order_th_to_en' || step.type === 'listening_word_bank') {
       ready = step._useKeyboard ? Boolean(String(step.keyboardVal || '').trim()) : (Array.isArray(step.chosenIds) && step.chosenIds.length > 0);
     }
@@ -15003,7 +15776,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (actBar) actBar.hidden = false;
     if (skipBtn) {
-      skipBtn.textContent = step.type === 'listening_word_bank' ? 'ตอนนี้ไม่สะดวกฟัง' : 'ข้าม';
+      if (step.type === 'listening_word_bank') skipBtn.textContent = 'ตอนนี้ไม่สะดวกฟัง';
+      else if (step.type === 'speak_repeat') skipBtn.textContent = 'ตอนนี้ไม่สะดวกพูด';
+      else skipBtn.textContent = 'ข้าม';
     }
 
     const supportsToggle = step.type === 'order_th_to_en' || step.type === 'listening_word_bank'
@@ -15051,7 +15826,7 @@ document.addEventListener('DOMContentLoaded', () => {
       bankEl.insertAdjacentElement('afterend', kbdHintEl);
     }
 
-    const renderTokens = (animateFlip = false) => {
+    const renderTokens = (animateFlip = false, justAdded = false) => {
       const prevRects = animateFlip
         ? OxMotion.snapshotRects(container, '.wb-tile[data-tok-id]:not(.is-ghost)', 'data-tok-id')
         : null;
@@ -15062,7 +15837,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const tilesHtml = step.chosenIds.map((id, orderPos) => {
           const item = step.bankItems.find(b => b.id === id);
           if (!item) return '';
-          const popCls = orderPos === step.chosenIds.length - 1 ? ' is-in-tray' : '';
+          const popCls = (justAdded && orderPos === step.chosenIds.length - 1) ? ' is-in-tray' : '';
           return `<button type="button" class="wb-tile${popCls}" data-tray-pos="${orderPos}" data-tok-id="${id}" ${activeLesson?.awaitingNext ? 'disabled' : ''}>${escapeHtml(item.text)}</button>`;
         }).join('');
         const clearBtnHtml = (step.chosenIds.length >= 2 && !activeLesson?.awaitingNext)
@@ -15110,7 +15885,7 @@ document.addEventListener('DOMContentLoaded', () => {
         step._kbdBuffer = '';
         flushTileSpeechQueue(true);
         SoundFX.tileDrop();
-        renderTokens(true);
+        renderTokens(true, false);
         syncLessonCheckButton();
       });
 
@@ -15121,7 +15896,7 @@ document.addEventListener('DOMContentLoaded', () => {
           step.chosenIds.splice(pos, 1);
           step._kbdBuffer = '';
           SoundFX.tileDrop();
-          renderTokens(true);
+          renderTokens(true, false);
           syncLessonCheckButton();
         });
       });
@@ -15138,7 +15913,7 @@ document.addEventListener('DOMContentLoaded', () => {
               const tok = step.bankItems.find(b => b.id === id);
               if (tok) speakWordBankTile(tok.text);
             }
-            renderTokens(true);
+            renderTokens(true, true);
             syncLessonCheckButton();
           }
         });
@@ -15146,7 +15921,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     step._rerenderBank = renderTokens;
-    renderTokens(false);
+    renderTokens(false, false);
   }
 
   function updateLessonAccuracyPill(accPill, acc) {
@@ -15185,6 +15960,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let lessonTransitionTimer = 0;
   function transitionToNextLessonStep() {
     if (!activeLesson || activeLesson._isTransitioning) return;
+    OxSpeechRec.stop(true);
     activeLesson._isTransitioning = true;
     safeCancelSpeech();
     stopActiveAudioPlayback();
@@ -15280,7 +16056,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (bits.length === 0) return '';
       return `
         <div class="lesson-coach-wrap">
-          <button type="button" class="lesson-coach-toggle" aria-expanded="false">💡 ดูไวยากรณ์ & เคล็ดลับ</button>
+          <button type="button" class="lesson-coach-toggle" aria-expanded="false">💡 ดูไวยากรณ์ & เคล็ดลับ ▾</button>
           <div class="lesson-coach-drawer" hidden>${bits.join('')}</div>
         </div>`;
     };
@@ -15292,6 +16068,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const open = drawer.hidden;
           drawer.hidden = !open;
           btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          btn.textContent = open ? '💡 ซ่อนไวยากรณ์ & เคล็ดลับ ▴' : '💡 ดูไวยากรณ์ & เคล็ดลับ ▾';
           SoundFX.tick();
         });
       }
@@ -15463,6 +16240,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const k = keyOf(w);
         if (k) {
           wordStatus[k] = 'known';
+          wordStatusVersion++;
           storage.set(STORAGE.status, wordStatus);
           recordWordMastery(k, 'known');
         }
@@ -15519,6 +16297,7 @@ document.addEventListener('DOMContentLoaded', () => {
           step.selectedLeftId = null;
           step.selectedRightId = null;
           SoundFX.known(Math.min(5, step.matchedIds.length));
+          OxMotion.burst(rightBtn || leftBtn, { colors: ['#22c55e', '#facc15', '#38bdf8'], count: 6, spread: 38 });
           const matchedPair = byId.get(leftId);
           if (matchedPair) speakWordBankTile(matchedPair.en);
           if (leftBtn) {
@@ -15556,10 +16335,13 @@ document.addEventListener('DOMContentLoaded', () => {
           step.selectedRightId = null;
           SoundFX.review();
           [leftBtn, rightBtn].forEach(el => {
-            if (!el) return;
-            el.classList.remove('is-selected');
+            if (!(el instanceof HTMLElement)) return;
+            const anyEl = /** @type {any} */ (el);
+            clearTimeout(anyEl._mismatchTimer);
+            el.classList.remove('is-selected', 'is-mismatch');
+            void el.offsetWidth;
             el.classList.add('is-mismatch');
-            setTimeout(() => el.classList.remove('is-mismatch'), 380);
+            anyEl._mismatchTimer = setTimeout(() => el.classList.remove('is-mismatch'), 380);
           });
         }
       };
@@ -15578,6 +16360,9 @@ document.addEventListener('DOMContentLoaded', () => {
           } else {
             step.selectedRightId = step.selectedRightId === pid ? null : pid;
             body.querySelectorAll('.lesson-pair-tile.is-right').forEach(b => b.classList.toggle('is-selected', b instanceof HTMLElement && b.dataset.pairId === step.selectedRightId));
+          }
+          if ((side === 'left' && step.selectedLeftId) || (side === 'right' && step.selectedRightId)) {
+            OxMotion.springPop(btn);
           }
           SoundFX.tick();
           tryResolvePair();
@@ -15675,6 +16460,8 @@ document.addEventListener('DOMContentLoaded', () => {
             OxMotion.springPop(replyBubble);
           }
           OxMotion.springPop(btn);
+          const av = body.querySelector('.lesson-cast-avatar');
+          if (av instanceof HTMLElement) OxMotion.pulseClass(av, 'is-listening-nod', 320);
           SoundFX.tick();
           syncLessonCheckButton();
         });
@@ -15702,7 +16489,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${step.clozeContextTag ? `<span class="lesson-prompt-tag">${escapeHtml(step.clozeContextTag)}${retryTag}</span>` : (retryTag ? `<span class="lesson-prompt-tag">ทบทวนอีกครั้ง</span>` : '')}
                 <h2 class="lesson-prompt-heading">เติมในช่องว่าง</h2>
                 <div class="lesson-cloze-scene">
-                    <div class="lesson-cloze-illustration">${renderClozeSceneSvg(w)}</div>
+                    <div class="lesson-cloze-illustration">${renderClozeSceneSvg(w, { castIdx: step.castIdx })}</div>
                     <div class="lesson-cloze-text-wrap">
                         <div class="lesson-cloze-sentence">${renderHintableSentenceHtml(step.maskedSentence, true)}</div>
                         <p class="lesson-question-sub">${escapeHtml(step.subTranslation || w.exampleTranslation || w.translation)}</p>
@@ -15737,15 +16524,203 @@ document.addEventListener('DOMContentLoaded', () => {
             body.querySelectorAll('.lesson-opt-btn').forEach(b => b.classList.toggle('is-selected', b instanceof HTMLElement && Number(b.dataset.optIdx) === optIdx));
             if (slotEl instanceof HTMLElement && wordsData[optIdx]) {
               slotEl.textContent = fmtClozeText(wordsData[optIdx].word);
-              slotEl.classList.add('is-filled');
+              slotEl.classList.remove('is-slot-snap', 'is-correct', 'is-wrong');
+              void slotEl.offsetWidth;
+              slotEl.classList.add('is-filled', 'is-slot-snap');
               OxMotion.springPop(slotEl);
             }
             OxMotion.springPop(btn);
+            const av = body.querySelector('.lesson-cast-avatar');
+            if (av instanceof HTMLElement) OxMotion.pulseClass(av, 'is-listening-nod', 320);
             SoundFX.tick();
             if (!isSoundMuted && wordsData[optIdx]?.word) {
               speakWordBankTile(wordsData[optIdx].word);
             }
             syncLessonCheckButton();
+          });
+        });
+      }
+      return;
+    }
+
+    // --- SPEAK & REPEAT (OxSpeak Mic Practice) ---
+    if (step.type === 'speak_repeat') {
+      const dispTokens = String(step.targetEn || w.word).trim().split(/\s+/).filter(Boolean);
+      const prevStates = step.lastEval?.wordStates || [];
+      const tokensHtml = dispTokens.map((tok, i) => {
+        const ws = prevStates[i];
+        const cls = ws === 'match' ? ' is-match' : (ws === 'near' ? ' is-near' : (ws === 'miss' ? ' is-miss' : ''));
+        return `<span class="speak-word-tok${cls}" data-tok-idx="${i}">${escapeHtml(tok)}</span>`;
+      }).join(' ');
+      const promptHeading = dispTokens.length <= 1 ? 'อ่านออกเสียงคำนี้' : 'อ่านออกเสียงประโยคนี้';
+      const maxAtt = step.maxAttempts || 3;
+      const leftAtt = Math.max(0, maxAtt - (step.attempts || 0));
+      const initialTranscript = step.passed && step.lastHeard
+        ? `<span>✓ "${escapeHtml(step.lastHeard)}"</span> <span class="speak-acc-pill">${step.bestAcc || 100}%</span>`
+        : (step.lastHeard
+          ? `<span>"${escapeHtml(step.lastHeard)}"</span> <span class="speak-acc-pill">${step.lastEval?.accuracy ?? 0}%</span>`
+          : 'กดปุ่มไมโครโฟนแล้วพูดให้ชัดเจน');
+      const transcriptCls = step.passed ? ' is-pass' : (step.attempts > 0 ? ' is-retry' : '');
+
+      body.innerHTML = `
+        <span class="lesson-prompt-tag">🎙️ ฝึกพูดออกเสียง${retryTag}</span>
+        <h2 class="lesson-prompt-heading">${promptHeading}</h2>
+        <div class="lesson-cast-row">
+          <button type="button" class="lesson-cast-avatar${step.passed ? ' mood-happy' : ''}" data-cast-idx="${Number(step.castIdx || 0)}" title="แตะเพื่อรับกำลังใจ">${renderCastAvatar(step.castIdx, step.passed ? 'happy' : 'calm')}</button>
+          <div class="lesson-speech-bubble">
+            <div class="lesson-audio-tools">
+              <button type="button" class="glass-btn-icon small speak-btn lesson-speak-btn" title="ฟังเสียงประโยค (กด R)" aria-label="ฟังเสียงประโยค (กด R)">${oxIcon('speaker', 15)}</button>
+              <button type="button" class="glass-btn-icon small lesson-speak-slow-btn" title="ฟังช้า 0.62x (กด S)" aria-label="ฟังเสียงช้า (กด S)">${oxIcon('clock', 15)}</button>
+            </div>
+            <div class="speak-target-sentence" aria-live="polite">${tokensHtml}</div>
+            <div class="speak-target-th">${escapeHtml(step.targetTh || w.translation || '')}</div>
+          </div>
+        </div>
+        <div class="lesson-speak-stage">
+          <div class="speak-mic-stage">
+            <button type="button" class="lesson-mic-btn${step.passed ? ' is-passed' : ''}" aria-pressed="false" ${step.passed ? 'disabled' : ''}>
+              <span class="mic-pulse-ring" aria-hidden="true"></span>
+              <span class="mic-btn-ico" aria-hidden="true">${oxIcon('mic', 22)}</span>
+              <span class="mic-btn-label">${step.passed ? 'พูดผ่านแล้ว ✓' : 'แตะเพื่อพูด (กด Space)'}</span>
+            </button>
+            <div class="speak-live-transcript${transcriptCls}" aria-live="polite">${initialTranscript}</div>
+            <div class="speak-retry-hint"${step.attempts > 0 && !step.passed && leftAtt > 0 ? '' : ' hidden'}>${step.attempts > 0 && !step.passed && leftAtt > 0 ? `เกือบได้แล้ว! ความแม่นยำ ${step.lastEval?.accuracy ?? 0}% — ลองพูดอีกครั้งนะ (เหลือ ${leftAtt} ครั้ง)` : ''}</div>
+          </div>
+        </div>
+      `;
+
+      const spkBtn = body.querySelector('.lesson-speak-btn');
+      const slowBtn = body.querySelector('.lesson-speak-slow-btn');
+      const micBtn = /** @type {HTMLButtonElement|null} */ (body.querySelector('.lesson-mic-btn'));
+      const micLabel = body.querySelector('.mic-btn-label');
+      const transcriptEl = body.querySelector('.speak-live-transcript');
+      const retryHintEl = /** @type {HTMLElement|null} */ (body.querySelector('.speak-retry-hint'));
+      const tokenEls = body.querySelectorAll('.speak-word-tok');
+
+      spkBtn?.addEventListener('click', () => speakWordOverride(step.targetEn, true, spkBtn));
+      slowBtn?.addEventListener('click', () => speakWordOverride(step.targetEn, true, slowBtn, { rate: 0.62 }));
+      tokenEls.forEach((tokEl, idx) => {
+        tokEl.addEventListener('click', () => {
+          if (dispTokens[idx]) speakWordBankTile(dispTokens[idx]);
+        });
+      });
+
+      if (!step.passed && !isSoundMuted) {
+        speakWordOverride(step.targetEn, false, spkBtn);
+      }
+
+      if (micBtn) {
+        const lessonSnap = activeLesson;
+        micBtn.addEventListener('click', () => {
+          if (!activeLesson || activeLesson !== lessonSnap || activeLesson.queue[activeLesson.index] !== step || activeLesson.awaitingNext || step.passed) return;
+          if (OxSpeechRec.getState() === 'listening' || OxSpeechRec.getState() === 'starting') {
+            OxSpeechRec.stop(false);
+            return;
+          }
+          OxSpeechRec.start({
+            onStateChange(st) {
+              if (!activeLesson || activeLesson !== lessonSnap || activeLesson.queue[activeLesson.index] !== step) return;
+              const listening = st === 'listening' || st === 'starting';
+              micBtn.classList.toggle('is-listening', listening);
+              micBtn.setAttribute('aria-pressed', listening ? 'true' : 'false');
+              if (micLabel && !step.passed) {
+                micLabel.textContent = listening ? 'กำลังฟัง... แตะเพื่อหยุด' : 'แตะเพื่อพูด (กด Space)';
+              }
+            },
+            onInterim(interimText) {
+              if (!activeLesson || activeLesson !== lessonSnap || activeLesson.queue[activeLesson.index] !== step || activeLesson.awaitingNext) return;
+              const preview = evaluateSpokenSentence(step.targetEn, interimText);
+              tokenEls.forEach((el, ti) => {
+                const ws = preview.wordStates[ti];
+                el.classList.toggle('is-match', ws === 'match');
+                el.classList.toggle('is-near', ws === 'near');
+                el.classList.remove('is-miss');
+              });
+              if (transcriptEl) {
+                transcriptEl.classList.remove('is-pass', 'is-retry', 'is-error');
+                transcriptEl.textContent = `🎤 "${interimText}"`;
+              }
+            },
+            onFinal(alts) {
+              if (!activeLesson || activeLesson !== lessonSnap || activeLesson.queue[activeLesson.index] !== step || activeLesson.awaitingNext) return;
+              const evalRes = evaluateSpokenSentence(step.targetEn, alts);
+              step.attempts = (step.attempts || 0) + 1;
+              step.bestAcc = Math.max(step.bestAcc || 0, evalRes.accuracy);
+              step.lastHeard = evalRes.heardText;
+              step.lastEval = evalRes;
+
+              tokenEls.forEach((el, ti) => {
+                const ws = evalRes.wordStates[ti] || 'miss';
+                el.classList.toggle('is-match', ws === 'match');
+                el.classList.toggle('is-near', ws === 'near');
+                el.classList.toggle('is-miss', ws === 'miss');
+              });
+
+              if (evalRes.passed) {
+                step.passed = true;
+                micBtn.classList.remove('is-listening');
+                micBtn.classList.add('is-passed');
+                micBtn.setAttribute('aria-pressed', 'false');
+                micBtn.disabled = true;
+                if (micLabel) micLabel.textContent = 'พูดผ่านแล้ว ✓';
+                if (transcriptEl) {
+                  transcriptEl.classList.remove('is-retry', 'is-error');
+                  transcriptEl.classList.add('is-pass');
+                  transcriptEl.innerHTML = `<span>✓ "${escapeHtml(evalRes.heardText)}"</span> <span class="speak-acc-pill">${evalRes.accuracy}%</span>`;
+                }
+                if (retryHintEl) retryHintEl.hidden = true;
+                handleLessonCheck(false);
+              } else if (step.attempts < maxAtt) {
+                const left = maxAtt - step.attempts;
+                SoundFX.review();
+                if (transcriptEl) {
+                  transcriptEl.classList.remove('is-pass', 'is-error');
+                  transcriptEl.classList.add('is-retry');
+                  transcriptEl.innerHTML = `<span>"${escapeHtml(evalRes.heardText)}"</span> <span class="speak-acc-pill">${evalRes.accuracy}%</span>`;
+                }
+                if (retryHintEl) {
+                  retryHintEl.textContent = `เกือบได้แล้ว! ความแม่นยำ ${evalRes.accuracy}% — ลองพูดอีกครั้งนะ (เหลือ ${left} ครั้ง)`;
+                  retryHintEl.hidden = false;
+                }
+                const av = body.querySelector('.lesson-cast-avatar');
+                if (av instanceof HTMLElement) {
+                  const cIdx = Number(av.dataset.castIdx ?? step.castIdx ?? 0);
+                  av.innerHTML = renderCastAvatar(cIdx, 'retry', 'อีกนิดเดียว!');
+                  av.classList.remove('mood-happy');
+                  av.classList.add('mood-retry');
+                  OxMotion.springPop(av);
+                }
+                syncLessonCheckButton();
+              } else {
+                micBtn.classList.remove('is-listening');
+                micBtn.setAttribute('aria-pressed', 'false');
+                micBtn.disabled = true;
+                if (transcriptEl) {
+                  transcriptEl.classList.remove('is-pass', 'is-retry');
+                  transcriptEl.classList.add('is-error');
+                  transcriptEl.innerHTML = `<span>"${escapeHtml(evalRes.heardText)}"</span> <span class="speak-acc-pill">${evalRes.accuracy}%</span>`;
+                }
+                if (retryHintEl) retryHintEl.hidden = true;
+                handleLessonCheck(false);
+              }
+            },
+            onError({ code, message }) {
+              if (!activeLesson || activeLesson !== lessonSnap || activeLesson.queue[activeLesson.index] !== step || activeLesson.awaitingNext) return;
+              micBtn.classList.remove('is-listening');
+              micBtn.setAttribute('aria-pressed', 'false');
+              if (micLabel && !step.passed) micLabel.textContent = 'แตะเพื่อพูด (กด Space)';
+              if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
+                lessonSpeakingMutedUntil = Date.now() + 15 * 60 * 1000;
+                showToast(message);
+                swapSpeakingStepToReading(step);
+                return;
+              }
+              if (transcriptEl) {
+                transcriptEl.classList.remove('is-pass', 'is-retry');
+                transcriptEl.classList.add('is-error');
+                transcriptEl.textContent = message;
+              }
+            }
           });
         });
       }
@@ -15882,6 +16857,8 @@ document.addEventListener('DOMContentLoaded', () => {
         step.selectedChoice = chosenIdx;
         body.querySelectorAll('.lesson-opt-btn').forEach(b => b.classList.toggle('is-selected', b instanceof HTMLElement && Number(b.dataset.optIdx) === chosenIdx));
         OxMotion.springPop(btn);
+        const av = body.querySelector('.lesson-cast-avatar');
+        if (av instanceof HTMLElement) OxMotion.pulseClass(av, 'is-listening-nod', 320);
         SoundFX.tick();
         if (isEnOptions && !isSoundMuted && wordsData[chosenIdx]?.word) {
           speakWordBankTile(wordsData[chosenIdx].word);
@@ -16010,6 +16987,18 @@ document.addEventListener('DOMContentLoaded', () => {
       };
     }
 
+    if (step.type === 'speak_repeat') {
+      const ok = !isSkip && Boolean(step.passed);
+      return {
+        isCorrect: ok,
+        nearMiss: false,
+        correctDisplay: step.targetEn,
+        feedbackDetail: step.targetTh || w.translation,
+        speakText: step.targetEn,
+        wordObj: w
+      };
+    }
+
     return { isCorrect: false, nearMiss: false, correctDisplay: w.word, feedbackDetail: w.translation, speakText: w.word, wordObj: w };
   }
 
@@ -16030,10 +17019,18 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!(av instanceof HTMLElement)) return;
       const cIdx = Number(av.dataset.castIdx ?? step.castIdx ?? idx);
       av.innerHTML = renderCastAvatar(cIdx, evalRes.isCorrect ? 'happy' : 'retry', idx === 0 ? reactLabel : '');
-      av.classList.remove('mood-happy', 'mood-retry');
+      av.classList.remove('mood-happy', 'mood-retry', 'is-listening-nod');
       av.classList.add(evalRes.isCorrect ? 'mood-happy' : 'mood-retry');
       OxMotion.springPop(av);
     });
+
+    const illEl = body.querySelector('.lesson-cloze-illustration');
+    if (illEl instanceof HTMLElement && !illEl.querySelector('.lesson-cast-avatar')) {
+      illEl.classList.remove('is-scene-correct', 'is-scene-wrong');
+      void illEl.offsetWidth;
+      illEl.classList.add(evalRes.isCorrect ? 'is-scene-correct' : 'is-scene-wrong');
+      if (evalRes.isCorrect) OxMotion.springPop(illEl);
+    }
 
     const comboPillEl = $('lesson-combo-pill');
     if (comboPillEl) {
@@ -16090,6 +17087,8 @@ document.addEventListener('DOMContentLoaded', () => {
         ? (step.targetSurface.charAt(0).toUpperCase() + step.targetSurface.slice(1))
         : step.targetSurface;
       slot.textContent = dispTarget;
+      slot.classList.remove('is-slot-snap', 'is-correct', 'is-wrong');
+      void /** @type {HTMLElement} */ (slot).offsetWidth;
       slot.classList.add('is-filled', evalRes.isCorrect ? 'is-correct' : 'is-wrong');
     }
     const replyBubble = body.querySelector('[data-reply-preview]');
@@ -16099,79 +17098,104 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function buildReadingSwapStep(wordIdx, saltVal, castIdx, requeued) {
+    if (!activeLesson) return null;
+    const tierNow = activeLesson.difficultyTier || 1;
+    const fw = wordsData[wordIdx];
+    const dist = pickDistractorIndices(wordIdx, activeLesson.unit.wordIndices, tierNow === 1 ? 2 : 3, saltVal, tierNow);
+    if (fw) {
+      const cloze = findBestClozeVariant(fw, saltVal);
+      if (cloze && cloze.surface.toLowerCase() === fw.word.toLowerCase()) {
+        return {
+          type: 'sentence_cloze_inline',
+          wordIdx,
+          maskedSentence: cloze.masked,
+          targetSurface: cloze.surface,
+          subTranslation: cloze.thText,
+          clozeContextTag: cloze.tag,
+          clozeSource: cloze.source,
+          options: shuffle([wordIdx, ...dist]),
+          selectedChoice: null,
+          keyboardVal: '',
+          _useKeyboard: false,
+          castIdx,
+          requeued
+        };
+      }
+      const sentVar = pickWordSentenceVariant(fw, saltVal);
+      const enToks = tokenizeEnglishSentence(sentVar.en);
+      if (enToks.length >= 2 && sentVar.th && tierNow >= 2) {
+        const wb = createWordBankData(enToks, wordIdx, activeLesson.unit.wordIndices, false, saltVal);
+        return {
+          type: 'order_th_to_en',
+          wordIdx,
+          promptTh: sentVar.th,
+          answerEn: sentVar.en,
+          sentenceSource: sentVar.source,
+          answerTokens: wb.answerTokens,
+          bankItems: wb.bankItems,
+          expectedVariants: [sentVar.en, enToks.join(' ')],
+          chosenIds: [],
+          keyboardVal: '',
+          _useKeyboard: false,
+          castIdx,
+          requeued
+        };
+      }
+      const anglePick = pickChoiceBubbleVariant(fw, saltVal, tierNow);
+      return {
+        type: 'choice_bubble_match',
+        ...anglePick,
+        wordIdx,
+        options: shuffle([wordIdx, ...dist]),
+        selectedChoice: null,
+        castIdx,
+        requeued
+      };
+    }
+    return {
+      type: 'choice_bubble_match',
+      quizAngle: 'en_to_th',
+      direction: 'en_to_th',
+      wordIdx,
+      options: shuffle([wordIdx, ...dist]),
+      selectedChoice: null,
+      castIdx,
+      requeued
+    };
+  }
+
+  function swapSpeakingStepToReading(step) {
+    if (!activeLesson || !step) return;
+    OxSpeechRec.stop(true);
+    if (activeLesson.queue[activeLesson.index] !== step) return;
+    for (let q = activeLesson.index + 1; q < activeLesson.queue.length; q++) {
+      const fut = activeLesson.queue[q];
+      if (fut.type === 'speak_repeat') {
+        activeLesson.queue[q] = buildReadingSwapStep(fut.wordIdx, q + (activeLesson.replaySalt || 0), fut.castIdx || q, fut.requeued);
+      }
+    }
+    activeLesson.queue[activeLesson.index] = buildReadingSwapStep(step.wordIdx, activeLesson.index + (activeLesson.replaySalt || 0), step.castIdx || 0, step.requeued);
+    renderCurrentLessonStep();
+  }
+
   function handleLessonCheck(isSkip = false) {
     if (!activeLesson || activeLesson.awaitingNext) return;
     const step = activeLesson.queue[activeLesson.index];
     if (!step || step.isIntro) return;
+    OxSpeechRec.stop(true);
+
+    // "ตอนนี้ไม่สะดวกพูด": swap speaking exercise to reading exercise without penalty!
+    if (isSkip && step.type === 'speak_repeat') {
+      lessonSpeakingMutedUntil = Date.now() + 15 * 60 * 1000;
+      showToast('ปิดโหมดพูดชั่วคราว 15 นาที · เปลี่ยนเป็นโจทย์อ่านให้แล้ว');
+      swapSpeakingStepToReading(step);
+      return;
+    }
 
     // "ตอนนี้ไม่สะดวกฟัง": swap listening exercise to reading exercise without penalty!
     if (isSkip && step.type === 'listening_word_bank') {
       lessonListeningMutedUntil = Date.now() + 15 * 60 * 1000;
-      const tierNow = activeLesson.difficultyTier || 1;
-      const buildReadingSwapStep = (wordIdx, saltVal, castIdx, requeued) => {
-        const fw = wordsData[wordIdx];
-        const dist = pickDistractorIndices(wordIdx, activeLesson.unit.wordIndices, tierNow === 1 ? 2 : 3, saltVal, tierNow);
-        if (fw) {
-          const cloze = findBestClozeVariant(fw, saltVal);
-          if (cloze && cloze.surface.toLowerCase() === fw.word.toLowerCase()) {
-            return {
-              type: 'sentence_cloze_inline',
-              wordIdx,
-              maskedSentence: cloze.masked,
-              targetSurface: cloze.surface,
-              subTranslation: cloze.thText,
-              clozeContextTag: cloze.tag,
-              clozeSource: cloze.source,
-              options: shuffle([wordIdx, ...dist]),
-              selectedChoice: null,
-              keyboardVal: '',
-              _useKeyboard: false,
-              castIdx,
-              requeued
-            };
-          }
-          const sentVar = pickWordSentenceVariant(fw, saltVal);
-          const enToks = tokenizeEnglishSentence(sentVar.en);
-          if (enToks.length >= 2 && sentVar.th && tierNow >= 2) {
-            const wb = createWordBankData(enToks, wordIdx, activeLesson.unit.wordIndices, false, saltVal);
-            return {
-              type: 'order_th_to_en',
-              wordIdx,
-              promptTh: sentVar.th,
-              answerEn: sentVar.en,
-              sentenceSource: sentVar.source,
-              answerTokens: wb.answerTokens,
-              bankItems: wb.bankItems,
-              expectedVariants: [sentVar.en, enToks.join(' ')],
-              chosenIds: [],
-              keyboardVal: '',
-              _useKeyboard: false,
-              castIdx,
-              requeued
-            };
-          }
-          const anglePick = pickChoiceBubbleVariant(fw, saltVal, tierNow);
-          return {
-            type: 'choice_bubble_match',
-            ...anglePick,
-            wordIdx,
-            options: shuffle([wordIdx, ...dist]),
-            selectedChoice: null,
-            castIdx,
-            requeued
-          };
-        }
-        return {
-          type: 'choice_bubble_match',
-          quizAngle: 'en_to_th',
-          direction: 'en_to_th',
-          wordIdx,
-          options: shuffle([wordIdx, ...dist]),
-          selectedChoice: null,
-          castIdx,
-          requeued
-        };
-      };
       for (let q = activeLesson.index + 1; q < activeLesson.queue.length; q++) {
         const fut = activeLesson.queue[q];
         if (fut.type === 'listening_word_bank') {
@@ -16244,6 +17268,11 @@ document.addEventListener('DOMContentLoaded', () => {
           _kbdBuffer: '',
           _useKeyboard: step.type === 'sentence_cloze_inline' && !Array.isArray(step.options),
           _rerenderBank: undefined,
+          attempts: 0,
+          bestAcc: 0,
+          lastHeard: '',
+          lastEval: null,
+          passed: false,
           requeued: true
         };
         if (retryStep.type === 'choice_bubble_match' || retryStep.type === 'sentence_cloze_inline') {
@@ -16430,6 +17459,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function finishActiveLesson() {
     if (!activeLesson || activeLesson.completed) return;
+    OxSpeechRec.stop(true);
     activeLesson.completed = true;
     const { stage, unit } = activeLesson;
     const lessonMode = activeLesson.mode || 'normal';
@@ -16714,6 +17744,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (key) {
       const nextStatus = rate === 'easy' ? 'known' : 'review';
       wordStatus[key] = nextStatus;
+      wordStatusVersion++;
       storage.set(STORAGE.status, wordStatus);
       recordWordMastery(key, nextStatus);
     }
@@ -16724,6 +17755,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const lessonExitModal = $('lesson-exit-modal');
   function openLessonExitConfirm() {
+    OxSpeechRec.stop(true);
     if (!lessonExitModal) {
       SoundFX.popClose();
       activeLesson = null;
@@ -16745,6 +17777,7 @@ document.addEventListener('DOMContentLoaded', () => {
     SoundFX.tick();
   });
   $('btn-lesson-exit-confirm')?.addEventListener('click', () => {
+    OxSpeechRec.stop(true);
     closeLessonExitConfirm();
     flushTileSpeechQueue(true);
     SoundFX.popClose();
@@ -16756,6 +17789,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   $('btn-lesson-exit')?.addEventListener('click', () => {
+    OxSpeechRec.stop(true);
     if (activeLesson && !activeLesson.completed && activeLesson.answeredUnique > 0) {
       openLessonExitConfirm();
       return;
@@ -16843,6 +17877,16 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
+    if (!inTextField && step.type === 'speak_repeat' && e.key === ' ') {
+      const micBtn = /** @type {HTMLButtonElement|null} */ (document.querySelector('#lesson-stage-body .lesson-mic-btn'));
+      if (micBtn && !micBtn.disabled) {
+        e.preventDefault();
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        micBtn.click();
+        return;
+      }
+    }
+
     if (step.isIntro && (e.key === 'Enter' || e.key === ' ')) {
       const introNext = document.querySelector('#lesson-stage-body .lesson-intro-next-btn');
       if (introNext) {
@@ -16892,7 +17936,7 @@ document.addEventListener('DOMContentLoaded', () => {
           e.preventDefault();
           step.chosenIds.pop();
           SoundFX.tileDrop();
-          if (typeof step._rerenderBank === 'function') step._rerenderBank(true);
+          if (typeof step._rerenderBank === 'function') step._rerenderBank(true, false);
           syncLessonCheckButton();
           return;
         }
@@ -16909,12 +17953,12 @@ document.addEventListener('DOMContentLoaded', () => {
             step._kbdBuffer = '';
             SoundFX.tilePick();
             if (step.type !== 'listening_word_bank') speakWordBankTile(matches[0].text);
-            if (typeof step._rerenderBank === 'function') step._rerenderBank(true);
+            if (typeof step._rerenderBank === 'function') step._rerenderBank(true, true);
             syncLessonCheckButton();
           } else {
             step._kbdBuffer = nextBuf;
             SoundFX.typing();
-            if (typeof step._rerenderBank === 'function') step._rerenderBank(false);
+            if (typeof step._rerenderBank === 'function') step._rerenderBank(false, false);
           }
           return;
         }
@@ -16928,7 +17972,7 @@ document.addEventListener('DOMContentLoaded', () => {
             step._kbdBuffer = '';
             SoundFX.tilePick();
             if (step.type !== 'listening_word_bank') speakWordBankTile(exact.text);
-            if (typeof step._rerenderBank === 'function') step._rerenderBank(true);
+            if (typeof step._rerenderBank === 'function') step._rerenderBank(true, true);
             syncLessonCheckButton();
           }
           return;
@@ -17083,20 +18127,67 @@ document.addEventListener('DOMContentLoaded', () => {
     card.hidden = false;
   }
 
+  /** @type {{ hay: string, wordLow: string, pos: string }[]} */
+  let dictSearchIndex = [];
+  let dictSearchIndexLength = -1;
+  /** @type {ReturnType<typeof setTimeout>|null} */
+  let dictSearchDebounceTimer = null;
+
+  function ensureDictSearchIndex() {
+    if (dictSearchIndexLength === wordsData.length && dictSearchIndex.length === wordsData.length) {
+      return dictSearchIndex;
+    }
+    const len = wordsData.length;
+    const next = new Array(len);
+    for (let i = 0; i < len; i++) {
+      const w = wordsData[i];
+      const wordLow = (w.word || '').toLowerCase();
+      const pos = (w.partOfSpeech || '').toLowerCase();
+      const parts = [
+        wordLow,
+        w.translation || '',
+        pos,
+        w.definition || '',
+        w.example || '',
+        w.extraExample || '',
+        w.usageTip || '',
+        w.grammarPattern || '',
+        w.rootBreakdown || ''
+      ];
+      if (Array.isArray(w.synonyms) && w.synonyms.length) parts.push(w.synonyms.join('\n'));
+      if (Array.isArray(w.collocations) && w.collocations.length) parts.push(w.collocations.join('\n'));
+      if (Array.isArray(w.antonyms) && w.antonyms.length) parts.push(w.antonyms.join('\n'));
+      if (Array.isArray(w.wordFamily) && w.wordFamily.length) parts.push(w.wordFamily.join('\n'));
+      if (Array.isArray(w.forms) && w.forms.length) parts.push(w.forms.join('\n'));
+      if (Array.isArray(w.phrases) && w.phrases.length) parts.push(w.phrases.join('\n'));
+      next[i] = {
+        hay: parts.join('\n').toLowerCase(),
+        wordLow,
+        pos
+      };
+    }
+    dictSearchIndex = next;
+    dictSearchIndexLength = len;
+    return dictSearchIndex;
+  }
+
   function getFilteredDictMatches() {
     const q = dictFilterState.q.trim().toLowerCase();
+    const isAlphaFuzzy = !!q && /^[a-z\-']+$/.test(q) && q.length >= 3;
+    const searchIdx = ensureDictSearchIndex();
     const matches = [];
     const cefrRank = { A1: 1, A2: 2, B1: 3, B2: 4 };
     const statusWeight = { review: 0, unseen: 1, known: 2 };
 
     for (let i = 0; i < totalWords; i++) {
       const w = wordsData[i];
+      const entry = searchIdx[i];
       const k = keyOf(w);
       if (keyToIndex.get(k) !== i) continue;
       if (dictFilterState.cefr !== 'all' && w.cefr !== dictFilterState.cefr) continue;
       if (dictFilterState.topic !== 'all' && (w.topic || 'actions') !== dictFilterState.topic) continue;
-      if (dictFilterState.pos !== 'all' && (w.partOfSpeech || '').toLowerCase() !== dictFilterState.pos) continue;
-      if (dictFilterState.letter !== 'all' && !(w.word || '').toLowerCase().startsWith(dictFilterState.letter)) continue;
+      if (dictFilterState.pos !== 'all' && entry.pos !== dictFilterState.pos) continue;
+      if (dictFilterState.letter !== 'all' && !entry.wordLow.startsWith(dictFilterState.letter)) continue;
 
       const st = wordStatus[k] || 'unseen';
       if (dictFilterState.status === 'starred') {
@@ -17106,7 +18197,17 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       if (q) {
-        const score = OxFuzzy.scoreWord(w, q);
+        let score = 0;
+        if (entry.hay.includes(q)) {
+          if (entry.wordLow === q) score = 1000;
+          else if (entry.wordLow.startsWith(q)) score = 860 - Math.min(40, entry.wordLow.length);
+          else {
+            const subIdx = entry.wordLow.indexOf(q);
+            score = subIdx !== -1 ? (680 - subIdx) : OxFuzzy.scoreWord(w, q);
+          }
+        } else if (isAlphaFuzzy) {
+          score = OxFuzzy.scoreFuzzyWordOnly(entry.wordLow, q);
+        }
         if (score <= 0) continue;
         matches.push({ idx: i, score });
       } else {
@@ -17143,11 +18244,17 @@ document.addEventListener('DOMContentLoaded', () => {
     return matches;
   }
 
-  function renderDictionary(resetLimit = true) {
+  /**
+   * @param {boolean} [resetLimit]
+   * @param {{ skipSummary?: boolean }} [opts]
+   */
+  function renderDictionary(resetLimit = true, opts = {}) {
     if (!dictWordList) return;
     if (resetLimit) dictFilterState.limit = 50;
-    updateDictionaryMasteryUI();
-    renderWordOfTheDay();
+    if (!opts.skipSummary) {
+      updateDictionaryMasteryUI();
+      renderWordOfTheDay();
+    }
 
     const matches = getFilteredDictMatches();
     if (dictCountLabel) dictCountLabel.textContent = `${matches.length.toLocaleString()} คำ`;
@@ -17179,25 +18286,33 @@ document.addEventListener('DOMContentLoaded', () => {
   dictSearchInput?.addEventListener('input', () => {
     dictFilterState.q = dictSearchInput.value;
     if (dictClearBtn) dictClearBtn.hidden = !dictFilterState.q;
-    renderDictionary(true);
+    if (dictSearchDebounceTimer) clearTimeout(dictSearchDebounceTimer);
+    dictSearchDebounceTimer = setTimeout(() => {
+      dictSearchDebounceTimer = null;
+      renderDictionary(true, { skipSummary: true });
+    }, 120);
   });
   dictClearBtn?.addEventListener('click', () => {
+    if (dictSearchDebounceTimer) {
+      clearTimeout(dictSearchDebounceTimer);
+      dictSearchDebounceTimer = null;
+    }
     if (dictSearchInput) dictSearchInput.value = '';
     dictFilterState.q = '';
     dictClearBtn.hidden = true;
-    renderDictionary(true);
+    renderDictionary(true, { skipSummary: true });
   });
   dictTopicSelect?.addEventListener('change', () => {
     dictFilterState.topic = dictTopicSelect.value || 'all';
-    renderDictionary(true);
+    renderDictionary(true, { skipSummary: true });
   });
   dictPosSelect?.addEventListener('change', () => {
     dictFilterState.pos = dictPosSelect.value || 'all';
-    renderDictionary(true);
+    renderDictionary(true, { skipSummary: true });
   });
   dictSortSelect?.addEventListener('change', () => {
     dictFilterState.sort = dictSortSelect.value || 'smart';
-    renderDictionary(true);
+    renderDictionary(true, { skipSummary: true });
   });
   dictAzBar?.addEventListener('click', (e) => {
     if (!(e.target instanceof Element)) return;
@@ -17205,7 +18320,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!(btn instanceof HTMLElement)) return;
     dictFilterState.letter = btn.dataset.dictAz || 'all';
     dictAzBar.querySelectorAll('.dict-az-pill').forEach(p => p.classList.toggle('active', p === btn));
-    renderDictionary(true);
+    renderDictionary(true, { skipSummary: true });
   });
   $('dict-cefr-filters')?.addEventListener('click', (e) => {
     if (!(e.target instanceof Element)) return;
@@ -17213,7 +18328,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!(pill instanceof HTMLElement)) return;
     dictFilterState.cefr = pill.dataset.dictCefr;
     $('dict-cefr-filters').querySelectorAll('.cefr-pill').forEach(p => p.classList.toggle('active', p === pill));
-    renderDictionary(true);
+    renderDictionary(true, { skipSummary: true });
   });
   $('dict-status-filters')?.addEventListener('click', (e) => {
     if (!(e.target instanceof Element)) return;
@@ -17221,11 +18336,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!(chip instanceof HTMLElement)) return;
     dictFilterState.status = chip.dataset.dictStatus;
     $('dict-status-filters').querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === chip));
-    renderDictionary(true);
+    renderDictionary(true, { skipSummary: true });
   });
   btnDictLoadMore?.addEventListener('click', () => {
     dictFilterState.limit += 50;
-    renderDictionary(false);
+    renderDictionary(false, { skipSummary: true });
   });
   btnDictPracticeFiltered?.addEventListener('click', async () => {
     const matches = getFilteredDictMatches();
@@ -17528,6 +18643,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const isCfMode = qhState.mode === 'confusables';
     const isGrammarMode = qhState.mode === 'grammar';
+    const isSpeakMode = qhState.mode === 'speaking';
     if (cefrRow) cefrRow.hidden = isGrammarMode;
     if (topicRow) topicRow.hidden = isCfMode || isGrammarMode;
     if (countRow) countRow.hidden = isGrammarMode;
@@ -17540,6 +18656,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const sc = getConfusableScopeInfo(qhState.cefr);
         const lvlLabel = sc.cefr === 'all' ? 'ทุกระดับ A1–B2' : `ระดับ ${sc.cefr}`;
         cfNote.textContent = `⚔️ ${lvlLabel} มี ${sc.setCount} คู่คำสับสน (${sc.itemCount} ข้อ) — ระบบคัดคู่ที่ยังไม่พิชิต/เคยพลาดและยังไม่ซ้ำให้ก่อนอัตโนมัติ`;
+        cfNote.hidden = false;
+      } else if (isSpeakMode && !isSpeechRecAvailable()) {
+        cfNote.textContent = '⚠️ เบราว์เซอร์นี้ยังไม่รองรับการรับเสียงพูด (แนะนำ Chrome / Edge / Safari บน HTTPS)';
         cfNote.hidden = false;
       } else {
         cfNote.hidden = true;
@@ -17567,6 +18686,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (startBtn) {
       if (isGrammarMode) startBtn.textContent = '📘 เข้าสู่ห้องเรียน Grammar จาก 0';
       else if (qhState.mode === 'blitz') startBtn.textContent = '⚡ เริ่มท้าความไว Speed Blitz (60 วินาที)';
+      else if (qhState.mode === 'speaking') startBtn.textContent = '🎙️ เริ่มฝึกพูดออกเสียง';
       else if (qhState.mode === 'confusables') {
         const sc = getConfusableScopeInfo(qhState.cefr);
         const qNum = countSlider ? Math.min(Number(countSlider.value) || 10, sc.itemCount) : 10;
@@ -17604,6 +18724,10 @@ document.addEventListener('DOMContentLoaded', () => {
   $('btn-qh-start')?.addEventListener('click', () => {
     if (qhState.mode === 'grammar') {
       openGrammarAcademy();
+      return;
+    }
+    if (qhState.mode === 'speaking' && !isSpeechRecAvailable()) {
+      showToast('เบราว์เซอร์นี้ยังไม่รองรับการรับเสียงพูด (แนะนำ Chrome / Edge / Safari บน HTTPS)');
       return;
     }
     const topic = (/** @type {HTMLSelectElement|null} */ ($('qh-topic-select')))?.value || 'all';
@@ -17769,6 +18893,13 @@ document.addEventListener('DOMContentLoaded', () => {
     setSwitch('prof-sound-btn', !isSoundMuted);
     setSwitch('prof-motion-btn', !document.documentElement.classList.contains('ox-reduce-motion'));
     setSwitch('more-listening-btn', listeningEnabled);
+    setSwitch('more-speaking-btn', speakingEnabled);
+    const speakingHintEl = $('more-speaking-hint');
+    if (speakingHintEl) {
+      speakingHintEl.textContent = isSpeechRecAvailable()
+        ? 'รวมโจทย์พูดตามคำและประโยค (ปิดชั่วคราวเมื่ออยู่ในที่เงียบ)'
+        : 'เบราว์เซอร์นี้ยังไม่รองรับการรับเสียงพูด (แนะนำ Chrome / Edge / Safari บน HTTPS)';
+    }
     setSwitch('more-human-audio-btn', preferHumanAudio);
 
     syncSpeechRateUI();
@@ -18265,6 +19396,13 @@ document.addEventListener('DOMContentLoaded', () => {
     SoundFX.toggle(listeningEnabled);
     renderProfile();
     showToast(listeningEnabled ? 'เปิดแบบฝึกหัดการฟังแล้ว' : 'ปิดแบบฝึกหัดการฟังแล้ว');
+  });
+  $('more-speaking-btn')?.addEventListener('click', () => {
+    speakingEnabled = !speakingEnabled;
+    storage.set('ox3k_speaking_enabled', speakingEnabled);
+    SoundFX.toggle(speakingEnabled);
+    renderProfile();
+    showToast(speakingEnabled ? 'เปิดแบบฝึกหัดการพูดออกเสียงแล้ว' : 'ปิดแบบฝึกหัดการพูดออกเสียงแล้ว');
   });
   $('more-human-audio-btn')?.addEventListener('click', () => {
     preferHumanAudio = !preferHumanAudio;
@@ -18850,7 +19988,14 @@ document.addEventListener('DOMContentLoaded', () => {
   refreshShellTelemetry();
   refreshQuizHubSpecialRecords();
   requestAnimationFrame(syncSidebarNavIndicator);
-  window.addEventListener('resize', () => requestAnimationFrame(syncSidebarNavIndicator), { passive: true });
+  let sidebarResizeRaf = 0;
+  window.addEventListener('resize', () => {
+    if (sidebarResizeRaf) return;
+    sidebarResizeRaf = requestAnimationFrame(() => {
+      sidebarResizeRaf = 0;
+      syncSidebarNavIndicator();
+    });
+  }, { passive: true });
   if (typeof onGoogleUiRefreshHook === 'function') onGoogleUiRefreshHook(OxGoogleSync._state);
 
   // Expose a tiny API for automated testing / debugging
@@ -19269,7 +20414,15 @@ document.addEventListener('DOMContentLoaded', () => {
         shell.classList.toggle('is-at-end', atEnd);
         if (wrap.scrollLeft > 12) block.classList.add('has-scrolled');
       };
-      wrap.addEventListener('scroll', syncOverflow, { passive: true });
+      let overflowRaf = 0;
+      const scheduleSyncOverflow = () => {
+        if (overflowRaf) return;
+        overflowRaf = requestAnimationFrame(() => {
+          overflowRaf = 0;
+          syncOverflow();
+        });
+      };
+      wrap.addEventListener('scroll', scheduleSyncOverflow, { passive: true });
       requestAnimationFrame(syncOverflow);
     });
   }
@@ -19669,14 +20822,19 @@ document.addEventListener('DOMContentLoaded', () => {
   function wireGrammarStudyScrollProgress() {
     if (document.body.dataset.gaStudyProgressWired) return;
     document.body.dataset.gaStudyProgressWired = '1';
+    let gaScrollRaf = 0;
     window.addEventListener('scroll', () => {
-      if (currentScreen !== 'grammar-academy' || gaState.subView !== 'study') return;
-      const fill = $('ga-study-read-fill');
-      if (!fill) return;
-      const doc = document.documentElement;
-      const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
-      const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
-      fill.style.transform = `scaleX(${ratio.toFixed(3)})`;
+      if (gaScrollRaf || currentScreen !== 'grammar-academy' || gaState.subView !== 'study') return;
+      gaScrollRaf = requestAnimationFrame(() => {
+        gaScrollRaf = 0;
+        if (currentScreen !== 'grammar-academy' || gaState.subView !== 'study') return;
+        const fill = $('ga-study-read-fill');
+        if (!fill) return;
+        const doc = document.documentElement;
+        const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+        const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+        fill.style.transform = `scaleX(${ratio.toFixed(3)})`;
+      });
     }, { passive: true });
   }
 
