@@ -535,6 +535,11 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureRecordAudioSession() {
     recordAudioSessionActive = true;
     try {
+      if (activeAudioEl && !activeAudioEl.paused) {
+        activeAudioEl.pause();
+      }
+    } catch (_) { }
+    try {
       if (SoundFX.audioCtx && SoundFX.audioCtx.state === 'running' && typeof SoundFX.audioCtx.suspend === 'function') {
         SoundFX.audioCtx.suspend().catch(() => { });
       }
@@ -2245,6 +2250,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let hadResult = false;
     let stoppedByUser = false;
     let startingAt = 0;
+    let consecutiveAborts = 0;
+    let micWarmedUp = false;
 
     const setState = (nextState, cb) => {
       state = nextState;
@@ -2392,6 +2399,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (hasEmittedFinal || token !== recToken) return;
         hasEmittedFinal = true;
         hadResult = true;
+        consecutiveAborts = 0;
         recToken++;
         clearSessionTimers();
         const curRec = activeRec;
@@ -2486,6 +2494,7 @@ document.addEventListener('DOMContentLoaded', () => {
         targetRec.onstart = () => {
           if (token !== recToken || activeRec !== targetRec) return;
           hasStarted = true;
+          consecutiveAborts = 0;
           if (startWatchdogTimer) { clearTimeout(startWatchdogTimer); startWatchdogTimer = null; }
           setState('listening', opts);
         };
@@ -2571,11 +2580,15 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         };
 
-        const retryWithFreshInstance = (delayMs = 160) => {
+        const retryWithFreshInstance = (delayMs = 360, retryOpts = {}) => {
+          const skipAbortOld = Boolean(retryOpts.skipAbortOld);
+          const reduceAlternatives = Boolean(retryOpts.reduceAlternatives);
           isRetryingState = true;
           hasStarted = false;
           detachRecHandlers(targetRec);
-          try { if (typeof targetRec.abort === 'function') targetRec.abort(); } catch (_) { }
+          if (!skipAbortOld) {
+            try { if (typeof targetRec.abort === 'function') targetRec.abort(); } catch (_) { }
+          }
           retryTimer = setTimeout(() => {
             retryTimer = null;
             isRetryingState = false;
@@ -2585,7 +2598,7 @@ document.addEventListener('DOMContentLoaded', () => {
               nextRec.lang = opts.lang || (preferredAccent === 'UK' ? 'en-GB' : 'en-US');
               nextRec.continuous = false;
               nextRec.interimResults = true;
-              nextRec.maxAlternatives = 5;
+              nextRec.maxAlternatives = reduceAlternatives ? 1 : 5;
               activeRec = nextRec;
               bindRecHandlers(nextRec);
               scheduleStartWatchdog();
@@ -2599,7 +2612,7 @@ document.addEventListener('DOMContentLoaded', () => {
               releaseRecordAudioSession();
               setState('error', opts);
               if (typeof opts.onError === 'function') {
-                opts.onError({ code: 'audio-capture', message: SPEECH_REC_ERROR_TH['audio-capture'] });
+                opts.onError({ code: 'audio-capture', message: SPEECH_REC_ERROR_TH['audio-capture'], consecutiveAborts });
               }
             }
           }, delayMs);
@@ -2613,9 +2626,45 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
           }
           const elapsed = Date.now() - attemptStartedAt;
-          if ((code === 'aborted' || (code === 'audio-capture' && elapsed < 600)) && earlyRetryCount < 1 && !hasSpokenData() && !stoppedByUser) {
+          if (code === 'aborted' && !hasSpokenData() && !stoppedByUser) {
+            if (!triedGetUserMedia && !micWarmedUp && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+              triedGetUserMedia = true;
+              isRetryingState = true;
+              detachRecHandlers(targetRec);
+              navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+                micWarmedUp = true;
+                try { stream.getTracks().forEach(t => t.stop()); } catch (_) { }
+                if (token !== recToken || stoppedByUser || hasEmittedFinal) {
+                  isRetryingState = false;
+                  return;
+                }
+                earlyRetryCount++;
+                retryWithFreshInstance(hadTts ? 380 : 320, { skipAbortOld: true, reduceAlternatives: true });
+              }).catch((gumErr) => {
+                isRetryingState = false;
+                clearSessionTimers();
+                recToken++;
+                activeRec = null;
+                activeCallbacks = null;
+                activeSession = null;
+                releaseRecordAudioSession();
+                const gumName = String(gumErr?.name || '');
+                const mappedCode = (gumName === 'NotAllowedError' || gumName === 'PermissionDeniedError') ? 'not-allowed' : 'audio-capture';
+                const message = SPEECH_REC_ERROR_TH[mappedCode];
+                setState('error', opts);
+                if (typeof opts.onError === 'function') opts.onError({ code: mappedCode, message, consecutiveAborts });
+              });
+              return;
+            }
+            if (earlyRetryCount < 1) {
+              earlyRetryCount++;
+              retryWithFreshInstance(hadTts ? 380 : 360, { skipAbortOld: true, reduceAlternatives: true });
+              return;
+            }
+          }
+          if (code === 'audio-capture' && elapsed < 600 && earlyRetryCount < 1 && !hasSpokenData() && !stoppedByUser) {
             earlyRetryCount++;
-            retryWithFreshInstance(160);
+            retryWithFreshInstance(hadTts ? 380 : 320, { skipAbortOld: false, reduceAlternatives: true });
             return;
           }
           if ((code === 'not-allowed' || code === 'audio-capture') && !triedGetUserMedia && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
@@ -2623,8 +2672,9 @@ document.addEventListener('DOMContentLoaded', () => {
             isRetryingState = true;
             detachRecHandlers(targetRec);
             navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+              micWarmedUp = true;
               try { stream.getTracks().forEach(t => t.stop()); } catch (_) { }
-              retryWithFreshInstance(80);
+              retryWithFreshInstance(160, { skipAbortOld: true, reduceAlternatives: true });
             }).catch(() => {
               isRetryingState = false;
               clearSessionTimers();
@@ -2635,7 +2685,7 @@ document.addEventListener('DOMContentLoaded', () => {
               releaseRecordAudioSession();
               const message = SPEECH_REC_ERROR_TH[code] || SPEECH_REC_ERROR_TH['not-allowed'];
               setState('error', opts);
-              if (typeof opts.onError === 'function') opts.onError({ code, message });
+              if (typeof opts.onError === 'function') opts.onError({ code, message, consecutiveAborts });
             });
             return;
           }
@@ -2645,10 +2695,17 @@ document.addEventListener('DOMContentLoaded', () => {
           activeCallbacks = null;
           activeSession = null;
           releaseRecordAudioSession();
-          const message = SPEECH_REC_ERROR_TH[code] || `เกิดข้อผิดพลาดในการรับเสียง (${code}) กรุณาลองใหม่อีกครั้ง`;
-          setState(code === 'aborted' ? 'error' : 'error', opts);
+          if (code === 'aborted') {
+            consecutiveAborts++;
+          } else {
+            consecutiveAborts = 0;
+          }
+          const message = (code === 'aborted' && consecutiveAborts >= 2)
+            ? 'ไม่สามารถเชื่อมต่อไมค์ซ้ำๆ บนอุปกรณ์นี้ (กรุณาเช็กสิทธิ์ไมค์ของแอป/เบราว์เซอร์ หรือเปิดการป้อนด้วยเสียง)'
+            : (SPEECH_REC_ERROR_TH[code] || `เกิดข้อผิดพลาดในการรับเสียง (${code}) กรุณาลองใหม่อีกครั้ง`);
+          setState('error', opts);
           if (typeof opts.onError === 'function') {
-            opts.onError({ code, message });
+            opts.onError({ code, message, consecutiveAborts });
           }
         };
 
@@ -2661,7 +2718,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const elapsed = Date.now() - attemptStartedAt;
           if (!hasEmittedFinal && !stoppedByUser && !hasSpokenData() && elapsed < 550 && earlyRetryCount < 1) {
             earlyRetryCount++;
-            retryWithFreshInstance(160);
+            retryWithFreshInstance(hadTts ? 380 : 360, { skipAbortOld: true, reduceAlternatives: true });
             return;
           }
           clearSessionTimers();
@@ -7515,17 +7572,22 @@ document.addEventListener('DOMContentLoaded', () => {
                                 presentQuizSequentialFeedback({ isCorrect: false, correctWordData: correctWord });
                             }
                         },
-                        onError({ code, message }) {
+                        onError({ code, message, consecutiveAborts }) {
                             if (quizSession !== sessionSnap || quizSession.currentIndex !== qIdxSnap || quizAnswered || sessionSnap.speakResolved) return;
                             micBtn.classList.remove('is-starting', 'is-listening');
                             micBtn.setAttribute('aria-pressed', 'false');
                             if (micLabel) micLabel.textContent = 'แตะเพื่อพูด';
-                            if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' || code === 'not-supported' || code === 'start-timeout') {
+                            const isFatalMic = code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' || code === 'not-supported' || code === 'start-timeout' || (code === 'aborted' && (consecutiveAborts || 0) >= 2);
+                            if (isFatalMic) {
                                 showToast(message);
                                 if (transcriptEl) {
                                     transcriptEl.classList.remove('is-pass', 'is-retry');
                                     transcriptEl.classList.add('is-error');
                                     transcriptEl.textContent = `${message} — กด "ข้ามข้อนี้" เพื่อดำเนินการต่อ`;
+                                }
+                                if (skipBtn) {
+                                    skipBtn.hidden = false;
+                                    skipBtn.disabled = false;
                                 }
                             } else if (transcriptEl) {
                                 transcriptEl.classList.remove('is-pass', 'is-retry');
@@ -17144,12 +17206,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 handleLessonCheck(false);
               }
             },
-            onError({ code, message }) {
+            onError({ code, message, consecutiveAborts }) {
               if (!activeLesson || activeLesson !== lessonSnap || activeLesson.queue[activeLesson.index] !== step || activeLesson.awaitingNext) return;
               micBtn.classList.remove('is-starting', 'is-listening');
               micBtn.setAttribute('aria-pressed', 'false');
               if (micLabel && !step.passed) micLabel.textContent = 'แตะเพื่อพูด (กด Space)';
-              if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' || code === 'not-supported' || code === 'start-timeout') {
+              const isFatalMic = code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' || code === 'not-supported' || code === 'start-timeout' || (code === 'aborted' && (consecutiveAborts || 0) >= 2);
+              if (isFatalMic) {
                 lessonSpeakingMutedUntil = Date.now() + 15 * 60 * 1000;
                 showToast(message);
                 swapSpeakingStepToReading(step);
