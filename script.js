@@ -2231,6 +2231,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let activeSession = null;
     let hadResult = false;
     let stoppedByUser = false;
+    let startingAt = 0;
 
     const setState = (nextState, cb) => {
       state = nextState;
@@ -2248,6 +2249,9 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const stop = (silent = false) => {
+      if (!silent && state === 'starting' && (Date.now() - startingAt) < 650 && !(activeSession && activeSession.hasSpokenData())) {
+        return;
+      }
       if (!silent && (state === 'listening' || state === 'starting') && activeSession && activeSession.hasSpokenData()) {
         activeSession.emitFinalNow();
         return;
@@ -2337,9 +2341,10 @@ document.addEventListener('DOMContentLoaded', () => {
       /** @type {ReturnType<typeof setTimeout>|null} */
       let silenceFinishTimer = null;
       /** @type {ReturnType<typeof setTimeout>|null} */
-      let startDelayTimer = null;
+      let startWatchdogTimer = null;
       /** @type {ReturnType<typeof setTimeout>|null} */
       let retryTimer = null;
+      let hasStarted = false;
       let hasEmittedFinal = false;
       let _retriedState = false;
       let isRetryingState = false;
@@ -2347,7 +2352,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const clearSessionTimers = () => {
         clearWatchdog();
         if (silenceFinishTimer) { clearTimeout(silenceFinishTimer); silenceFinishTimer = null; }
-        if (startDelayTimer) { clearTimeout(startDelayTimer); startDelayTimer = null; }
+        if (startWatchdogTimer) { clearTimeout(startWatchdogTimer); startWatchdogTimer = null; }
         if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
       };
 
@@ -2400,7 +2405,35 @@ document.addEventListener('DOMContentLoaded', () => {
         emitFinalNow
       };
 
+      startingAt = Date.now();
       setState('starting', opts);
+
+      startWatchdogTimer = setTimeout(() => {
+        startWatchdogTimer = null;
+        if (token !== recToken || activeRec !== rec || hasStarted || hasEmittedFinal || stoppedByUser || isRetryingState) return;
+        clearSessionTimers();
+        recToken++;
+        activeRec = null;
+        activeCallbacks = null;
+        activeSession = null;
+        try {
+          rec.onstart = null;
+          rec.onresult = null;
+          rec.onerror = null;
+          rec.onend = null;
+          if (typeof rec.abort === 'function') rec.abort();
+        } catch (_) { }
+        releaseRecordAudioSession();
+        setState('error', opts);
+        if (typeof opts.onError === 'function') {
+          try {
+            opts.onError({
+              code: 'start-timeout',
+              message: 'เปิดไมโครโฟนไม่สำเร็จบนเบราว์เซอร์นี้ กรุณาตรวจสอบสิทธิ์ไมค์หรือเปิดใน Chrome / Safari'
+            });
+          } catch (_) { }
+        }
+      }, 2800);
 
       maxListenTimer = setTimeout(() => {
         if (token !== recToken || activeRec !== rec || hasEmittedFinal) return;
@@ -2429,6 +2462,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       rec.onstart = () => {
         if (token !== recToken) return;
+        hasStarted = true;
+        if (startWatchdogTimer) { clearTimeout(startWatchdogTimer); startWatchdogTimer = null; }
         setState('listening', opts);
       };
 
@@ -2481,7 +2516,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const combined = [accumulatedFinal, interimText].filter(Boolean).join(' ').trim();
         lastInterimText = combined || lastInterimText;
 
-        if (state === 'starting' && combined) setState('listening', opts);
+        if (state === 'starting' && combined) {
+          hasStarted = true;
+          if (startWatchdogTimer) { clearTimeout(startWatchdogTimer); startWatchdogTimer = null; }
+          setState('listening', opts);
+        }
 
         if (opts.targetEn && combined) {
           const liveRes = evaluateSpokenSentence(opts.targetEn, [combined, ...finalAltsList]);
@@ -2589,14 +2628,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       };
 
-      const isAndroidUa = typeof navigator !== 'undefined' && /\bAndroid\b/i.test(navigator.userAgent || '');
-      if (isAndroidUa && hadTts) {
-        startDelayTimer = setTimeout(() => {
-          startDelayTimer = null;
-          startRecInstance();
-        }, 120);
-        return true;
-      }
+      // Always invoke rec.start() synchronously inside the user click gesture across Android, iOS & Desktop!
+      void hadTts;
       return startRecInstance();
     };
 
@@ -7377,7 +7410,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             micBtn.classList.remove('is-starting', 'is-listening');
                             micBtn.setAttribute('aria-pressed', 'false');
                             if (micLabel) micLabel.textContent = 'แตะเพื่อพูด';
-                            if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
+                            if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' || code === 'not-supported' || code === 'start-timeout') {
                                 showToast(message);
                                 if (transcriptEl) {
                                     transcriptEl.classList.remove('is-pass', 'is-retry');
@@ -17006,7 +17039,7 @@ document.addEventListener('DOMContentLoaded', () => {
               micBtn.classList.remove('is-starting', 'is-listening');
               micBtn.setAttribute('aria-pressed', 'false');
               if (micLabel && !step.passed) micLabel.textContent = 'แตะเพื่อพูด (กด Space)';
-              if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
+              if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' || code === 'not-supported' || code === 'start-timeout') {
                 lessonSpeakingMutedUntil = Date.now() + 15 * 60 * 1000;
                 showToast(message);
                 swapSpeakingStepToReading(step);
