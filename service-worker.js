@@ -1,10 +1,10 @@
-const CACHE_NAME = 'oxflashcards-v409';
+const CACHE_NAME = 'oxflashcards-v411';
+const DATA_CACHE_NAME = 'oxflashcards-data-v1';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './styles.css',
   './script.js',
-  './data.js',
   './grammar-data.js',
   './grammar-curriculum-v2.js',
   './grammar-exam-data.js',
@@ -18,31 +18,40 @@ const CHART_JS_URL = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
       await cache.addAll(STATIC_ASSETS);
       try {
         await cache.add(CHART_JS_URL);
       } catch (_) {
         // Ignore optional CDN pre-cache failure when installing offline
       }
-    })
+      try {
+        const dataCache = await caches.open(DATA_CACHE_NAME);
+        const existingData = await dataCache.match('./data.js');
+        if (!existingData) {
+          await dataCache.add('./data.js');
+        }
+      } catch (_) {
+        // Ignore optional large data pre-cache failure when installing offline
+      }
+      await self.skipWaiting();
+    })()
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
+    caches.keys()
+      .then((keys) => Promise.all(
         keys.map((key) => {
-          if (key !== CACHE_NAME) {
+          if (key !== CACHE_NAME && key !== DATA_CACHE_NAME) {
             return caches.delete(key);
           }
         })
-      );
-    })
+      ))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
@@ -59,13 +68,15 @@ self.addEventListener('fetch', (event) => {
   // Bypass cross-origin Google/Firebase APIs & SDKs except pinned Chart.js & Google Fonts (Stale-While-Revalidate)
   const isFontAsset = reqUrl.origin === 'https://fonts.googleapis.com' || reqUrl.origin === 'https://fonts.gstatic.com';
   if (reqUrl.origin !== self.location.origin) {
-    if (reqUrl.href.startsWith(CHART_JS_URL) || isFontAsset) {
+    if (reqUrl.href === CHART_JS_URL || isFontAsset) {
       event.respondWith(
         caches.match(event.request).then((cached) => {
           const networkFetch = fetch(event.request).then((res) => {
-            if (res && res.status === 200) {
+            if (res && (res.status === 200 || (isFontAsset && res.type === 'opaque'))) {
               const copy = res.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+              event.waitUntil(
+                caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {})
+              );
             }
             return res;
           }).catch(() => cached || new Response('', { status: 503, statusText: 'Offline' }));
@@ -80,52 +91,65 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Never intercept Firebase reserved auth handler paths or Admin Dashboard files
-  if (reqUrl.pathname.includes('/__/') || reqUrl.pathname.endsWith('/admin.html') || reqUrl.pathname.endsWith('/admin.js')) return;
+  // Never intercept Firebase reserved auth handler paths, Admin/Agent HQ files, or local API endpoints
+  if (
+    reqUrl.pathname.includes('/__/') ||
+    reqUrl.pathname.endsWith('/admin.html') ||
+    reqUrl.pathname.endsWith('/admin.js') ||
+    reqUrl.pathname.endsWith('/agent-hq.html') ||
+    reqUrl.pathname.endsWith('/agent-hq.js') ||
+    reqUrl.pathname.startsWith('/api/')
+  ) return;
 
-  // Heavy data bundle (data.js ~6.5MB): Stale-While-Revalidate for instant cold start + silent refresh
+  // Heavy data bundle (data.js ~6.5MB): Stale-While-Revalidate in dedicated cache for instant cold start + silent refresh
   if (reqUrl.pathname.endsWith('/data.js') || reqUrl.pathname === '/data.js') {
     event.respondWith(
-      caches.match(event.request).then((cached) => {
-        const networkFetch = fetch(event.request).then((res) => {
-          if (res && res.status === 200 && res.type === 'basic') {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+      caches.open(DATA_CACHE_NAME).then((dataCache) =>
+        dataCache.match(event.request).then((cached) => {
+          const networkFetch = fetch(event.request).then((res) => {
+            if (res && res.status === 200 && res.type === 'basic') {
+              const copy = res.clone();
+              event.waitUntil(dataCache.put(event.request, copy).catch(() => {}));
+            }
+            return res;
+          }).catch(() => cached || new Response('', { status: 503, statusText: 'Offline' }));
+          if (cached) {
+            event.waitUntil(networkFetch);
+            return cached;
           }
-          return res;
-        }).catch(() => cached || new Response('', { status: 503, statusText: 'Offline' }));
-        if (cached) {
-          event.waitUntil(networkFetch);
-          return cached;
-        }
-        return networkFetch;
-      })
+          return networkFetch;
+        })
+      )
     );
     return;
   }
 
-  // App shell & logic (index.html, styles.css, script.js): Network-First so updates appear immediately,
-  // with transparent Cache fallback when offline.
+  // App shell & logic (index.html, styles.css, script.js): Network-First with timeout so Lie-Fi falls back cleanly
   event.respondWith(
-    fetch(event.request)
-      .then((networkResponse) => {
+    (async () => {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const tid = ctrl ? setTimeout(() => ctrl.abort(), 4000) : null;
+      try {
+        const networkResponse = await fetch(event.request, ctrl ? { signal: ctrl.signal } : undefined);
         if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
           const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseToCache);
-          });
+          event.waitUntil(
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseToCache)).catch(() => {})
+          );
         }
         return networkResponse;
-      })
-      .catch(() => {
-        return caches.match(event.request).then((cachedResponse) => {
-          if (cachedResponse) return cachedResponse;
-          if (event.request.mode === 'navigate') {
-            return caches.match('./index.html');
-          }
-          return new Response('', { status: 503, statusText: 'Offline' });
-        });
-      })
+      } catch (_) {
+        const cachedResponse = await caches.match(event.request);
+        if (cachedResponse) return cachedResponse;
+        if (event.request.mode === 'navigate') {
+          const fallbackDoc = await caches.match('./index.html');
+          if (fallbackDoc) return fallbackDoc;
+        }
+        return new Response('', { status: 503, statusText: 'Offline' });
+      } finally {
+        if (tid) clearTimeout(tid);
+      }
+    })()
   );
 });
 

@@ -76,7 +76,8 @@ document.addEventListener('DOMContentLoaded', () => {
     motionMode: 'ox3k_motion_mode_v1', // 'rich' | 'calm' | 'off'
     accent: 'ox3k_accent_v1',         // 'US' | 'UK'
     sbConfig: 'ox3k_sb_config_v1',    // { url, anonKey, syncId, lastSyncedAt }
-    fbConfig: 'ox3k_fb_config_v1'     // { config, autoSync, lastSyncedAt, lastEmail, lastUid }
+    fbConfig: 'ox3k_fb_config_v1',    // { config, autoSync, lastSyncedAt, lastEmail, lastUid }
+    quizHistory: 'oxford3000_quiz_history' // [ quiz records ]
   };
 
   /**
@@ -516,12 +517,15 @@ document.addEventListener('DOMContentLoaded', () => {
     /iP(hone|ad|od)/i.test(navigator.userAgent || '') ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   );
+  const isAndroidDevice = typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent || '');
+  const isMobileOrTablet = isAppleTouchDevice || isAndroidDevice;
   const isSafariEngine = typeof navigator !== 'undefined' && (
     isAppleTouchDevice ||
     (/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent || ''))
   );
   const isChromiumDesktop = typeof navigator !== 'undefined' &&
     !isAppleTouchDevice &&
+    !isAndroidDevice &&
     /chrome|chromium|edg/i.test(navigator.userAgent || '');
 
   let recordAudioSessionActive = false;
@@ -530,6 +534,15 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const audioSess = /** @type {any} */ (navigator).audioSession;
       if (audioSess && 'type' in audioSess && audioSess.type !== 'playback') audioSess.type = 'playback';
+    } catch (_) { }
+  }
+  function prepareSpeakingAudioSession() {
+    if (!isAppleTouchDevice) return;
+    try {
+      const audioSess = /** @type {any} */ (navigator).audioSession;
+      if (audioSess && 'type' in audioSess && audioSess.type !== 'play-and-record') {
+        audioSess.type = 'play-and-record';
+      }
     } catch (_) { }
   }
   function ensureRecordAudioSession() {
@@ -550,6 +563,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (_) { }
   }
   function releaseRecordAudioSession() {
+    if (!recordAudioSessionActive) return;
     recordAudioSessionActive = false;
     ensurePlaybackAudioSession();
     try {
@@ -653,6 +667,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (this.audioCtx) this._buildBus();
     },
     init() {
+      if (recordAudioSessionActive) return;
       ensurePlaybackAudioSession();
       if (isSoundMuted) return;
       if (this.audioCtx && this.audioCtx.state === 'closed') {
@@ -665,6 +680,7 @@ document.addEventListener('DOMContentLoaded', () => {
       this.resumeIfNeeded();
     },
     unlockSync() {
+      if (recordAudioSessionActive) return;
       ensurePlaybackAudioSession();
       if (isSoundMuted) return;
       if (this.audioCtx && this.audioCtx.state === 'closed') {
@@ -705,6 +721,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     },
     resumeIfNeeded() {
+      if (recordAudioSessionActive) return;
       ensurePlaybackAudioSession();
       if (isSoundMuted || !this.audioCtx) return;
       const st = /** @type {string} */ (this.audioCtx.state);
@@ -1213,6 +1230,9 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   window.addEventListener('pagehide', () => storage.flush());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') storage.flush();
+  });
 
   // Phase E: Global Error Guard & Double-Tap Lock
   const OxErrorGuard = (() => {
@@ -1389,6 +1409,15 @@ document.addEventListener('DOMContentLoaded', () => {
     return raw.filter((s) => s && Array.isArray(s.known) && Array.isArray(s.review));
   }
 
+  function loadQuizHistory() {
+    const raw = storage.get(STORAGE.quizHistory, []);
+    return Array.isArray(raw) ? raw : [];
+  }
+
+  function saveQuizHistory(list) {
+    storage.set(STORAGE.quizHistory, Array.isArray(list) ? list : []);
+  }
+
   function loadActiveSession() {
     const s = storage.get(STORAGE.active, null);
     if (!s || !Array.isArray(s.indices) || !Array.isArray(s.answers)) return null;
@@ -1499,9 +1528,9 @@ document.addEventListener('DOMContentLoaded', () => {
       window.addEventListener(evt, markActive, { passive: true });
     });
 
-    const flushActiveSeconds = (triggerSync) => {
+    const flushActiveSeconds = (triggerSync, forceCount = false) => {
       const now = Date.now();
-      if (document.visibilityState === 'visible') {
+      if (forceCount || document.visibilityState === 'visible') {
         const elapsedSec = Math.floor((now - lastTickAt) / 1000);
         const recentlyInteracted = (now - lastInteractionAt) <= 120000;
         if (elapsedSec > 0 && elapsedSec <= 60 && recentlyInteracted) {
@@ -1540,13 +1569,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 15000);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
-        flushActiveSeconds(true);
+        flushActiveSeconds(true, true);
       } else {
         lastTickAt = Date.now();
         lastInteractionAt = Date.now();
       }
     });
-    window.addEventListener('pagehide', () => flushActiveSeconds(false));
+    window.addEventListener('pagehide', () => flushActiveSeconds(false, true));
   })();
   const prefs = storage.get(STORAGE.prefs, {});
   let selectedSize = typeof prefs.size === 'number' && prefs.size >= 1 && prefs.size <= 50 ? Math.round(prefs.size) : 20;
@@ -1558,7 +1587,9 @@ document.addEventListener('DOMContentLoaded', () => {
   let historyCefrFilter = 'all';
   let qsCefrFilter = 'all';
   let qsFocusIndex = -1;
-  let preferredAccent = localStorage.getItem(STORAGE.accent) === 'UK' ? 'UK' : 'US';
+  let preferredAccent = (() => {
+    try { return localStorage.getItem(STORAGE.accent) === 'UK' ? 'UK' : 'US'; } catch (_) { return 'US'; }
+  })();
 
   /** @param {{ touchSize?: boolean, touchAccent?: boolean }} [opts] */
   function savePrefsState(opts = {}) {
@@ -1618,6 +1649,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (typeof v === 'string' && v) persist();
       },
+      clear() {
+        map.clear();
+        try { localStorage.removeItem(AUDIO_URL_CACHE_KEY); } catch (_) { }
+      },
       get size() { return map.size; }
     };
   })();
@@ -1629,7 +1664,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const SPEECH_RATE_STORAGE_KEY = 'ox3k_speech_rate_v1';
   const VALID_SPEECH_RATES = [0.75, 0.9, 1, 1.15];
   let speechRateScale = (() => {
-    const rawV1 = localStorage.getItem(SPEECH_RATE_STORAGE_KEY);
+    let rawV1 = null;
+    try { rawV1 = localStorage.getItem(SPEECH_RATE_STORAGE_KEY); } catch (_) { }
     const n = rawV1 !== null ? Number(rawV1) : Number(storage.get('ox3k_speech_rate', 1));
     if (!Number.isFinite(n)) return 1;
     const clamped = Math.min(1.15, Math.max(0.75, n));
@@ -1976,7 +2012,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (typeof saved === 'string' && VALID_MOTION_MODES.has(saved)) {
       return /** @type {'rich'|'calm'|'off'} */ (saved);
     }
-    return localStorage.getItem('ox3k_reduce_motion') === 'true' ? 'off' : 'rich';
+    try { return localStorage.getItem('ox3k_reduce_motion') === 'true' ? 'off' : 'rich'; } catch (_) { return 'rich'; }
   }
 
   function syncMotionModeUI() {
@@ -2191,11 +2227,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function getSpeechRecSupport() {
     const ua = typeof navigator !== 'undefined' ? (navigator.userAgent || '') : '';
-    const isInAppMicBlocked = /\b(Line|FBAN|FBAV|Instagram|MicroMessenger)\b/i.test(ua);
-    const isIosChrome = /\bCriOS\b/i.test(ua) && isAppleTouchDevice;
-    const inAppBlocked = isInAppMicBlocked || isIosChrome;
-    if (inAppBlocked) {
-      return { ok: false, inAppBlocked: true, code: 'not-supported', message: SPEECH_REC_ERROR_TH['in-app-blocked'] };
+    const isInAppMicBlocked = /\b(Line|FBAN|FBAV|Instagram|MicroMessenger|BytedanceWebview|TikTok|Zalo)\b/i.test(ua);
+    const isIosAltBrowser = /\b(CriOS|FxiOS|EdgiOS|OPiOS)\b/i.test(ua) && isAppleTouchDevice;
+    if (isInAppMicBlocked || isIosAltBrowser) {
+      const msg = isAppleTouchDevice
+        ? 'บน iPhone / iPad กรุณาเปิดผ่านแอป Safari โดยตรง (เบราว์เซอร์ในแอปหรือ Chrome บน iOS ยังไม่รองรับไมค์)'
+        : 'เบราว์เซอร์ในแอปนี้ไม่รองรับไมค์ กรุณาเปิดลิงก์ใน Chrome โดยตรง';
+      return { ok: false, inAppBlocked: true, code: 'not-supported', message: msg };
     }
     if (navigator.onLine === false) {
       return { ok: false, inAppBlocked: false, code: 'network', message: SPEECH_REC_ERROR_TH.network };
@@ -2268,7 +2306,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     };
 
-    const stop = (silent = false) => {
+    const stop = (silent = false, stopOpts = {}) => {
+      const keepAudioSession = Boolean(stopOpts && stopOpts.keepAudioSession);
       const hasSpoken = Boolean(activeSession && activeSession.hasSpokenData());
       if (!silent && !hasSpoken) {
         const sinceStart = Date.now() - startingAt;
@@ -2300,7 +2339,7 @@ document.addEventListener('DOMContentLoaded', () => {
           else if (typeof rec.stop === 'function') rec.stop();
         } catch (_) { }
       }
-      releaseRecordAudioSession();
+      if (!keepAudioSession) releaseRecordAudioSession();
       state = 'idle';
       if (wasActive && prevCb && typeof prevCb.onStateChange === 'function') {
         try { prevCb.onStateChange('idle'); } catch (_) { }
@@ -2311,7 +2350,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * @param {{ lang?: string, targetEn?: string, onInterim?: (txt: string) => void, onFinal?: (alts: string[]) => void, onError?: (err: { code: string, message: string }) => void, onStateChange?: (state: 'idle'|'starting'|'listening'|'error') => void }} [opts]
      */
     const start = (opts = {}) => {
-      stop(true);
+      stop(true, { keepAudioSession: true });
       const token = ++recToken;
       stoppedByUser = false;
       hadResult = false;
@@ -2322,6 +2361,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const support = getSpeechRecSupport();
       if (!support.ok) {
+        releaseRecordAudioSession();
         state = 'error';
         if (typeof opts.onStateChange === 'function') {
           try { opts.onStateChange('error'); } catch (_) { }
@@ -2338,6 +2378,7 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         rec = new Ctor();
       } catch (_) {
+        releaseRecordAudioSession();
         state = 'error';
         if (typeof opts.onStateChange === 'function') {
           try { opts.onStateChange('error'); } catch (_) { }
@@ -2353,7 +2394,7 @@ document.addEventListener('DOMContentLoaded', () => {
       rec.lang = opts.lang || (preferredAccent === 'UK' ? 'en-GB' : 'en-US');
       rec.continuous = false;
       rec.interimResults = true;
-      rec.maxAlternatives = 5;
+      rec.maxAlternatives = isMobileOrTablet ? 1 : 5;
 
       let accumulatedFinal = '';
       let lastInterimText = '';
@@ -2494,7 +2535,6 @@ document.addEventListener('DOMContentLoaded', () => {
         targetRec.onstart = () => {
           if (token !== recToken || activeRec !== targetRec) return;
           hasStarted = true;
-          consecutiveAborts = 0;
           if (startWatchdogTimer) { clearTimeout(startWatchdogTimer); startWatchdogTimer = null; }
           setState('listening', opts);
         };
@@ -2546,6 +2586,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
           const interimText = interimChunks.join(' ').trim();
           const combined = [accumulatedFinal, interimText].filter(Boolean).join(' ').trim();
+          if (combined) consecutiveAborts = 0;
           lastInterimText = combined || lastInterimText;
 
           if (state === 'starting' && combined) {
@@ -2583,6 +2624,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const retryWithFreshInstance = (delayMs = 360, retryOpts = {}) => {
           const skipAbortOld = Boolean(retryOpts.skipAbortOld);
           const reduceAlternatives = Boolean(retryOpts.reduceAlternatives);
+          const useInterim = retryOpts.useInterim !== undefined ? Boolean(retryOpts.useInterim) : true;
           isRetryingState = true;
           hasStarted = false;
           detachRecHandlers(targetRec);
@@ -2597,8 +2639,8 @@ document.addEventListener('DOMContentLoaded', () => {
               const nextRec = new Ctor();
               nextRec.lang = opts.lang || (preferredAccent === 'UK' ? 'en-GB' : 'en-US');
               nextRec.continuous = false;
-              nextRec.interimResults = true;
-              nextRec.maxAlternatives = reduceAlternatives ? 1 : 5;
+              nextRec.interimResults = useInterim;
+              nextRec.maxAlternatives = reduceAlternatives ? 1 : (isMobileOrTablet ? 1 : 5);
               activeRec = nextRec;
               bindRecHandlers(nextRec);
               scheduleStartWatchdog();
@@ -2627,47 +2669,31 @@ document.addEventListener('DOMContentLoaded', () => {
           }
           const elapsed = Date.now() - attemptStartedAt;
           if (code === 'aborted' && !hasSpokenData() && !stoppedByUser) {
-            if (!triedGetUserMedia && !micWarmedUp && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
-              triedGetUserMedia = true;
-              isRetryingState = true;
-              detachRecHandlers(targetRec);
-              navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
-                micWarmedUp = true;
-                try { stream.getTracks().forEach(t => t.stop()); } catch (_) { }
-                if (token !== recToken || stoppedByUser || hasEmittedFinal) {
-                  isRetryingState = false;
-                  return;
-                }
+            if (isAppleTouchDevice) {
+              if (hadTts && earlyRetryCount < 1) {
                 earlyRetryCount++;
-                retryWithFreshInstance(hadTts ? 380 : 320, { skipAbortOld: true, reduceAlternatives: true });
-              }).catch((gumErr) => {
-                isRetryingState = false;
-                clearSessionTimers();
-                recToken++;
-                activeRec = null;
-                activeCallbacks = null;
-                activeSession = null;
-                releaseRecordAudioSession();
-                const gumName = String(gumErr?.name || '');
-                const mappedCode = (gumName === 'NotAllowedError' || gumName === 'PermissionDeniedError') ? 'not-allowed' : 'audio-capture';
-                const message = SPEECH_REC_ERROR_TH[mappedCode];
-                setState('error', opts);
-                if (typeof opts.onError === 'function') opts.onError({ code: mappedCode, message, consecutiveAborts });
-              });
-              return;
-            }
-            if (earlyRetryCount < 1) {
-              earlyRetryCount++;
-              retryWithFreshInstance(hadTts ? 380 : 360, { skipAbortOld: true, reduceAlternatives: true });
-              return;
+                retryWithFreshInstance(120, { skipAbortOld: true, reduceAlternatives: true, useInterim: true });
+                return;
+              }
+            } else {
+              if (earlyRetryCount === 0) {
+                earlyRetryCount++;
+                retryWithFreshInstance(hadTts ? 500 : 380, { skipAbortOld: true, reduceAlternatives: true, useInterim: true });
+                return;
+              }
+              if (isAndroidDevice && earlyRetryCount === 1) {
+                earlyRetryCount++;
+                retryWithFreshInstance(550, { skipAbortOld: true, reduceAlternatives: true, useInterim: false });
+                return;
+              }
             }
           }
           if (code === 'audio-capture' && elapsed < 600 && earlyRetryCount < 1 && !hasSpokenData() && !stoppedByUser) {
             earlyRetryCount++;
-            retryWithFreshInstance(hadTts ? 380 : 320, { skipAbortOld: false, reduceAlternatives: true });
+            retryWithFreshInstance(hadTts ? 420 : 320, { skipAbortOld: false, reduceAlternatives: true });
             return;
           }
-          if ((code === 'not-allowed' || code === 'audio-capture') && !triedGetUserMedia && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+          if (code === 'not-allowed' && !isAppleTouchDevice && !triedGetUserMedia && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
             triedGetUserMedia = true;
             isRetryingState = true;
             detachRecHandlers(targetRec);
@@ -2700,8 +2726,13 @@ document.addEventListener('DOMContentLoaded', () => {
           } else {
             consecutiveAborts = 0;
           }
+          const abortGuidance = isAppleTouchDevice
+            ? 'ไม่สามารถเปิดไมค์บน iPhone/iPad ได้ กรุณาเปิดผ่านแอป Safari และเปิด Dictation + สิทธิ์ไมค์ในการตั้งค่า'
+            : (isAndroidDevice
+              ? 'ไม่สามารถเชื่อมต่อไมค์บน Android ได้ กรุณาเปิดผ่าน Chrome และตรวจสิทธิ์ไมค์ของ Chrome และแอป Google'
+              : 'ไม่สามารถเชื่อมต่อไมค์ซ้ำๆ บนอุปกรณ์นี้ (กรุณาเช็กสิทธิ์ไมค์ของแอป/เบราว์เซอร์ หรือเปิดการป้อนด้วยเสียง)');
           const message = (code === 'aborted' && consecutiveAborts >= 2)
-            ? 'ไม่สามารถเชื่อมต่อไมค์ซ้ำๆ บนอุปกรณ์นี้ (กรุณาเช็กสิทธิ์ไมค์ของแอป/เบราว์เซอร์ หรือเปิดการป้อนด้วยเสียง)'
+            ? abortGuidance
             : (SPEECH_REC_ERROR_TH[code] || `เกิดข้อผิดพลาดในการรับเสียง (${code}) กรุณาลองใหม่อีกครั้ง`);
           setState('error', opts);
           if (typeof opts.onError === 'function') {
@@ -2760,7 +2791,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 nextRec.lang = opts.lang || (preferredAccent === 'UK' ? 'en-GB' : 'en-US');
                 nextRec.continuous = false;
                 nextRec.interimResults = true;
-                nextRec.maxAlternatives = 5;
+                nextRec.maxAlternatives = isMobileOrTablet ? 1 : 5;
                 activeRec = nextRec;
                 bindRecHandlers(nextRec);
                 startRecInstance(nextRec);
@@ -2795,8 +2826,20 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       };
 
-      // Always invoke rec.start() synchronously inside the user click gesture across Android, iOS & Desktop!
-      void hadTts;
+      // On Android, if TTS was just active, give AudioFocus 220ms to release cleanly before starting mic.
+      // On iOS/iPadOS & Desktop, call rec.start() synchronously inside the user gesture!
+      if (isAndroidDevice && hadTts) {
+        ensureRecordAudioSession();
+        isRetryingState = true;
+        retryTimer = setTimeout(() => {
+          retryTimer = null;
+          isRetryingState = false;
+          if (token !== recToken || stoppedByUser || hasEmittedFinal || !activeRec) return;
+          scheduleStartWatchdog();
+          startRecInstance(activeRec);
+        }, 220);
+        return true;
+      }
       return startRecInstance(rec);
     };
 
@@ -4240,16 +4283,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const wsKeys = Object.keys(wordStatus);
         let known = 0;
         for (let i = 0; i < wsKeys.length; i++) if (wordStatus[wsKeys[i]] === 'known') known++;
-        let qhLen = 0;
-        let qhTop = '';
-        try {
-            const rawQ = localStorage.getItem('oxford3000_quiz_history');
-            if (rawQ) {
-                const arr = JSON.parse(rawQ);
-                qhLen = Array.isArray(arr) ? arr.length : 0;
-                qhTop = arr && arr[0] ? String(arr[0].date || '') : '';
-            }
-        } catch (_) { }
+        const qhArr = loadQuizHistory();
+        const qhLen = qhArr.length;
+        const qhTop = qhArr[0] ? String(qhArr[0].date || '') : '';
         const firstSes = sessions[0] ? String(sessions[0].date || '') : '';
         return `${wsKeys.length}:${known}|s:${sessions.length}:${firstSes}|m:${Object.keys(wordMastery).length}|b:${bookmarkedWords.size}|dg:${dailyGoal.date}:${dailyGoal.count}:${dailyGoal.target}|qh:${qhLen}:${qhTop}`;
     }
@@ -4352,11 +4388,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function computeStreak() {
-        let quizHistory = [];
-        try {
-            const stored = localStorage.getItem('oxford3000_quiz_history');
-            if (stored) quizHistory = JSON.parse(stored);
-        } catch (e) { }
+        const quizHistory = loadQuizHistory();
 
         const days = new Set();
         const addDate = (raw) => {
@@ -4489,13 +4521,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const k = toDateKey(s.date);
             if (k) sessionCounts[k] = (sessionCounts[k] || 0) + (s.known.length + s.review.length);
         });
-        try {
-            const qh = JSON.parse(localStorage.getItem('oxford3000_quiz_history') || '[]');
-            qh.forEach(q => {
-                const k = toDateKey(q.date);
-                if (k) sessionCounts[k] = (sessionCounts[k] || 0) + (q.total || 0);
-            });
-        } catch (e) { }
+        loadQuizHistory().forEach(q => {
+            if (!q) return;
+            const k = toDateKey(q.date);
+            if (k) sessionCounts[k] = (sessionCounts[k] || 0) + (q.total || 0);
+        });
 
         Object.keys(sessionCounts).forEach(k => {
             countsByDate[k] = Math.max(countsByDate[k] || 0, sessionCounts[k]);
@@ -5163,7 +5193,7 @@ document.addEventListener('DOMContentLoaded', () => {
         storage.remove(STORAGE.ActivityLog);
         storage.remove(STORAGE.usageTime);
         storage.remove(STORAGE.hourlyUsage);
-        try { localStorage.removeItem('oxford3000_quiz_history'); } catch (e) { }
+        storage.remove(STORAGE.quizHistory);
         if (typeof onLearnDataChangedHook === 'function') onLearnDataChangedHook('reset');
         if (clearGoogleOwnership) clearGoogleOwnership();
         renderWelcome();
@@ -5319,11 +5349,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const avgEl = document.getElementById('quiz-avg-score');
         if (!listEl || !avgEl) return;
 
-        let quizHistory = [];
-        try {
-            const stored = localStorage.getItem('oxford3000_quiz_history');
-            if (stored) quizHistory = JSON.parse(stored);
-        } catch (e) { }
+        const quizHistory = loadQuizHistory();
 
         if (quizHistory.length === 0) {
             listEl.innerHTML = oxEmptyStateHtml({
@@ -6570,11 +6596,12 @@ document.addEventListener('DOMContentLoaded', () => {
             return audioUrlCache.get(cacheKey) || null;
         }
         let audioUrl = null;
+        let shouldCacheNull = false;
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const tid = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
         try {
-            const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-            const tid = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
             const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(clean)}`, ctrl ? { signal: ctrl.signal } : undefined);
-            if (tid) clearTimeout(tid);
+            shouldCacheNull = !!(res && (res.ok || res.status === 404));
             if (res && res.ok) {
                 const data = await res.json();
                 const phs = Array.isArray(data?.[0]?.phonetics) ? data[0].phonetics : [];
@@ -6590,8 +6617,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         } catch (_) {
             audioUrl = null;
+        } finally {
+            if (tid) clearTimeout(tid);
         }
-        audioUrlCache.set(cacheKey, audioUrl || null);
+        if (audioUrl || shouldCacheNull) {
+            audioUrlCache.set(cacheKey, audioUrl || null);
+        }
         return audioUrl || null;
     }
 
@@ -7205,11 +7236,7 @@ document.addEventListener('DOMContentLoaded', () => {
             };
 
             // Save Quiz History
-            let quizHistory = [];
-            try {
-                const stored = localStorage.getItem('oxford3000_quiz_history');
-                if (stored) quizHistory = JSON.parse(stored);
-            } catch (e) { }
+            const quizHistory = loadQuizHistory().slice();
 
             quizHistory.unshift({
                 date: finishedQuiz.date,
@@ -7223,7 +7250,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             if (quizHistory.length > 50) quizHistory.pop(); // Keep last 50
-            localStorage.setItem('oxford3000_quiz_history', JSON.stringify(quizHistory));
+            saveQuizHistory(quizHistory);
             if (typeof learnState === 'object' && learnState) {
                 ensureTodayQuests();
                 let quizXp = quizSession.mode === 'blitz'
@@ -7498,6 +7525,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 };
             }
             if (micBtn) {
+                prepareSpeakingAudioSession();
                 const sessionSnap = quizSession;
                 const qIdxSnap = quizSession.currentIndex;
                 micBtn.onclick = () => {
@@ -8387,11 +8415,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = {
                 wordStatus,
                 sessions,
-                quizHistory: storage.get('oxford3000_quiz_history', []),
+                quizHistory: loadQuizHistory(),
                 dailyGoal,
                 wordMastery,
                 bookmarks: Array.from(bookmarkedWords),
                 activityLog,
+                usageTimeLog,
+                hourlyUsageLog,
+                userProfile,
+                grammarPrefs: typeof loadGrammarPrefs === 'function' ? loadGrammarPrefs() : undefined,
                 prefs: {
                     size: selectedSize,
                     sizeUpdatedAt: prefsMeta.sizeUpdatedAt || 0,
@@ -8412,7 +8444,7 @@ document.addEventListener('DOMContentLoaded', () => {
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
-            URL.revokeObjectURL(url);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
             showToast('สำรองข้อมูลเรียบร้อยแล้ว');
         });
     }
@@ -8424,7 +8456,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const file = target && target.files && target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = (evt) => {
+            reader.onerror = () => {
+                showToast('ไม่สามารถอ่านไฟล์ที่เลือกได้');
+                importInput.value = '';
+            };
+            reader.onload = async (evt) => {
                 try {
                     const rawText = evt && evt.target ? String(evt.target.result || '') : '';
                     const parsed = JSON.parse(rawText);
@@ -8432,9 +8468,22 @@ document.addEventListener('DOMContentLoaded', () => {
                         throw new Error('Invalid JSON');
                     }
 
-                    const hasRecognizedKey = ['wordStatus', 'sessions', 'quizHistory', 'dailyGoal', 'wordMastery', 'bookmarks', 'activityLog', 'prefs', 'learningPath', 'grammarProgress']
+                    const hasRecognizedKey = ['wordStatus', 'sessions', 'quizHistory', 'dailyGoal', 'wordMastery', 'bookmarks', 'activityLog', 'usageTimeLog', 'hourlyUsageLog', 'userProfile', 'grammarPrefs', 'prefs', 'learningPath', 'grammarProgress']
                         .some((key) => Object.prototype.hasOwnProperty.call(parsed, key));
                     if (!hasRecognizedKey) throw new Error('Unrecognized backup format');
+
+                    if (typeof OxSync !== 'undefined' && OxSync.hasLocalStudyData()) {
+                        const ok = await confirmDialog({
+                            title: 'ยืนยันการนำเข้าข้อมูล?',
+                            message: 'การนำเข้าไฟล์สำรองจะแทนที่ข้อมูลการเรียนเดิมในเครื่อง ต้องการดำเนินการต่อหรือไม่?',
+                            confirmText: 'นำเข้าข้อมูล',
+                            danger: true
+                        });
+                        if (!ok) {
+                            importInput.value = '';
+                            return;
+                        }
+                    }
 
                     if (parsed.wordStatus && typeof parsed.wordStatus === 'object' && !Array.isArray(parsed.wordStatus)) {
                         const cleanStatus = {};
@@ -8457,7 +8506,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         const cleanQh = parsed.quizHistory
                             .filter((q) => q && typeof q === 'object' && q.date && typeof q.total === 'number')
                             .slice(0, 50);
-                        storage.set('oxford3000_quiz_history', cleanQh);
+                        saveQuizHistory(cleanQh);
                     }
                     if (parsed.dailyGoal && typeof parsed.dailyGoal === 'object' && !Array.isArray(parsed.dailyGoal)) {
                         const today = getTodayDateString();
@@ -8498,6 +8547,51 @@ document.addEventListener('DOMContentLoaded', () => {
                         }
                         activityLog = cleanLog;
                         saveActivityLog(activityLog);
+                    }
+                    if (parsed.usageTimeLog && typeof parsed.usageTimeLog === 'object' && !Array.isArray(parsed.usageTimeLog)) {
+                        const cleanUsage = {};
+                        for (const [day, sec] of Object.entries(parsed.usageTimeLog)) {
+                            const n = Number(sec);
+                            if (/^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(n) && n >= 0) {
+                                cleanUsage[day] = n;
+                            }
+                        }
+                        usageTimeLog = cleanUsage;
+                        saveUsageTimeLog(usageTimeLog);
+                    }
+                    if (parsed.hourlyUsageLog && typeof parsed.hourlyUsageLog === 'object' && !Array.isArray(parsed.hourlyUsageLog)) {
+                        const cleanHourly = {};
+                        for (const [hk, sec] of Object.entries(parsed.hourlyUsageLog)) {
+                            const n = Number(sec);
+                            if (/^\d{4}-\d{2}-\d{2}\|\d{2}$/.test(hk) && Number.isFinite(n) && n >= 0) {
+                                cleanHourly[hk] = Math.min(3600, n);
+                            }
+                        }
+                        hourlyUsageLog = cleanHourly;
+                        saveHourlyUsageLog(hourlyUsageLog);
+                    }
+                    if (parsed.userProfile && typeof parsed.userProfile === 'object' && !Array.isArray(parsed.userProfile)) {
+                        const p = parsed.userProfile;
+                        userProfile = {
+                            name: typeof p.name === 'string' ? p.name.slice(0, 32) : userProfile.name,
+                            handle: typeof p.handle === 'string' ? p.handle.replace(/^@+/, '').slice(0, 24) : userProfile.handle,
+                            banner: typeof p.banner === 'string' ? p.banner : userProfile.banner,
+                            avatarIdx: Number.isFinite(Number(p.avatarIdx)) ? Number(p.avatarIdx) : userProfile.avatarIdx,
+                            joinedAt: Number.isFinite(Number(p.joinedAt)) && Number(p.joinedAt) > 0 ? Number(p.joinedAt) : userProfile.joinedAt
+                        };
+                        storage.set('ox3k_profile_v1', userProfile);
+                        if (typeof renderProfile === 'function') renderProfile();
+                    }
+                    if (parsed.grammarPrefs && typeof parsed.grammarPrefs === 'object' && !Array.isArray(parsed.grammarPrefs) && typeof saveGrammarPrefs === 'function') {
+                        const gpPatch = {
+                            studySlow: Boolean(parsed.grammarPrefs.studySlow),
+                            hideStudyTrans: Boolean(parsed.grammarPrefs.hideStudyTrans)
+                        };
+                        saveGrammarPrefs(gpPatch);
+                        if (typeof gaState === 'object' && gaState) {
+                            gaState.studySlow = gpPatch.studySlow;
+                            gaState.hideStudyTrans = gpPatch.hideStudyTrans;
+                        }
                     }
                     if (parsed.prefs && typeof parsed.prefs === 'object' && !Array.isArray(parsed.prefs)) {
                         const pSize = Number(parsed.prefs.size);
@@ -8897,11 +8991,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (Object.keys(activityLog).length > 0) return true;
             if (Object.keys(usageTimeLog).length > 0) return true;
             if (dailyGoal && Number(dailyGoal.count || 0) > 0) return true;
-            try {
-                const rawQh = localStorage.getItem('oxford3000_quiz_history');
-                const parsedQh = rawQh ? JSON.parse(rawQh) : [];
-                if (Array.isArray(parsedQh) && parsedQh.length > 0) return true;
-            } catch (_) { }
+            if (loadQuizHistory().length > 0) return true;
             if (typeof getLearnSyncPayloadHook === 'function') {
                 const lp = getLearnSyncPayloadHook();
                 if (lp && (lp.xp > 0 || Object.keys(lp.completedStages || {}).length > 0 || (lp.claimedChests || []).length > 0)) return true;
@@ -8910,12 +9000,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return false;
         },
         buildPayload() {
-            let quizHistory = [];
-            try {
-                const rawQh = localStorage.getItem('oxford3000_quiz_history');
-                const parsedQh = rawQh ? JSON.parse(rawQh) : [];
-                if (Array.isArray(parsedQh)) quizHistory = parsedQh.slice(0, 50);
-            } catch (_) { }
+            const quizHistory = loadQuizHistory().slice(0, 50);
             return {
                 v: 1,
                 exportedAt: Date.now(),
@@ -8949,6 +9034,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (typeof v === 'string') return new Date(v).getTime() || 0;
                 return 0;
             };
+            const prevLocalMastery = { ...wordMastery };
             const remoteMastery = (remote.mastery && typeof remote.mastery === 'object') ? remote.mastery : {};
             const mergedMastery = { ...wordMastery };
             for (const [k, rm] of Object.entries(remoteMastery)) {
@@ -8973,7 +9059,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     wordsAdded++;
                 } else if (wordStatus[k] !== rVal) {
                     const rTs = toMs(remoteMastery[k]?.lastStudied);
-                    const lTs = toMs(wordMastery[k]?.lastStudied);
+                    const lTs = toMs(prevLocalMastery[k]?.lastStudied);
                     if (rTs > lTs) {
                         wordStatus[k] = rVal;
                         wordStatusVersion++;
@@ -9008,12 +9094,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             let quizzesAdded = 0;
             if (Array.isArray(remote.quizHistory)) {
-                let localQh = [];
-                try {
-                    const rawQh = localStorage.getItem('oxford3000_quiz_history');
-                    const parsedQh = rawQh ? JSON.parse(rawQh) : [];
-                    if (Array.isArray(parsedQh)) localQh = parsedQh;
-                } catch (_) { }
+                let localQh = loadQuizHistory().slice();
                 const seenQh = new Set(localQh.map(q => `${q.date || ''}|${q.score || 0}|${q.total || 0}|${q.category || ''}`));
                 for (const rq of remote.quizHistory) {
                     if (!rq || typeof rq !== 'object' || !rq.date || typeof rq.total !== 'number') continue;
@@ -9026,28 +9107,35 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 localQh.sort((a, b) => toMs(b.date) - toMs(a.date));
                 localQh = localQh.slice(0, 50);
-                try {
-                    localStorage.setItem('oxford3000_quiz_history', JSON.stringify(localQh));
-                } catch (_) { }
+                saveQuizHistory(localQh);
             }
 
-            if (remote.activityLog && typeof remote.activityLog === 'object') {
+            if (remote.activityLog && typeof remote.activityLog === 'object' && !Array.isArray(remote.activityLog)) {
                 for (const [day, cnt] of Object.entries(remote.activityLog)) {
-                    activityLog[day] = Math.max(Number(activityLog[day] || 0), Number(cnt || 0));
+                    const n = Number(cnt);
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(n) && n >= 0) {
+                        activityLog[day] = Math.max(Number(activityLog[day] || 0), n);
+                    }
                 }
                 saveActivityLog(activityLog);
             }
 
-            if (remote.usageTimeLog && typeof remote.usageTimeLog === 'object') {
+            if (remote.usageTimeLog && typeof remote.usageTimeLog === 'object' && !Array.isArray(remote.usageTimeLog)) {
                 for (const [day, sec] of Object.entries(remote.usageTimeLog)) {
-                    usageTimeLog[day] = Math.max(Number(usageTimeLog[day] || 0), Number(sec || 0));
+                    const n = Number(sec);
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(n) && n >= 0) {
+                        usageTimeLog[day] = Math.max(Number(usageTimeLog[day] || 0), n);
+                    }
                 }
                 saveUsageTimeLog(usageTimeLog);
             }
 
-            if (remote.hourlyUsageLog && typeof remote.hourlyUsageLog === 'object') {
+            if (remote.hourlyUsageLog && typeof remote.hourlyUsageLog === 'object' && !Array.isArray(remote.hourlyUsageLog)) {
                 for (const [hk, sec] of Object.entries(remote.hourlyUsageLog)) {
-                    hourlyUsageLog[hk] = Math.min(3600, Math.max(Number(hourlyUsageLog[hk] || 0), Number(sec || 0)));
+                    const n = Number(sec);
+                    if (/^\d{4}-\d{2}-\d{2}\|\d{2}$/.test(hk) && Number.isFinite(n) && n >= 0) {
+                        hourlyUsageLog[hk] = Math.min(3600, Math.max(Number(hourlyUsageLog[hk] || 0), n));
+                    }
                 }
                 saveHourlyUsageLog(hourlyUsageLog);
             }
@@ -9178,6 +9266,7 @@ document.addEventListener('DOMContentLoaded', () => {
             /** @type {{ uid: string, displayName: string, email: string, photoURL: string }|null} */
             user: null,
             syncing: false,
+            pendingResync: false,
             lastError: '',
             /** @type {{ prevUid: string, prevEmail: string, newUid: string, newEmail: string }|null} */
             accountConflict: null,
@@ -9604,6 +9693,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     version: 1,
                     payload: mergedPayload
                 }, { merge: true });
+                if (!this._state.user || this._state.user.uid !== activeUid) {
+                    return { ok: false, reason: 'signed_out' };
+                }
                 this._state.lastAutoPullAt = now;
                 this.saveStore({ lastSyncedAt: now, lastUid: activeUid, lastEmail: activeEmail });
                 this._state.lastError = '';
@@ -9626,6 +9718,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 return { ok: false, error: msg };
             } finally {
                 this._state.syncing = false;
+                if (this._state.pendingResync) {
+                    this._state.pendingResync = false;
+                    if (this._state.user && this.getAutoSync() && !this._state.accountConflict) {
+                        this.scheduleAutoSync();
+                    }
+                }
                 if (typeof renderSyncSummary === 'function' && syncModal && syncModal.classList.contains('open')) {
                     renderSyncSummary();
                 } else {
@@ -9677,11 +9775,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
         scheduleAutoSync() {
             if (!this._state.user || !this.getAutoSync() || this._state.accountConflict || this.isFileProtocol()) return;
+            if (this._state.syncing) {
+                this._state.pendingResync = true;
+                return;
+            }
             if (this._state.debounceTimer) {
                 clearTimeout(this._state.debounceTimer);
             }
             this._state.debounceTimer = setTimeout(() => {
                 this._state.debounceTimer = null;
+                if (this._state.syncing) {
+                    this._state.pendingResync = true;
+                    return;
+                }
                 this.syncWithFirestore({ silent: true });
             }, 2500);
         },
@@ -10479,10 +10585,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (k) activeYmds.add(k);
             }
         });
-        try {
-            const qh = JSON.parse(localStorage.getItem('oxford3000_quiz_history') || '[]') || [];
-            qh.forEach(q => { if (q && q.date) { const k = toYmd(new Date(q.date)); if (k) activeYmds.add(k); } });
-        } catch (_) { }
+        loadQuizHistory().forEach(q => { if (q && q.date) { const k = toYmd(new Date(q.date)); if (k) activeYmds.add(k); } });
 
         const now = new Date();
         const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
@@ -17116,6 +17219,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       if (micBtn) {
+        prepareSpeakingAudioSession();
         const lessonSnap = activeLesson;
         micBtn.addEventListener('click', () => {
           if (!activeLesson || activeLesson !== lessonSnap || activeLesson.queue[activeLesson.index] !== step || activeLesson.awaitingNext || step.passed) return;
@@ -19434,18 +19538,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const box = $('prof-achievements-list');
     if (!box) return;
     const legendaryCount = Object.values(learnState.completedStages || {}).filter(s => s && s.legendary).length;
+    const qh = loadQuizHistory();
     let quizBestPct = 0;
-    let quizTotalRuns = 0;
-    try {
-      const qh = JSON.parse(localStorage.getItem('oxford3000_quiz_history') || '[]') || [];
-      quizTotalRuns = qh.length;
-      qh.forEach(item => {
-        if (item && item.total > 0) {
-          const pct = Math.round((Number(item.score || 0) / Number(item.total)) * 100);
-          if (pct > quizBestPct) quizBestPct = pct;
-        }
-      });
-    } catch (_) { }
+    let quizTotalRuns = qh.length;
+    qh.forEach(item => {
+      if (item && item.total > 0) {
+        const pct = Math.round((Number(item.score || 0) / Number(item.total)) * 100);
+        if (pct > quizBestPct) quizBestPct = pct;
+      }
+    });
 
     const knownByCefr = { A1: 0, A2: 0, B1: 0, B2: 0 };
     let masteredSrsCount = 0;
@@ -20003,9 +20104,15 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   $('btn-more-clear-cache')?.addEventListener('click', async () => {
     try {
+      audioUrlCache.clear();
       if ('caches' in window) {
         const keys = await caches.keys();
         await Promise.all(keys.map(k => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+        navigator.serviceWorker.getRegistrations()
+          .then(regs => Promise.all(regs.map(r => r.update())))
+          .catch(() => { });
       }
       showToast('ล้างแคชแอปเรียบร้อยแล้ว รีเฟรชเพื่อรับอัปเดตล่าสุด', 'success');
     } catch (_) {
@@ -20500,6 +20607,19 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }, { passive: true });
   if (typeof onGoogleUiRefreshHook === 'function') onGoogleUiRefreshHook(OxGoogleSync._state);
+
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && window.location && window.location.protocol !== 'file:') {
+    const registerOxSw = () => {
+      try {
+        navigator.serviceWorker.register('./service-worker.js').catch(() => { });
+      } catch (_) { }
+    };
+    if (document.readyState === 'complete') {
+      registerOxSw();
+    } else {
+      window.addEventListener('load', registerOxSw, { once: true });
+    }
+  }
 
   // Expose a tiny API for automated testing / debugging
   /** @type {any} */ (window).__flashcardApp = {
@@ -22378,6 +22498,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const totalSec = timed ? cfg.minutes * 60 : 0;
+    const examStartedAt = Date.now();
     gaState.drill = {
       lessonId: queue[0]._lessonId || 'g01',
       isMixed: true,
@@ -22386,7 +22507,8 @@ document.addEventListener('DOMContentLoaded', () => {
       examTimed: Boolean(timed),
       examTotalSec: totalSec,
       examRemainingSec: totalSec,
-      examStartedAt: Date.now(),
+      examStartedAt,
+      examEndsAt: timed ? examStartedAt + totalSec * 1000 : 0,
       examFinished: false,
       title: cfg.title,
       queue,
@@ -22428,7 +22550,7 @@ document.addEventListener('DOMContentLoaded', () => {
           clearGrammarExamTimer();
           return;
         }
-        d.examRemainingSec = Math.max(0, d.examRemainingSec - 1);
+        d.examRemainingSec = Math.max(0, Math.ceil(((d.examEndsAt || Date.now()) - Date.now()) / 1000));
         const tEl = $('ga-exam-timer');
         if (tEl) {
           tEl.innerHTML = `${oxIcon('clock', 14)} ${formatExamClock(d.examRemainingSec)}`;
@@ -22531,19 +22653,27 @@ document.addEventListener('DOMContentLoaded', () => {
   async function submitGrammarExam(autoTimeout = false) {
     const d = gaState.drill;
     if (!d || !d.isExam || d.examFinished) return;
+    if (!autoTimeout && d._submitting) return;
     saveCurrentExamResponse();
 
     if (!autoTimeout) {
-      const unansweredCnt = d.queue.reduce((acc, q, i) => acc + (isExamItemAnswered(d.examResponses[i], q) ? 0 : 1), 0);
-      const ok = await confirmDialog({
-        title: unansweredCnt > 0 ? 'ยังมีข้อที่ยังไม่ได้ตอบ' : 'ยืนยันการส่งข้อสอบ?',
-        message: unansweredCnt > 0
-          ? `ยังมีข้อที่ยังไม่ได้ตอบอีก ${unansweredCnt} ข้อ ต้องการส่งข้อสอบเพื่อตรวจคะแนนเลยหรือไม่?`
-          : `ตอบครบทั้ง ${d.queue.length} ข้อแล้ว พร้อมส่งข้อสอบเพื่อตรวจผลคะแนนเลยหรือไม่?`,
-        confirmText: '📤 ส่งข้อสอบเลย',
-        danger: false
-      });
+      d._submitting = true;
+      let ok = false;
+      try {
+        const unansweredCnt = d.queue.reduce((acc, q, i) => acc + (isExamItemAnswered(d.examResponses[i], q) ? 0 : 1), 0);
+        ok = await confirmDialog({
+          title: unansweredCnt > 0 ? 'ยังมีข้อที่ยังไม่ได้ตอบ' : 'ยืนยันการส่งข้อสอบ?',
+          message: unansweredCnt > 0
+            ? `ยังมีข้อที่ยังไม่ได้ตอบอีก ${unansweredCnt} ข้อ ต้องการส่งข้อสอบเพื่อตรวจคะแนนเลยหรือไม่?`
+            : `ตอบครบทั้ง ${d.queue.length} ข้อแล้ว พร้อมส่งข้อสอบเพื่อตรวจผลคะแนนเลยหรือไม่?`,
+          confirmText: '📤 ส่งข้อสอบเลย',
+          danger: false
+        });
+      } finally {
+        d._submitting = false;
+      }
       if (!ok) return;
+      if (!gaState.drill || gaState.drill !== d || d.examFinished) return;
     }
 
     d.examFinished = true;
