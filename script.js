@@ -2262,8 +2262,12 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const stop = (silent = false) => {
-      if (!silent && state === 'starting' && (Date.now() - startingAt) < 650 && !(activeSession && activeSession.hasSpokenData())) {
-        return;
+      const hasSpoken = Boolean(activeSession && activeSession.hasSpokenData());
+      if (!silent && !hasSpoken) {
+        const sinceStart = Date.now() - startingAt;
+        if ((state === 'starting' && sinceStart < 650) || (state === 'listening' && sinceStart < 450)) {
+          return;
+        }
       }
       if (!silent && (state === 'listening' || state === 'starting') && activeSession && activeSession.hasSpokenData()) {
         activeSession.emitFinalNow();
