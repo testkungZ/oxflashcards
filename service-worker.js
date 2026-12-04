@@ -1,4 +1,4 @@
-const CACHE_NAME = 'oxflashcards-v411';
+const CACHE_NAME = 'oxflashcards-v412';
 const DATA_CACHE_NAME = 'oxflashcards-data-v1';
 const STATIC_ASSETS = [
   './',

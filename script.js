@@ -552,25 +552,29 @@ document.addEventListener('DOMContentLoaded', () => {
         activeAudioEl.pause();
       }
     } catch (_) { }
-    try {
-      if (SoundFX.audioCtx && SoundFX.audioCtx.state === 'running' && typeof SoundFX.audioCtx.suspend === 'function') {
-        SoundFX.audioCtx.suspend().catch(() => { });
-      }
-    } catch (_) { }
-    try {
-      const audioSess = /** @type {any} */ (navigator).audioSession;
-      if (audioSess && 'type' in audioSess && audioSess.type !== 'play-and-record') audioSess.type = 'play-and-record';
-    } catch (_) { }
+    if (isAppleTouchDevice) {
+      try {
+        if (SoundFX.audioCtx && SoundFX.audioCtx.state === 'running' && typeof SoundFX.audioCtx.suspend === 'function') {
+          SoundFX.audioCtx.suspend().catch(() => { });
+        }
+      } catch (_) { }
+      try {
+        const audioSess = /** @type {any} */ (navigator).audioSession;
+        if (audioSess && 'type' in audioSess && audioSess.type !== 'play-and-record') audioSess.type = 'play-and-record';
+      } catch (_) { }
+    }
   }
   function releaseRecordAudioSession() {
     if (!recordAudioSessionActive) return;
     recordAudioSessionActive = false;
     ensurePlaybackAudioSession();
-    try {
-      if (!isSoundMuted && SoundFX.audioCtx && SoundFX.audioCtx.state === 'suspended' && typeof SoundFX.audioCtx.resume === 'function') {
-        SoundFX.audioCtx.resume().catch(() => { });
-      }
-    } catch (_) { }
+    if (isAppleTouchDevice) {
+      try {
+        if (!isSoundMuted && SoundFX.audioCtx && SoundFX.audioCtx.state === 'suspended' && typeof SoundFX.audioCtx.resume === 'function') {
+          SoundFX.audioCtx.resume().catch(() => { });
+        }
+      } catch (_) { }
+    }
   }
   ensurePlaybackAudioSession();
 
@@ -2332,6 +2336,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (rec) {
         try {
           rec.onstart = null;
+          rec.onaudiostart = null;
           rec.onresult = null;
           rec.onerror = null;
           rec.onend = null;
@@ -2355,6 +2360,8 @@ document.addEventListener('DOMContentLoaded', () => {
       stoppedByUser = false;
       hadResult = false;
 
+      // Invalidate any in-flight async dictionary fetch / TTS promise so it cannot play over the mic
+      speakRequestSeq++;
       const hadTts = Boolean(typeof safeCancelSpeech === 'function' && safeCancelSpeech());
       if (typeof stopActiveAudioPlayback === 'function') stopActiveAudioPlayback();
       if (typeof flushTileSpeechQueue === 'function') flushTileSpeechQueue(true);
@@ -2391,7 +2398,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       activeRec = rec;
       activeCallbacks = opts;
-      rec.lang = opts.lang || (preferredAccent === 'UK' ? 'en-GB' : 'en-US');
+      let activeLang = opts.lang || (preferredAccent === 'UK' ? 'en-GB' : 'en-US');
+      rec.lang = activeLang;
       rec.continuous = false;
       rec.interimResults = true;
       rec.maxAlternatives = isMobileOrTablet ? 1 : 5;
@@ -2410,6 +2418,7 @@ document.addEventListener('DOMContentLoaded', () => {
       /** @type {ReturnType<typeof setTimeout>|null} */
       let retryTimer = null;
       let hasStarted = false;
+      let hasAudioStarted = false;
       let hasEmittedFinal = false;
       let _retriedState = false;
       let earlyRetryCount = 0;
@@ -2430,6 +2439,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!targetRec) return;
         try {
           targetRec.onstart = null;
+          targetRec.onaudiostart = null;
           targetRec.onresult = null;
           targetRec.onerror = null;
           targetRec.onend = null;
@@ -2538,6 +2548,9 @@ document.addEventListener('DOMContentLoaded', () => {
           if (startWatchdogTimer) { clearTimeout(startWatchdogTimer); startWatchdogTimer = null; }
           setState('listening', opts);
         };
+        targetRec.onaudiostart = () => {
+          if (token === recToken && activeRec === targetRec) hasAudioStarted = true;
+        };
 
         targetRec.onresult = (ev) => {
           if (token !== recToken || activeRec !== targetRec || hasEmittedFinal) return;
@@ -2625,8 +2638,10 @@ document.addEventListener('DOMContentLoaded', () => {
           const skipAbortOld = Boolean(retryOpts.skipAbortOld);
           const reduceAlternatives = Boolean(retryOpts.reduceAlternatives);
           const useInterim = retryOpts.useInterim !== undefined ? Boolean(retryOpts.useInterim) : true;
+          const nextLang = typeof retryOpts.fallbackLang === 'string' && retryOpts.fallbackLang ? retryOpts.fallbackLang : activeLang;
           isRetryingState = true;
           hasStarted = false;
+          hasAudioStarted = false;
           detachRecHandlers(targetRec);
           if (!skipAbortOld) {
             try { if (typeof targetRec.abort === 'function') targetRec.abort(); } catch (_) { }
@@ -2637,7 +2652,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (token !== recToken || stoppedByUser || hasEmittedFinal) return;
             try {
               const nextRec = new Ctor();
-              nextRec.lang = opts.lang || (preferredAccent === 'UK' ? 'en-GB' : 'en-US');
+              activeLang = nextLang;
+              nextRec.lang = nextLang;
               nextRec.continuous = false;
               nextRec.interimResults = useInterim;
               nextRec.maxAlternatives = reduceAlternatives ? 1 : (isMobileOrTablet ? 1 : 5);
@@ -2683,7 +2699,12 @@ document.addEventListener('DOMContentLoaded', () => {
               }
               if (isAndroidDevice && earlyRetryCount === 1) {
                 earlyRetryCount++;
-                retryWithFreshInstance(550, { skipAbortOld: true, reduceAlternatives: true, useInterim: false });
+                retryWithFreshInstance(550, {
+                  skipAbortOld: true,
+                  reduceAlternatives: true,
+                  useInterim: false,
+                  fallbackLang: activeLang === 'en-GB' ? 'en-US' : activeLang
+                });
                 return;
               }
             }
@@ -2731,9 +2752,13 @@ document.addEventListener('DOMContentLoaded', () => {
             : (isAndroidDevice
               ? 'ไม่สามารถเชื่อมต่อไมค์บน Android ได้ กรุณาเปิดผ่าน Chrome และตรวจสิทธิ์ไมค์ของ Chrome และแอป Google'
               : 'ไม่สามารถเชื่อมต่อไมค์ซ้ำๆ บนอุปกรณ์นี้ (กรุณาเช็กสิทธิ์ไมค์ของแอป/เบราว์เซอร์ หรือเปิดการป้อนด้วยเสียง)');
-          const message = (code === 'aborted' && consecutiveAborts >= 2)
+          const baseMsg = (code === 'aborted' && consecutiveAborts >= 2)
             ? abortGuidance
             : (SPEECH_REC_ERROR_TH[code] || `เกิดข้อผิดพลาดในการรับเสียง (${code}) กรุณาลองใหม่อีกครั้ง`);
+          const diagTag = code === 'aborted'
+            ? ` (${code} · ${elapsed}ms · s:${hasStarted ? 1 : 0} a:${hasAudioStarted ? 1 : 0} · ${activeLang})`
+            : '';
+          const message = `${baseMsg}${diagTag}`;
           setState('error', opts);
           if (typeof opts.onError === 'function') {
             opts.onError({ code, message, consecutiveAborts });
@@ -2826,20 +2851,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       };
 
-      // On Android, if TTS was just active, give AudioFocus 220ms to release cleanly before starting mic.
-      // On iOS/iPadOS & Desktop, call rec.start() synchronously inside the user gesture!
-      if (isAndroidDevice && hadTts) {
-        ensureRecordAudioSession();
-        isRetryingState = true;
-        retryTimer = setTimeout(() => {
-          retryTimer = null;
-          isRetryingState = false;
-          if (token !== recToken || stoppedByUser || hasEmittedFinal || !activeRec) return;
-          scheduleStartWatchdog();
-          startRecInstance(activeRec);
-        }, 220);
-        return true;
-      }
+      // Always invoke rec.start() synchronously inside the user click gesture across Android, iOS, iPadOS & Desktop!
+      void hadTts;
       return startRecInstance(rec);
     };
 
