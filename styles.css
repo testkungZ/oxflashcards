@@ -24811,55 +24811,127 @@ body.dark-theme .quiz-speak-prompt-card {
     margin-top: 2px;
 }
 
-.speak-word-tok {
+.speak-word-tok,
+.speak-word-tok.hint-word-btn,
+#lesson-screen .speak-word-tok.hint-word-btn {
+    appearance: none;
+    -webkit-appearance: none;
     display: inline-block;
     padding: 2px 6px;
+    margin: 0;
+    font: inherit;
+    line-height: inherit;
+    color: inherit;
+    background: transparent;
+    border: none;
     border-radius: 8px;
     border-bottom: 2px dashed rgba(100, 116, 139, 0.38);
+    text-decoration: none;
     cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
     transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, transform 0.16s ease;
 }
 
-body.dark-theme .speak-word-tok {
+body.dark-theme .speak-word-tok,
+body.dark-theme .speak-word-tok.hint-word-btn,
+body.dark-theme #lesson-screen .speak-word-tok.hint-word-btn {
     border-bottom-color: rgba(148, 163, 184, 0.38);
 }
 
-.speak-word-tok:hover {
-    background: rgba(56, 189, 248, 0.1);
-    border-bottom-color: rgba(56, 189, 248, 0.6);
+.speak-word-tok:hover,
+.speak-word-tok.hint-word-btn:hover,
+.speak-word-tok.hint-word-btn.is-active,
+#lesson-screen .speak-word-tok.hint-word-btn:hover,
+#lesson-screen .speak-word-tok.hint-word-btn.is-active {
+    color: inherit;
+    background: rgba(56, 189, 248, 0.12);
+    border-bottom-color: #0ea5e9;
 }
 
-.speak-word-tok.is-match {
+body.dark-theme .speak-word-tok:hover,
+body.dark-theme .speak-word-tok.hint-word-btn:hover,
+body.dark-theme .speak-word-tok.hint-word-btn.is-active,
+body.dark-theme #lesson-screen .speak-word-tok.hint-word-btn:hover,
+body.dark-theme #lesson-screen .speak-word-tok.hint-word-btn.is-active {
+    color: inherit;
+    background: rgba(56, 189, 248, 0.18);
+    border-bottom-color: #38bdf8;
+}
+
+.speak-word-tok.is-match,
+.speak-word-tok.is-match:hover,
+.speak-word-tok.hint-word-btn.is-match,
+.speak-word-tok.hint-word-btn.is-match:hover,
+.speak-word-tok.hint-word-btn.is-match.is-active,
+#lesson-screen .speak-word-tok.hint-word-btn.is-match,
+#lesson-screen .speak-word-tok.hint-word-btn.is-match:hover,
+#lesson-screen .speak-word-tok.hint-word-btn.is-match.is-active {
     color: #15803d;
     background: rgba(34, 197, 94, 0.16);
     border-bottom: 2px solid #22c55e;
 }
 
-body.dark-theme .speak-word-tok.is-match {
+body.dark-theme .speak-word-tok.is-match,
+body.dark-theme .speak-word-tok.is-match:hover,
+body.dark-theme .speak-word-tok.hint-word-btn.is-match,
+body.dark-theme .speak-word-tok.hint-word-btn.is-match:hover,
+body.dark-theme .speak-word-tok.hint-word-btn.is-match.is-active,
+body.dark-theme #lesson-screen .speak-word-tok.hint-word-btn.is-match,
+body.dark-theme #lesson-screen .speak-word-tok.hint-word-btn.is-match:hover,
+body.dark-theme #lesson-screen .speak-word-tok.hint-word-btn.is-match.is-active {
     color: #4ade80;
     background: rgba(34, 197, 94, 0.2);
     border-bottom-color: #4ade80;
 }
 
-.speak-word-tok.is-near {
+.speak-word-tok.is-near,
+.speak-word-tok.is-near:hover,
+.speak-word-tok.hint-word-btn.is-near,
+.speak-word-tok.hint-word-btn.is-near:hover,
+.speak-word-tok.hint-word-btn.is-near.is-active,
+#lesson-screen .speak-word-tok.hint-word-btn.is-near,
+#lesson-screen .speak-word-tok.hint-word-btn.is-near:hover,
+#lesson-screen .speak-word-tok.hint-word-btn.is-near.is-active {
     color: #b45309;
     background: rgba(245, 158, 11, 0.16);
     border-bottom: 2px solid #f59e0b;
 }
 
-body.dark-theme .speak-word-tok.is-near {
+body.dark-theme .speak-word-tok.is-near,
+body.dark-theme .speak-word-tok.is-near:hover,
+body.dark-theme .speak-word-tok.hint-word-btn.is-near,
+body.dark-theme .speak-word-tok.hint-word-btn.is-near:hover,
+body.dark-theme .speak-word-tok.hint-word-btn.is-near.is-active,
+body.dark-theme #lesson-screen .speak-word-tok.hint-word-btn.is-near,
+body.dark-theme #lesson-screen .speak-word-tok.hint-word-btn.is-near:hover,
+body.dark-theme #lesson-screen .speak-word-tok.hint-word-btn.is-near.is-active {
     color: #fbbf24;
     background: rgba(245, 158, 11, 0.2);
     border-bottom-color: #fbbf24;
 }
 
-.speak-word-tok.is-miss {
+.speak-word-tok.is-miss,
+.speak-word-tok.is-miss:hover,
+.speak-word-tok.hint-word-btn.is-miss,
+.speak-word-tok.hint-word-btn.is-miss:hover,
+.speak-word-tok.hint-word-btn.is-miss.is-active,
+#lesson-screen .speak-word-tok.hint-word-btn.is-miss,
+#lesson-screen .speak-word-tok.hint-word-btn.is-miss:hover,
+#lesson-screen .speak-word-tok.hint-word-btn.is-miss.is-active {
     color: #dc2626;
     background: rgba(239, 68, 68, 0.14);
     border-bottom: 2px solid #ef4444;
 }
 
-body.dark-theme .speak-word-tok.is-miss {
+body.dark-theme .speak-word-tok.is-miss,
+body.dark-theme .speak-word-tok.is-miss:hover,
+body.dark-theme .speak-word-tok.hint-word-btn.is-miss,
+body.dark-theme .speak-word-tok.hint-word-btn.is-miss:hover,
+body.dark-theme .speak-word-tok.hint-word-btn.is-miss.is-active,
+body.dark-theme #lesson-screen .speak-word-tok.hint-word-btn.is-miss,
+body.dark-theme #lesson-screen .speak-word-tok.hint-word-btn.is-miss:hover,
+body.dark-theme #lesson-screen .speak-word-tok.hint-word-btn.is-miss.is-active {
     color: #f87171;
     background: rgba(239, 68, 68, 0.2);
     border-bottom-color: #f87171;
@@ -24876,11 +24948,12 @@ body.dark-theme .speak-word-tok.is-miss {
     box-sizing: border-box;
 }
 
-.lesson-mic-btn {
+.lesson-mic-btn,
+.quiz-mic-btn {
     position: relative;
     isolation: isolate;
     overflow: visible;
-    min-height: 52px;
+    min-height: 56px;
     max-width: 100%;
     padding: 12px 26px;
     border: none;
@@ -24901,26 +24974,51 @@ body.dark-theme .speak-word-tok.is-miss {
     transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.2s ease, opacity 0.16s ease;
 }
 
-.lesson-mic-btn:hover:not(:disabled) {
+.lesson-mic-btn:hover:not(:disabled),
+.quiz-mic-btn:hover:not(:disabled) {
     transform: translateY(-1px);
 }
 
-.lesson-mic-btn:active:not(:disabled) {
+.lesson-mic-btn:active:not(:disabled),
+.quiz-mic-btn:active:not(:disabled) {
     transform: translateY(3px);
     box-shadow: 0 4px 12px rgba(37, 99, 235, 0.24), 0 1px 0 #1d4ed8;
 }
 
-.lesson-mic-btn:disabled {
+.lesson-mic-btn:disabled,
+.quiz-mic-btn:disabled {
     opacity: 0.62;
     cursor: not-allowed;
 }
 
-.lesson-mic-btn.is-listening {
+.lesson-mic-btn.is-starting,
+.quiz-mic-btn.is-starting {
+    background: linear-gradient(135deg, #60a5fa, #3b82f6);
+    box-shadow: 0 8px 20px rgba(59, 130, 246, 0.28), 0 4px 0 #2563eb;
+    opacity: 0.92;
+    animation: oxMicStartingPulse 0.9s ease-in-out infinite;
+}
+
+@keyframes oxMicStartingPulse {
+    0%,
+    100% {
+        transform: scale(1);
+        opacity: 0.92;
+    }
+    50% {
+        transform: scale(0.98);
+        opacity: 0.78;
+    }
+}
+
+.lesson-mic-btn.is-listening,
+.quiz-mic-btn.is-listening {
     background: linear-gradient(135deg, #fb7185, #e11d48);
     box-shadow: 0 10px 26px rgba(225, 29, 72, 0.35), 0 4px 0 #be123c;
 }
 
-.lesson-mic-btn.is-listening:active:not(:disabled) {
+.lesson-mic-btn.is-listening:active:not(:disabled),
+.quiz-mic-btn.is-listening:active:not(:disabled) {
     box-shadow: 0 4px 12px rgba(225, 29, 72, 0.28), 0 1px 0 #be123c;
 }
 
@@ -25092,9 +25190,10 @@ body.dark-theme .speak-retry-hint {
         margin-top: 2px;
     }
 
-    .lesson-mic-btn {
-        min-height: 46px;
-        padding: 10px 22px;
+    .lesson-mic-btn,
+    .quiz-mic-btn {
+        min-height: 56px;
+        padding: 11px 22px;
         font-size: 0.94rem;
     }
 
@@ -25113,8 +25212,9 @@ body.dark-theme .speak-retry-hint {
         gap: 5px;
     }
 
-    #quiz-screen .quiz-panel.is-answered .lesson-mic-btn {
-        min-height: 40px;
+    #quiz-screen .quiz-panel.is-answered .lesson-mic-btn,
+    #quiz-screen .quiz-panel.is-answered .quiz-mic-btn {
+        min-height: 44px;
         padding: 8px 18px;
         font-size: 0.88rem;
     }
@@ -25132,10 +25232,11 @@ body.dark-theme .speak-retry-hint {
         padding: 2px 6px;
     }
 
-    .lesson-mic-btn {
+    .lesson-mic-btn,
+    .quiz-mic-btn {
         width: 100%;
         max-width: 280px;
-        padding: 10px 16px;
+        padding: 11px 16px;
     }
 
     .quiz-speak-audio-row .btn,
@@ -25161,6 +25262,10 @@ body.ox-motion-off .unit-mascot *,
 html.ox-reduce-motion .unit-mascot *,
 body.ox-motion-off .mic-pulse-ring,
 html.ox-reduce-motion .mic-pulse-ring,
+body.ox-motion-off .lesson-mic-btn.is-starting,
+html.ox-reduce-motion .lesson-mic-btn.is-starting,
+body.ox-motion-off .quiz-mic-btn.is-starting,
+html.ox-reduce-motion .quiz-mic-btn.is-starting,
 body.ox-motion-off #ox-boot-splash *,
 html.ox-reduce-motion #ox-boot-splash *,
 body.ox-motion-off #app-shell.ox-app-entering,
@@ -25184,7 +25289,9 @@ body.ox-motion-off .mic-pulse-ring {
     }
 
     .unit-mascot *,
-    .mic-pulse-ring {
+    .mic-pulse-ring,
+    .lesson-mic-btn.is-starting,
+    .quiz-mic-btn.is-starting {
         animation: none !important;
     }
 

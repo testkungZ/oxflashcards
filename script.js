@@ -524,11 +524,24 @@ document.addEventListener('DOMContentLoaded', () => {
     !isAppleTouchDevice &&
     /chrome|chromium|edg/i.test(navigator.userAgent || '');
 
+  let recordAudioSessionActive = false;
   function ensurePlaybackAudioSession() {
+    if (recordAudioSessionActive) return;
     try {
-      const as = /** @type {any} */ (navigator).audioSession;
-      if (as && as.type !== 'playback') as.type = 'playback';
+      const audioSess = /** @type {any} */ (navigator).audioSession;
+      if (audioSess && 'type' in audioSess && audioSess.type !== 'playback') audioSess.type = 'playback';
     } catch (_) { }
+  }
+  function ensureRecordAudioSession() {
+    recordAudioSessionActive = true;
+    try {
+      const audioSess = /** @type {any} */ (navigator).audioSession;
+      if (audioSess && 'type' in audioSess && audioSess.type !== 'play-and-record') audioSess.type = 'play-and-record';
+    } catch (_) { }
+  }
+  function releaseRecordAudioSession() {
+    recordAudioSessionActive = false;
+    ensurePlaybackAudioSession();
   }
   ensurePlaybackAudioSession();
 
@@ -2148,22 +2161,62 @@ document.addEventListener('DOMContentLoaded', () => {
     return isFocus;
   }
 
-  function isSpeechRecAvailable() {
-    const win = /** @type {any} */ (window);
-    const Ctor = win.SpeechRecognition || win.webkitSpeechRecognition;
-    return Boolean(Ctor && window.isSecureContext && navigator.onLine !== false);
-  }
-
   const SPEECH_REC_ERROR_TH = {
     'not-allowed': 'ไม่ได้รับอนุญาตให้ใช้ไมโครโฟน กรุณาอนุญาตสิทธิ์ไมค์ในเบราว์เซอร์',
     'service-not-allowed': 'ไม่ได้รับอนุญาตให้ใช้บริการรับเสียงพูดในเบราว์เซอร์นี้',
     'audio-capture': 'ไม่พบไมโครโฟนบนอุปกรณ์นี้ กรุณาตรวจสอบการเชื่อมต่อ',
     'no-speech': 'ยังไม่ได้ยินเสียงพูด ลองขยับไมค์ให้ใกล้ขึ้นแล้วพูดอีกครั้งนะ',
     network: 'การรับเสียงพูดต้องใช้อินเทอร์เน็ต กรุณาตรวจสอบการเชื่อมต่อ',
+    'in-app-blocked': 'เบราว์เซอร์ในแอปนี้ไม่รองรับไมค์ กรุณาเปิดลิงก์ใน Chrome หรือ Safari โดยตรง',
     'not-supported': 'เบราว์เซอร์นี้ยังไม่รองรับการรับเสียงพูด (แนะนำ Chrome / Edge / Safari บน HTTPS)'
   };
 
-  /** Single-instance Web SpeechRecognition controller with epoch guard against stale callbacks */
+  function getSpeechRecSupport() {
+    const ua = typeof navigator !== 'undefined' ? (navigator.userAgent || '') : '';
+    const isInAppMicBlocked = /\b(Line|FBAN|FBAV|Instagram|MicroMessenger)\b/i.test(ua);
+    const isIosChrome = /\bCriOS\b/i.test(ua) && isAppleTouchDevice;
+    const inAppBlocked = isInAppMicBlocked || isIosChrome;
+    if (inAppBlocked) {
+      return { ok: false, inAppBlocked: true, code: 'not-supported', message: SPEECH_REC_ERROR_TH['in-app-blocked'] };
+    }
+    if (navigator.onLine === false) {
+      return { ok: false, inAppBlocked: false, code: 'network', message: SPEECH_REC_ERROR_TH.network };
+    }
+    const win = /** @type {any} */ (window);
+    const Ctor = win.SpeechRecognition || win.webkitSpeechRecognition;
+    if (!Ctor || !window.isSecureContext) {
+      return { ok: false, inAppBlocked: false, code: 'not-supported', message: SPEECH_REC_ERROR_TH['not-supported'] };
+    }
+    return { ok: true, inAppBlocked: false, code: '', message: '' };
+  }
+
+  function isSpeechRecAvailable() {
+    return getSpeechRecSupport().ok;
+  }
+
+  /**
+   * Synchronize 3-state mic button appearance & Thai label across Learn & Quiz Speaking.
+   * @param {HTMLButtonElement|null} micBtn
+   * @param {Element|null} labelEl
+   * @param {'idle'|'starting'|'listening'|'error'} st
+   * @param {string} idleText
+   * @param {boolean} [isResolved]
+   */
+  function syncMicButtonState(micBtn, labelEl, st, idleText, isResolved = false) {
+    if (!micBtn) return;
+    const starting = st === 'starting';
+    const listening = st === 'listening';
+    micBtn.classList.toggle('is-starting', starting);
+    micBtn.classList.toggle('is-listening', listening);
+    micBtn.setAttribute('aria-pressed', (starting || listening) ? 'true' : 'false');
+    if (labelEl && !isResolved && !micBtn.classList.contains('is-passed')) {
+      if (starting) labelEl.textContent = 'กำลังเปิดไมค์...';
+      else if (listening) labelEl.textContent = 'กำลังฟัง... พูดได้เลย';
+      else labelEl.textContent = idleText;
+    }
+  }
+
+  /** Single-instance Web SpeechRecognition controller with mobile AudioSession, interim recovery & epoch guard */
   const OxSpeechRec = (() => {
     /** @type {'idle'|'starting'|'listening'|'error'} */
     let state = 'idle';
@@ -2174,6 +2227,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let maxListenTimer = null;
     /** @type {any} */
     let activeCallbacks = null;
+    /** @type {{ clearTimers: () => void, hasSpokenData: () => boolean, emitFinalNow: () => void }|null} */
+    let activeSession = null;
     let hadResult = false;
     let stoppedByUser = false;
 
@@ -2193,9 +2248,15 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const stop = (silent = false) => {
+      if (!silent && (state === 'listening' || state === 'starting') && activeSession && activeSession.hasSpokenData()) {
+        activeSession.emitFinalNow();
+        return;
+      }
       recToken++;
       stoppedByUser = true;
       clearWatchdog();
+      if (activeSession) activeSession.clearTimers();
+      activeSession = null;
       const rec = activeRec;
       const prevCb = activeCallbacks;
       const wasActive = state === 'starting' || state === 'listening';
@@ -2211,15 +2272,15 @@ document.addEventListener('DOMContentLoaded', () => {
           else if (typeof rec.stop === 'function') rec.stop();
         } catch (_) { }
       }
+      releaseRecordAudioSession();
       state = 'idle';
       if (wasActive && prevCb && typeof prevCb.onStateChange === 'function') {
         try { prevCb.onStateChange('idle'); } catch (_) { }
       }
-      void silent;
     };
 
     /**
-     * @param {{ lang?: string, onInterim?: (txt: string) => void, onFinal?: (alts: string[]) => void, onError?: (err: { code: string, message: string }) => void, onStateChange?: (state: 'idle'|'starting'|'listening'|'error') => void }} [opts]
+     * @param {{ lang?: string, targetEn?: string, onInterim?: (txt: string) => void, onFinal?: (alts: string[]) => void, onError?: (err: { code: string, message: string }) => void, onStateChange?: (state: 'idle'|'starting'|'listening'|'error') => void }} [opts]
      */
     const start = (opts = {}) => {
       stop(true);
@@ -2227,27 +2288,24 @@ document.addEventListener('DOMContentLoaded', () => {
       stoppedByUser = false;
       hadResult = false;
 
-      if (typeof safeCancelSpeech === 'function') safeCancelSpeech();
+      const hadTts = Boolean(typeof safeCancelSpeech === 'function' && safeCancelSpeech());
       if (typeof stopActiveAudioPlayback === 'function') stopActiveAudioPlayback();
       if (typeof flushTileSpeechQueue === 'function') flushTileSpeechQueue(true);
 
-      const win = /** @type {any} */ (window);
-      const Ctor = win.SpeechRecognition || win.webkitSpeechRecognition;
-      if (!Ctor || !window.isSecureContext || navigator.onLine === false) {
-        const msg = navigator.onLine === false
-          ? SPEECH_REC_ERROR_TH.network
-          : SPEECH_REC_ERROR_TH['not-supported'];
-        const code = navigator.onLine === false ? 'network' : 'not-supported';
+      const support = getSpeechRecSupport();
+      if (!support.ok) {
         state = 'error';
         if (typeof opts.onStateChange === 'function') {
           try { opts.onStateChange('error'); } catch (_) { }
         }
         if (typeof opts.onError === 'function') {
-          try { opts.onError({ code, message: msg }); } catch (_) { }
+          try { opts.onError({ code: support.code, message: support.message }); } catch (_) { }
         }
         return false;
       }
 
+      const win = /** @type {any} */ (window);
+      const Ctor = win.SpeechRecognition || win.webkitSpeechRecognition;
       let rec;
       try {
         rec = new Ctor();
@@ -2267,26 +2325,107 @@ document.addEventListener('DOMContentLoaded', () => {
       rec.lang = opts.lang || (preferredAccent === 'UK' ? 'en-GB' : 'en-US');
       rec.continuous = false;
       rec.interimResults = true;
-      rec.maxAlternatives = 3;
+      rec.maxAlternatives = 5;
+
+      let accumulatedFinal = '';
+      let lastInterimText = '';
+      let bestInterimText = '';
+      let bestInterimScore = -1;
+      let lastCombined = '';
+      /** @type {string[]} */
+      let finalAltsList = [];
+      /** @type {ReturnType<typeof setTimeout>|null} */
+      let silenceFinishTimer = null;
+      /** @type {ReturnType<typeof setTimeout>|null} */
+      let startDelayTimer = null;
+      /** @type {ReturnType<typeof setTimeout>|null} */
+      let retryTimer = null;
+      let hasEmittedFinal = false;
+      let _retriedState = false;
+      let isRetryingState = false;
+
+      const clearSessionTimers = () => {
+        clearWatchdog();
+        if (silenceFinishTimer) { clearTimeout(silenceFinishTimer); silenceFinishTimer = null; }
+        if (startDelayTimer) { clearTimeout(startDelayTimer); startDelayTimer = null; }
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+      };
+
+      const hasSpokenData = () => Boolean(accumulatedFinal || lastInterimText || bestInterimText);
+
+      const emitFinalNow = () => {
+        if (hasEmittedFinal || token !== recToken) return;
+        hasEmittedFinal = true;
+        hadResult = true;
+        recToken++;
+        clearSessionTimers();
+        activeRec = null;
+        activeCallbacks = null;
+        activeSession = null;
+        releaseRecordAudioSession();
+
+        if (rec) {
+          try {
+            rec.onstart = null;
+            rec.onresult = null;
+            rec.onerror = null;
+            rec.onend = null;
+            if (typeof rec.stop === 'function') rec.stop();
+          } catch (_) { }
+        }
+
+        const rawCands = [accumulatedFinal, ...finalAltsList, bestInterimText, lastInterimText];
+        /** @type {string[]} */
+        const candidates = [];
+        const seen = new Set();
+        for (const item of rawCands) {
+          const txt = String(item || '').trim();
+          if (txt && !seen.has(txt)) {
+            seen.add(txt);
+            candidates.push(txt);
+          }
+        }
+
+        setState('idle', opts);
+        if (candidates.length > 0 && typeof opts.onFinal === 'function') {
+          opts.onFinal(candidates);
+        } else if (!stoppedByUser && typeof opts.onError === 'function') {
+          opts.onError({ code: 'no-speech', message: SPEECH_REC_ERROR_TH['no-speech'] });
+        }
+      };
+
+      activeSession = {
+        clearTimers: clearSessionTimers,
+        hasSpokenData,
+        emitFinalNow
+      };
 
       setState('starting', opts);
 
       maxListenTimer = setTimeout(() => {
-        if (token !== recToken || activeRec !== rec) return;
-        try {
-          if (typeof rec.stop === 'function') rec.stop();
-        } catch (_) {
-          if (token === recToken && !hadResult && !stoppedByUser) {
-            recToken++;
-            activeRec = null;
-            const cb = activeCallbacks;
-            activeCallbacks = null;
-            state = 'idle';
-            if (cb?.onStateChange) try { cb.onStateChange('idle'); } catch (_) { }
-            if (cb?.onError) try { cb.onError({ code: 'no-speech', message: SPEECH_REC_ERROR_TH['no-speech'] }); } catch (_) { }
-          }
+        if (token !== recToken || activeRec !== rec || hasEmittedFinal) return;
+        if (hasSpokenData()) {
+          emitFinalNow();
+          return;
         }
-      }, 8500);
+        clearSessionTimers();
+        recToken++;
+        activeRec = null;
+        activeCallbacks = null;
+        activeSession = null;
+        try {
+          rec.onstart = null;
+          rec.onresult = null;
+          rec.onerror = null;
+          rec.onend = null;
+          if (typeof rec.stop === 'function') rec.stop();
+        } catch (_) { }
+        releaseRecordAudioSession();
+        setState('idle', opts);
+        if (!stoppedByUser && typeof opts.onError === 'function') {
+          try { opts.onError({ code: 'no-speech', message: SPEECH_REC_ERROR_TH['no-speech'] }); } catch (_) { }
+        }
+      }, 10000);
 
       rec.onstart = () => {
         if (token !== recToken) return;
@@ -2294,53 +2433,95 @@ document.addEventListener('DOMContentLoaded', () => {
       };
 
       rec.onresult = (ev) => {
-        if (token !== recToken) return;
+        if (token !== recToken || hasEmittedFinal) return;
         const resultsArr = Array.from(ev?.results || []);
-        let hasFinal = false;
-        let interimText = '';
         /** @type {string[]} */
-        const finalAlts = [];
+        const finalChunks = [];
+        /** @type {string[]} */
+        let finalAltTail = [];
+        /** @type {string[]} */
+        const interimChunks = [];
+
         for (let i = 0; i < resultsArr.length; i++) {
           const res = resultsArr[i];
           if (!res) continue;
           if (res.isFinal) {
-            hasFinal = true;
             const alts = Array.from(res).map(a => String(a?.transcript || '').trim()).filter(Boolean);
-            if (finalAlts.length === 0) {
-              finalAlts.push(...alts);
-            } else if (alts.length > 0) {
-              finalAlts[0] = `${finalAlts[0]} ${alts[0]}`.trim();
+            if (alts.length > 0) {
+              finalChunks.push(alts[0]);
+              if (finalChunks.length === 1) {
+                finalAltTail = alts;
+              } else {
+                const prefix = finalChunks.slice(0, -1).join(' ');
+                finalAltTail = alts.map(a => `${prefix} ${a}`.trim());
+              }
             }
           } else {
             const t = String(res[0]?.transcript || '').trim();
-            if (t) interimText += (interimText ? ' ' : '') + t;
+            if (t) interimChunks.push(t);
           }
         }
 
-        if (hasFinal && finalAlts.length > 0) {
-          hadResult = true;
-          clearWatchdog();
-          recToken++;
-          activeRec = null;
-          activeCallbacks = null;
-          try { if (typeof rec.stop === 'function') rec.stop(); } catch (_) { }
-          setState('idle', opts);
-          if (typeof opts.onFinal === 'function') {
-            opts.onFinal(finalAlts);
+        accumulatedFinal = finalChunks.join(' ').trim();
+        if (accumulatedFinal || finalAltTail.length > 0) {
+          /** @type {string[]} */
+          const mergedAlts = [];
+          const seenAlt = new Set();
+          for (const a of [accumulatedFinal, ...finalAltTail]) {
+            const s = String(a || '').trim();
+            if (s && !seenAlt.has(s)) {
+              seenAlt.add(s);
+              mergedAlts.push(s);
+            }
           }
-        } else if (interimText && typeof opts.onInterim === 'function') {
-          if (state === 'starting') setState('listening', opts);
-          opts.onInterim(interimText);
+          finalAltsList = mergedAlts;
+        }
+
+        const interimText = interimChunks.join(' ').trim();
+        const combined = [accumulatedFinal, interimText].filter(Boolean).join(' ').trim();
+        lastInterimText = combined || lastInterimText;
+
+        if (state === 'starting' && combined) setState('listening', opts);
+
+        if (opts.targetEn && combined) {
+          const liveRes = evaluateSpokenSentence(opts.targetEn, [combined, ...finalAltsList]);
+          if (liveRes.accuracy > bestInterimScore) {
+            bestInterimScore = liveRes.accuracy;
+            bestInterimText = combined;
+          }
+          if (liveRes.passed && liveRes.accuracy >= 88 && liveRes.wordStates.every(st => st !== 'miss')) {
+            emitFinalNow();
+            return;
+          }
+        }
+
+        if (combined && typeof opts.onInterim === 'function') {
+          opts.onInterim(combined);
+        }
+
+        if (combined && combined !== lastCombined) {
+          lastCombined = combined;
+          if (silenceFinishTimer) clearTimeout(silenceFinishTimer);
+          silenceFinishTimer = setTimeout(() => {
+            if (token !== recToken || hasEmittedFinal) return;
+            emitFinalNow();
+          }, 1600);
         }
       };
 
       rec.onerror = (ev) => {
-        if (token !== recToken) return;
-        clearWatchdog();
+        if (token !== recToken || isRetryingState) return;
+        const code = String(ev?.error || 'unknown').toLowerCase();
+        if (code === 'no-speech' && !hasEmittedFinal && !stoppedByUser && hasSpokenData()) {
+          emitFinalNow();
+          return;
+        }
+        clearSessionTimers();
         recToken++;
         activeRec = null;
         activeCallbacks = null;
-        const code = String(ev?.error || 'unknown').toLowerCase();
+        activeSession = null;
+        releaseRecordAudioSession();
         if (code === 'aborted') {
           setState('idle', opts);
           return;
@@ -2353,35 +2534,70 @@ document.addEventListener('DOMContentLoaded', () => {
       };
 
       rec.onend = () => {
-        if (token !== recToken) return;
-        clearWatchdog();
+        if (token !== recToken || isRetryingState) return;
+        if (!hasEmittedFinal && !stoppedByUser && hasSpokenData()) {
+          emitFinalNow();
+          return;
+        }
+        clearSessionTimers();
         recToken++;
         activeRec = null;
         activeCallbacks = null;
+        activeSession = null;
+        releaseRecordAudioSession();
         setState('idle', opts);
-        if (!hadResult && !stoppedByUser && typeof opts.onError === 'function') {
+        if (!hasEmittedFinal && !stoppedByUser && typeof opts.onError === 'function') {
           opts.onError({ code: 'no-speech', message: SPEECH_REC_ERROR_TH['no-speech'] });
         }
       };
 
-      try {
-        rec.start();
-        return true;
-      } catch (err) {
-        if (token === recToken) {
-          clearWatchdog();
+      const startRecInstance = () => {
+        if (token !== recToken || stoppedByUser || hasEmittedFinal) return false;
+        try {
+          ensureRecordAudioSession();
+          rec.start();
+          return true;
+        } catch (err) {
+          if (token !== recToken) return false;
+          const errName = String(/** @type {any} */ (err)?.name || '');
+          if (errName === 'InvalidStateError' && !_retriedState) {
+            _retriedState = true;
+            isRetryingState = true;
+            try {
+              if (typeof rec.abort === 'function') rec.abort();
+            } catch (_) { }
+            retryTimer = setTimeout(() => {
+              retryTimer = null;
+              isRetryingState = false;
+              startRecInstance();
+            }, 180);
+            return true;
+          }
+          clearSessionTimers();
           recToken++;
           activeRec = null;
           activeCallbacks = null;
+          activeSession = null;
+          releaseRecordAudioSession();
           setState('error', opts);
           if (typeof opts.onError === 'function') {
-            const name = String(/** @type {any} */ (err)?.name || '').toLowerCase();
-            const code = name === 'notallowederror' ? 'not-allowed' : 'audio-capture';
+            const lowName = errName.toLowerCase();
+            const code = lowName === 'notallowederror' ? 'not-allowed' : 'audio-capture';
             opts.onError({ code, message: SPEECH_REC_ERROR_TH[code] || 'ไม่สามารถเปิดไมโครโฟนได้ กรุณาลองใหม่' });
           }
+          return false;
         }
-        return false;
+      };
+
+      const isAndroidUa = typeof navigator !== 'undefined' && /\bAndroid\b/i.test(navigator.userAgent || '');
+      if (isAndroidUa && hadTts) {
+        startDelayTimer = setTimeout(() => {
+          startDelayTimer = null;
+          startRecInstance();
+        }, 120);
+        return true;
       }
+      return startRecInstance();
     };
 
     return {
@@ -3426,18 +3642,18 @@ document.addEventListener('DOMContentLoaded', () => {
             else if (key === '3' || key === 'c') optionIndex = 2;
             else if (key === '4' || key === 'd') optionIndex = 3;
             else if (quizSession.mode === 'speaking') {
-                if (e.key === ' ') {
+                if (e.key === ' ' || e.code === 'Space') {
                     e.preventDefault();
                     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
                     $('btn-quiz-mic')?.click();
                     return;
                 }
-                if (key === 'r') {
+                if (key === 'r' || e.code === 'KeyR') {
                     e.preventDefault();
                     $('btn-quiz-speak-model')?.click();
                     return;
                 }
-                if (key === 's') {
+                if (key === 's' || e.code === 'KeyS') {
                     e.preventDefault();
                     $('btn-quiz-speak-slow')?.click();
                     return;
@@ -4888,6 +5104,16 @@ document.addEventListener('DOMContentLoaded', () => {
         if (kind === 'error') SoundFX.error();
     }
 
+    const QUIZ_MODE_BADGE_LABELS = {
+        choice: 'Multiple Choice',
+        cloze: 'Context Cloze',
+        listening: 'Listening',
+        spelling: 'Spelling',
+        speaking: '🎙️ ฝึกพูดออกเสียง',
+        blitz: '⚡ Speed Blitz 60s',
+        confusables: '⚔️ ปราบคำสับสน'
+    };
+
     function renderQuizHistory() {
         const listEl = document.getElementById('quiz-history-list');
         const avgEl = document.getElementById('quiz-avg-score');
@@ -4979,6 +5205,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const div = document.createElement('div');
             div.className = 'glass-panel liquid-card quiz-history-card';
 
+            const modeBadgeLabel = (item.mode && Object.prototype.hasOwnProperty.call(QUIZ_MODE_BADGE_LABELS, item.mode))
+                ? QUIZ_MODE_BADGE_LABELS[item.mode]
+                : '';
+            const modeTagHtml = modeBadgeLabel ? `<span class="qhc-tag">${escapeHtml(modeBadgeLabel)}</span>` : '';
+
             div.innerHTML = `
         <div class="qhc-main">
           <div class="qhc-ring" style="background: ${accuracyColor}15; color: ${accuracyColor}; box-shadow: inset 0 0 0 2px ${accuracyColor}30;">
@@ -4987,6 +5218,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="qhc-info">
             <div class="qhc-title">
               ทดสอบ ${item.total} ข้อ
+              ${modeTagHtml}
               <span class="qhc-tag">หมวด${categoryLabel}</span>
             </div>
             <div class="qhc-meta">
@@ -5678,7 +5910,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             if (selectedQuizMode === 'speaking' && !isSpeechRecAvailable()) {
-                showToast('เบราว์เซอร์นี้ยังไม่รองรับการรับเสียงพูด (แนะนำ Chrome / Edge / Safari บน HTTPS)');
+                showToast(getSpeechRecSupport().message || 'เบราว์เซอร์นี้ยังไม่รองรับการรับเสียงพูด (แนะนำ Chrome / Edge / Safari บน HTTPS)');
                 return;
             }
 
@@ -7032,7 +7264,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             if (transEl) transEl.textContent = speakTarget.th || correctWord.translation || '';
             if (micBtn) {
-                micBtn.classList.remove('is-listening', 'is-passed');
+                micBtn.classList.remove('is-starting', 'is-listening', 'is-passed');
                 micBtn.setAttribute('aria-pressed', 'false');
                 micBtn.disabled = false;
             }
@@ -7057,7 +7289,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     OxSpeechRec.stop(true);
                     quizSession.speakResolved = true;
                     if (micBtn) {
-                        micBtn.classList.remove('is-listening');
+                        micBtn.classList.remove('is-starting', 'is-listening');
                         micBtn.setAttribute('aria-pressed', 'false');
                         micBtn.disabled = true;
                     }
@@ -7075,14 +7307,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         return;
                     }
                     OxSpeechRec.start({
+                        targetEn: speakTarget.en,
                         onStateChange(st) {
                             if (quizSession !== sessionSnap || quizSession.currentIndex !== qIdxSnap) return;
-                            const listening = st === 'listening' || st === 'starting';
-                            micBtn.classList.toggle('is-listening', listening);
-                            micBtn.setAttribute('aria-pressed', listening ? 'true' : 'false');
-                            if (micLabel && !sessionSnap.speakResolved) {
-                                micLabel.textContent = listening ? 'กำลังฟัง... แตะเพื่อหยุด' : 'แตะเพื่อพูด';
-                            }
+                            syncMicButtonState(micBtn, micLabel, st, 'แตะเพื่อพูด', Boolean(sessionSnap.speakResolved));
                         },
                         onInterim(interimText) {
                             if (quizSession !== sessionSnap || quizSession.currentIndex !== qIdxSnap || quizAnswered || sessionSnap.speakResolved) return;
@@ -7110,7 +7338,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             });
                             if (res.passed) {
                                 sessionSnap.speakResolved = true;
-                                micBtn.classList.remove('is-listening');
+                                micBtn.classList.remove('is-starting', 'is-listening');
                                 micBtn.classList.add('is-passed');
                                 micBtn.setAttribute('aria-pressed', 'false');
                                 micBtn.disabled = true;
@@ -7132,7 +7360,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 }
                             } else {
                                 sessionSnap.speakResolved = true;
-                                micBtn.classList.remove('is-listening');
+                                micBtn.classList.remove('is-starting', 'is-listening');
                                 micBtn.setAttribute('aria-pressed', 'false');
                                 micBtn.disabled = true;
                                 if (skipBtn) skipBtn.disabled = true;
@@ -7146,7 +7374,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         },
                         onError({ code, message }) {
                             if (quizSession !== sessionSnap || quizSession.currentIndex !== qIdxSnap || quizAnswered || sessionSnap.speakResolved) return;
-                            micBtn.classList.remove('is-listening');
+                            micBtn.classList.remove('is-starting', 'is-listening');
                             micBtn.setAttribute('aria-pressed', 'false');
                             if (micLabel) micLabel.textContent = 'แตะเพื่อพูด';
                             if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
@@ -7542,7 +7770,12 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 const catMeta = CATEGORY_META[record.category];
                 const catLabel = catMeta ? catMeta.th : 'ทั้งหมด';
-                subtitleEl.textContent = `หมวด${catLabel} · ทั้งหมด ${total} ข้อ`;
+                const modeLabel = (record.mode && Object.prototype.hasOwnProperty.call(QUIZ_MODE_BADGE_LABELS, record.mode))
+                    ? QUIZ_MODE_BADGE_LABELS[record.mode]
+                    : '';
+                subtitleEl.textContent = modeLabel
+                    ? `${modeLabel} · หมวด${catLabel} · ทั้งหมด ${total} ข้อ`
+                    : `หมวด${catLabel} · ทั้งหมด ${total} ข้อ`;
             }
         }
         if (percentEl) {
@@ -14450,11 +14683,52 @@ document.addEventListener('DOMContentLoaded', () => {
     ['wait', 'weight'],
     ['hour', 'our'],
     ['meet', 'meat'],
-    ['week', 'weak']
+    ['week', 'weak'],
+    ['peace', 'piece'],
+    ['pair', 'pear'],
+    ['mail', 'male'],
+    ['tail', 'tale'],
+    ['sale', 'sail'],
+    ['break', 'brake'],
+    ['flower', 'flour'],
+    ['plain', 'plane'],
+    ['road', 'rode'],
+    ['role', 'roll'],
+    ['scene', 'seen'],
+    ['stair', 'stare'],
+    ['steal', 'steel'],
+    ['weather', 'whether'],
+    ['whole', 'hole'],
+    ['wood', 'would'],
+    ['blue', 'blew'],
+    ['red', 'read'],
+    ['new', 'knew'],
+    ['ate', 'eight'],
+    ['night', 'knight'],
+    ['bear', 'bare'],
+    ['fair', 'fare']
   ];
   /** @type {Map<string, number>} */
   const SPEAK_HOMOPHONE_MAP = new Map();
   SPEAK_HOMOPHONE_GROUPS.forEach((grp, idx) => grp.forEach(w => SPEAK_HOMOPHONE_MAP.set(w, idx)));
+
+  const SPEAK_COMPOUND_SPLIT = {
+    everyday: 'every day',
+    someone: 'some one',
+    everyone: 'every one',
+    anyone: 'any one',
+    something: 'some thing',
+    nothing: 'no thing',
+    everything: 'every thing',
+    alot: 'a lot',
+    into: 'in to',
+    homework: 'home work',
+    weekend: 'week end',
+    breakfast: 'break fast',
+    sometimes: 'some times'
+  };
+
+  const SPEAK_FUNCTION_WORDS = new Set(['a', 'an', 'the', 'to', 'of', 'in', 'on', 'at', 'is', 'am', 'are']);
 
   function normalizeSpeakFragment(raw) {
     let s = String(raw || '').trim().toLowerCase()
@@ -14476,8 +14750,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!s) return [];
     const out = [];
     for (const tok of s.split(' ')) {
-      const mapped = Object.prototype.hasOwnProperty.call(SPEAK_NUMBER_MAP, tok) ? SPEAK_NUMBER_MAP[tok] : tok;
-      for (const part of mapped.split(' ')) {
+      const numMapped = Object.prototype.hasOwnProperty.call(SPEAK_NUMBER_MAP, tok) ? SPEAK_NUMBER_MAP[tok] : tok;
+      const compMapped = Object.prototype.hasOwnProperty.call(SPEAK_COMPOUND_SPLIT, numMapped) ? SPEAK_COMPOUND_SPLIT[numMapped] : numMapped;
+      for (const part of compMapped.split(' ')) {
         if (!part) continue;
         out.push(Object.prototype.hasOwnProperty.call(SPEAK_UK_US_CANON, part) ? SPEAK_UK_US_CANON[part] : part);
       }
@@ -14495,25 +14770,47 @@ document.addEventListener('DOMContentLoaded', () => {
     return tok;
   }
 
+  function englishPhoneticKey(tok) {
+    let s = String(tok || '').toLowerCase().replace(/[^a-z]/g, '');
+    if (!s) return '';
+    s = s
+      .replace(/ph/g, 'f')
+      .replace(/th/g, 't')
+      .replace(/wh/g, 'w')
+      .replace(/v/g, 'b')
+      .replace(/w/g, 'v')
+      .replace(/[rl]/g, 'l')
+      .replace(/[cq]/g, 'k')
+      .replace(/(ee|ea|ie)/g, 'i')
+      .replace(/(oo|ou)/g, 'u')
+      .replace(/(ai|ay|ei)/g, 'e')
+      .replace(/([a-z])\1+/g, '$1');
+    if (s.length >= 4 && s.endsWith('e')) s = s.slice(0, -1);
+    return s;
+  }
+
   function scoreSpeakTokenPair(expTok, spkTok) {
     if (expTok === spkTok) return { status: 'match', score: 1.0 };
     const hgExp = SPEAK_HOMOPHONE_MAP.get(expTok);
     const hgSpk = SPEAK_HOMOPHONE_MAP.get(spkTok);
     if (hgExp !== undefined && hgExp === hgSpk) return { status: 'match', score: 1.0 };
     if (expTok.length >= 4 && spkTok.length >= 4 && editDistance(expTok, spkTok) <= 1) {
-      return { status: 'near', score: 0.75 };
+      return { status: 'near', score: 0.82 };
     }
     const stemExp = stripSpeakSuffix(expTok);
     const stemSpk = stripSpeakSuffix(spkTok);
     if (stemExp.length >= 3 && stemExp === stemSpk) {
-      return { status: 'near', score: 0.75 };
+      return { status: 'near', score: 0.82 };
+    }
+    if (expTok.length >= 3 && spkTok.length >= 3 && englishPhoneticKey(expTok) === englishPhoneticKey(spkTok)) {
+      return { status: 'near', score: 0.82 };
     }
     return { status: 'miss', score: 0 };
   }
 
   /**
    * Align spoken transcript(s) against an expected English sentence/word using contraction expansion,
-   * number/UK-US/homophone normalization, and word-level LCS + typo/inflection tolerance.
+   * number/UK-US/compound/homophone normalization, phonetic key matching, and weighted word-level LCS.
    * @param {string} expectedEn
    * @param {string|string[]} spokenOrAlts
    */
@@ -14525,7 +14822,11 @@ document.addEventListener('DOMContentLoaded', () => {
       normalizeSpeakFragment(rawTok).forEach(tok => expectedNorm.push({ tok, dispIdx }));
     });
     const totalWords = expectedNorm.length;
-    const threshold = totalWords <= 2 ? 85 : 80;
+    const threshold = totalWords <= 2 ? 80 : 75;
+    const expectedWeights = expectedNorm.map(item =>
+      (totalWords >= 3 && SPEAK_FUNCTION_WORDS.has(item.tok)) ? 0.45 : 1.0
+    );
+    const totalWeight = expectedWeights.reduce((acc, w) => acc + w, 0);
 
     const candidatesRaw = Array.isArray(spokenOrAlts) ? spokenOrAlts : [spokenOrAlts];
     const candidates = candidatesRaw.map(s => String(s || '').trim()).filter(Boolean);
@@ -14548,11 +14849,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const S = spkToks.length;
       const dp = Array.from({ length: E + 1 }, () => new Float64Array(S + 1));
       for (let i = E - 1; i >= 0; i--) {
+        const tokWeight = expectedWeights[i];
         for (let j = S - 1; j >= 0; j--) {
           const skipExp = dp[i + 1][j];
           const skipSpk = dp[i][j + 1];
           const pair = scoreSpeakTokenPair(expectedNorm[i].tok, spkToks[j]);
-          const take = pair.score > 0 ? (pair.score + dp[i + 1][j + 1]) : -1;
+          const take = pair.score > 0 ? (pair.score * tokWeight + dp[i + 1][j + 1]) : -1;
           dp[i][j] = Math.max(skipExp, skipSpk, take);
         }
       }
@@ -14561,14 +14863,15 @@ document.addEventListener('DOMContentLoaded', () => {
       const normStates = new Array(E).fill('miss');
       let i = 0;
       let j = 0;
-      let matchedWeight = 0;
+      let weightedMatch = 0;
       let matchedCount = 0;
       while (i < E && j < S) {
         const pair = scoreSpeakTokenPair(expectedNorm[i].tok, spkToks[j]);
-        const take = pair.score > 0 ? (pair.score + dp[i + 1][j + 1]) : -1;
+        const tokWeight = expectedWeights[i];
+        const take = pair.score > 0 ? (pair.score * tokWeight + dp[i + 1][j + 1]) : -1;
         if (pair.score > 0 && Math.abs(dp[i][j] - take) < 1e-6) {
           normStates[i] = /** @type {'match'|'near'} */ (pair.status);
-          matchedWeight += pair.score;
+          weightedMatch += pair.score * tokWeight;
           matchedCount++;
           i++;
           j++;
@@ -14590,7 +14893,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return 'miss';
       });
 
-      const accuracy = Math.min(100, Math.round((matchedWeight / Math.max(1, totalWords)) * 100));
+      const accuracy = Math.min(100, Math.round((weightedMatch / Math.max(0.1, totalWeight)) * 100));
       const res = {
         accuracy,
         passed: accuracy >= threshold,
@@ -14629,6 +14932,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   /** @type {any} */ (window).OxSpeak = {
     isAvailable: isSpeechRecAvailable,
+    getUnavailableReason: () => getSpeechRecSupport().message,
     evaluate: evaluateSpokenSentence,
     stop: () => OxSpeechRec.stop(true),
     getState: () => OxSpeechRec.getState()
@@ -16550,7 +16854,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const tokensHtml = dispTokens.map((tok, i) => {
         const ws = prevStates[i];
         const cls = ws === 'match' ? ' is-match' : (ws === 'near' ? ' is-near' : (ws === 'miss' ? ' is-miss' : ''));
-        return `<span class="speak-word-tok${cls}" data-tok-idx="${i}">${escapeHtml(tok)}</span>`;
+        const hintTok = tok.replace(/^[^A-Za-z]+|[^A-Za-z'-]+$/g, '');
+        return `<button type="button" class="speak-word-tok hint-word-btn${cls}" data-tok-idx="${i}" data-hint-token="${escapeHtml(hintTok || tok)}" title="แตะฟังเสียงและดูคำแปล">${escapeHtml(tok)}</button>`;
       }).join(' ');
       const promptHeading = dispTokens.length <= 1 ? 'อ่านออกเสียงคำนี้' : 'อ่านออกเสียงประโยคนี้';
       const maxAtt = step.maxAttempts || 3;
@@ -16599,11 +16904,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       spkBtn?.addEventListener('click', () => speakWordOverride(step.targetEn, true, spkBtn));
       slowBtn?.addEventListener('click', () => speakWordOverride(step.targetEn, true, slowBtn, { rate: 0.62 }));
-      tokenEls.forEach((tokEl, idx) => {
-        tokEl.addEventListener('click', () => {
-          if (dispTokens[idx]) speakWordBankTile(dispTokens[idx]);
-        });
-      });
+      wireHintButtons(body);
 
       if (!step.passed && !isSoundMuted) {
         speakWordOverride(step.targetEn, false, spkBtn);
@@ -16618,14 +16919,10 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
           }
           OxSpeechRec.start({
+            targetEn: step.targetEn,
             onStateChange(st) {
               if (!activeLesson || activeLesson !== lessonSnap || activeLesson.queue[activeLesson.index] !== step) return;
-              const listening = st === 'listening' || st === 'starting';
-              micBtn.classList.toggle('is-listening', listening);
-              micBtn.setAttribute('aria-pressed', listening ? 'true' : 'false');
-              if (micLabel && !step.passed) {
-                micLabel.textContent = listening ? 'กำลังฟัง... แตะเพื่อหยุด' : 'แตะเพื่อพูด (กด Space)';
-              }
+              syncMicButtonState(micBtn, micLabel, st, 'แตะเพื่อพูด (กด Space)', Boolean(step.passed));
             },
             onInterim(interimText) {
               if (!activeLesson || activeLesson !== lessonSnap || activeLesson.queue[activeLesson.index] !== step || activeLesson.awaitingNext) return;
@@ -16658,7 +16955,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
               if (evalRes.passed) {
                 step.passed = true;
-                micBtn.classList.remove('is-listening');
+                micBtn.classList.remove('is-starting', 'is-listening');
                 micBtn.classList.add('is-passed');
                 micBtn.setAttribute('aria-pressed', 'false');
                 micBtn.disabled = true;
@@ -16692,7 +16989,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 syncLessonCheckButton();
               } else {
-                micBtn.classList.remove('is-listening');
+                micBtn.classList.remove('is-starting', 'is-listening');
                 micBtn.setAttribute('aria-pressed', 'false');
                 micBtn.disabled = true;
                 if (transcriptEl) {
@@ -16706,7 +17003,7 @@ document.addEventListener('DOMContentLoaded', () => {
             },
             onError({ code, message }) {
               if (!activeLesson || activeLesson !== lessonSnap || activeLesson.queue[activeLesson.index] !== step || activeLesson.awaitingNext) return;
-              micBtn.classList.remove('is-listening');
+              micBtn.classList.remove('is-starting', 'is-listening');
               micBtn.setAttribute('aria-pressed', 'false');
               if (micLabel && !step.passed) micLabel.textContent = 'แตะเพื่อพูด (กด Space)';
               if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
@@ -18658,7 +18955,7 @@ document.addEventListener('DOMContentLoaded', () => {
         cfNote.textContent = `⚔️ ${lvlLabel} มี ${sc.setCount} คู่คำสับสน (${sc.itemCount} ข้อ) — ระบบคัดคู่ที่ยังไม่พิชิต/เคยพลาดและยังไม่ซ้ำให้ก่อนอัตโนมัติ`;
         cfNote.hidden = false;
       } else if (isSpeakMode && !isSpeechRecAvailable()) {
-        cfNote.textContent = '⚠️ เบราว์เซอร์นี้ยังไม่รองรับการรับเสียงพูด (แนะนำ Chrome / Edge / Safari บน HTTPS)';
+        cfNote.textContent = `⚠️ ${getSpeechRecSupport().message || 'เบราว์เซอร์นี้ยังไม่รองรับการรับเสียงพูด (แนะนำ Chrome / Edge / Safari บน HTTPS)'}`;
         cfNote.hidden = false;
       } else {
         cfNote.hidden = true;
@@ -18727,7 +19024,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     if (qhState.mode === 'speaking' && !isSpeechRecAvailable()) {
-      showToast('เบราว์เซอร์นี้ยังไม่รองรับการรับเสียงพูด (แนะนำ Chrome / Edge / Safari บน HTTPS)');
+      showToast(getSpeechRecSupport().message || 'เบราว์เซอร์นี้ยังไม่รองรับการรับเสียงพูด (แนะนำ Chrome / Edge / Safari บน HTTPS)');
       return;
     }
     const topic = (/** @type {HTMLSelectElement|null} */ ($('qh-topic-select')))?.value || 'all';
@@ -18898,7 +19195,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (speakingHintEl) {
       speakingHintEl.textContent = isSpeechRecAvailable()
         ? 'รวมโจทย์พูดตามคำและประโยค (ปิดชั่วคราวเมื่ออยู่ในที่เงียบ)'
-        : 'เบราว์เซอร์นี้ยังไม่รองรับการรับเสียงพูด (แนะนำ Chrome / Edge / Safari บน HTTPS)';
+        : (getSpeechRecSupport().message || 'เบราว์เซอร์นี้ยังไม่รองรับการรับเสียงพูด (แนะนำ Chrome / Edge / Safari บน HTTPS)');
     }
     setSwitch('more-human-audio-btn', preferHumanAudio);
 
