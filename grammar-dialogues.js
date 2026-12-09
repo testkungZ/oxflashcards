@@ -18,7 +18,7 @@ const GRAMMAR_DIALOGUES = {
       { sp: 'B', en: '**Yes**, I **drink** **coffee** here **every** morning.', th: 'ใช่ ฉันดื่มกาแฟที่นี่ทุกเช้าเลย' },
       { sp: 'A', en: 'Do **you** **like** their **iced** tea **or** matcha?', th: 'นายชอบชาเย็นหรือมัทฉะของที่นี่เหรอ' },
       { sp: 'B', en: 'I **love** the matcha, **and** the **staff** work **quickly**.', th: 'ฉันชอบมัทฉะมาก แล้วพนักงานก็ทำงานเร็วด้วย' },
-      { sp: 'A', en: 'Great! Let us **sit** **near** the **window**.', th: 'เยี่ยมเลย งั้นเรานั่งใกล้หน้าต่างกันนะ' },
+      { sp: 'A', en: "Great! Let's **sit** **near** the **window**.", th: 'เยี่ยมเลย งั้นเรานั่งใกล้หน้าต่างกันนะ' },
       { sp: 'B', en: '**Wow**, that **table** is **quiet** **and** bright.', th: 'ว้าว โต๊ะนั้นเงียบแล้วก็สว่างดีด้วย' }
     ],
     takeawayTh: [
@@ -38,10 +38,10 @@ const GRAMMAR_DIALOGUES = {
     },
     lines: [
       { sp: 'A', en: 'Ben, is this **your** charger, or is it **mine**?', th: 'เบน นี่ที่ชาร์จของนาย หรือของฉันนะ' },
-      { sp: 'B', en: 'It is **mine**! Put **it** in **my** small bag, please.', th: 'ของฉันเอง! ใส่ไว้ในกระเป๋าใบเล็กของฉันได้เลย' },
+      { sp: 'B', en: "It's **mine**! Put **it** in **my** small bag, please.", th: 'ของฉันเอง! ใส่ไว้ในกระเป๋าใบเล็กของฉันได้เลย' },
       { sp: 'A', en: 'Okay. Do we have enough **water** and **snacks** for the trip?', th: 'โอเค เรามีน้ำกับขนมพอสำหรับทริปนี้ไหม' },
       { sp: 'B', en: 'Yes, **Lina\'s** mom gave **us** two **bottles** and some fruit.', th: 'พอเลย แม่ของลีน่าให้น้ำสองขวดกับผลไม้เรามาด้วย' },
-      { sp: 'A', en: 'That is so kind of **her**! Did you pack **yourself**?', th: 'ท่านใจดีจัง! แล้วนายจัดกระเป๋าเองหมดเลยเหรอ' },
+      { sp: 'A', en: "That's so kind of **her**! Did you pack **yourself**?", th: 'ท่านใจดีจัง! แล้วนายจัดกระเป๋าเองหมดเลยเหรอ' },
       { sp: 'B', en: 'Almost! **My** sister helped **me** fold these **shirts**.', th: 'เกือบหมดนะ พี่สาวช่วยฉันพับเสื้อพวกนี้' }
     ],
     takeawayTh: [

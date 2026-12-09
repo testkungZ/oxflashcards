@@ -11,7 +11,7 @@ const GRAMMAR_EXAM_PRESETS = {
     title: '📝 ข้อสอบใหญ่ Grammar (30 ข้อ)',
     count: 30,
     minutes: 25,
-    desc: '30 ข้อ · 25 นาที · ครบทุกบท 1–30 (A0–C1)'
+    desc: '30 ข้อ · 25 นาที · คละจากครบ 37 บท (A0–C1)'
   },
   all15: {
     id: 'all15',
@@ -25,21 +25,21 @@ const GRAMMAR_EXAM_PRESETS = {
     title: '🌱 สอบจบ Phase 1 (A0–A2)',
     count: 20,
     minutes: 15,
-    desc: '20 ข้อ · 15 นาที · บทที่ 1–10 (พื้นฐานคำ & ประโยค)'
+    desc: '20 ข้อ · 15 นาที · บทที่ 1–12 (พื้นฐานคำ & ประโยค)'
   },
   phase2: {
     id: 'phase2',
     title: '⚡ สอบจบ Phase 2 (A1–B2)',
     count: 20,
     minutes: 18,
-    desc: '20 ข้อ · 18 นาที · บทที่ 11–19 (12 Tenses & กริยา)'
+    desc: '20 ข้อ · 18 นาที · บทที่ 13–23 (12 Tenses & กริยา)'
   },
   phase3: {
     id: 'phase3',
     title: '🎓 สอบจบ Phase 3 (B1–C1)',
     count: 20,
     minutes: 20,
-    desc: '20 ข้อ · 20 นาที · บทที่ 20–30 (โครงสร้างกลาง–สูง)'
+    desc: '20 ข้อ · 20 นาที · บทที่ 24–37 (โครงสร้างกลาง–สูง)'
   },
   error_id: {
     id: 'error_id',
@@ -146,7 +146,7 @@ const GRAMMAR_EXAM_BANK = [
     answerIndex: 2,
     correctionText: 'advices → advice',
     spokenEn: 'Before signing the contract, the manager asked for some legal advice from her colleague.',
-    explanationTh: 'advice (คำแนะนำ) เป็นคำนามนับไม่ได้ (Uncountable Noun) จึงห้ามเติม -s เด็ดขาด'
+    explanationTh: 'advice (คำแนะนำ) เป็นคำนามนับไม่ได้จึงห้ามเติม -s เด็ดขาด หากต้องการนับให้ใช้ a piece of advice แทน advices (จุดที่คนไทยมักแปลตรงตัวจาก "คำแนะนำหลายข้อ")'
   },
   {
     id: 'ex006',
@@ -161,7 +161,7 @@ const GRAMMAR_EXAM_BANK = [
     options: ['you', 'your', 'yours', 'yourself'],
     answerIndex: 2,
     spokenEn: 'If you think the item might be yours, please claim it at the reception desk before 5:00 p.m. today.',
-    explanationTh: 'หลัง be ไม่มีคำนามตามมา จึงต้องใช้ Possessive Pronoun คือ yours (ของคุณ) แทนคำว่า your item'
+    explanationTh: 'หลัง be ไม่มีคำนามตามมา จึงต้องใช้ Possessive Pronoun คือ yours (ของคุณ) แทน your item ไม่ใช่ your (ซึ่งต้องมีคำนามตามหลังเสมอ)'
   },
 
   // --- g03: Contractions, Capitalization & Punctuation ---
@@ -201,7 +201,7 @@ const GRAMMAR_EXAM_BANK = [
     answerIndex: 0,
     correctionText: 'Next monday → Next Monday',
     spokenEn: 'Next Monday, Dr. Patel will present his research on solar energy in Tokyo.',
-    explanationTh: 'ชื่อวันในสัปดาห์ (Monday–Sunday) ต้องขึ้นต้นด้วยตัวพิมพ์ใหญ่เสมอ แม้ไม่ได้อยู่ต้นประโยค'
+    explanationTh: 'ชื่อวันในสัปดาห์ (Monday–Sunday) เป็นวิสามานยนาม ต้องขึ้นต้นตัวพิมพ์ใหญ่เสมอแม้ไม่ได้อยู่ต้นประโยค จึงต้องแก้ monday เป็น Monday'
   },
   {
     id: 'ex009',
@@ -292,7 +292,7 @@ const GRAMMAR_EXAM_BANK = [
     options: ['a', 'an', 'the', 'any'],
     answerIndex: 1,
     spokenEn: 'The keynote speaker holds an MBA degree from a leading university in Singapore.',
-    explanationTh: 'ตัวย่อ MBA ออกเสียงขึ้นต้นว่า "เอ็ม-บี-เอ" (/em/) ซึ่งเป็นเสียงสระ จึงต้องใช้ an นำหน้า'
+    explanationTh: 'ตัวย่อ MBA ออกเสียงขึ้นต้นว่า "เอ็ม-บี-เอ" (/em/) ซึ่งเป็นเสียงสระ จึงต้องใช้ an นำหน้า ไม่ใช่ a (หลักการใช้ a/an ยึดที่ "เสียงอ่าน" ไม่ใช่รูปตัวอักษร)'
   },
   {
     id: 'ex014',
@@ -373,7 +373,7 @@ const GRAMMAR_EXAM_BANK = [
     answerIndex: 1,
     correctionText: 'has → have',
     spokenEn: 'My cousin does not have enough experience to lead the international audit on his own.',
-    explanationTh: 'หลังกริยาช่วย does not กริยาแท้ต้องกลับเป็นรูปฐาน (V1/Base form) คือ have เสมอ ห้ามใช้ has'
+    explanationTh: 'หลังกริยาช่วย does not กริยาแท้ต้องกลับเป็นรูปฐาน (V1/Base form) คือ have เสมอ ห้ามผันเป็น has ซ้ำเพราะ does รับหน้าที่เอกพจน์ไปแล้ว'
   },
   {
     id: 'ex018',
@@ -428,7 +428,7 @@ const GRAMMAR_EXAM_BANK = [
     answerIndex: 0,
     correctionText: 'has already chose → has already chosen',
     spokenEn: 'The technician has already chosen the fastest server for the company database migration.',
-    explanationTh: 'หลัง has ใน Present Perfect ต้องใช้กริยาช่อง 3 (V3) คือ chosen ไม่ใช่ช่อง 2 (chose)'
+    explanationTh: 'หลัง has ใน Present Perfect ต้องใช้กริยาช่อง 3 (V3) คือ chosen ไม่ใช่ช่อง 2 (chose) ซึ่งเป็นกริยาอดีตที่ใช้กับ Past Simple เดี่ยวๆ'
   },
   {
     id: 'ex021',
@@ -598,7 +598,7 @@ const GRAMMAR_EXAM_BANK = [
     answerIndex: 1,
     correctionText: 'look → looks',
     spokenEn: 'Something in the server logs looks unusual, so let’s run a diagnostic check right away.',
-    explanationTh: 'Indefinite Pronoun (Something, Everyone, Nobody ฯลฯ) ใช้กริยาเอกพจน์เสมอ จึงต้องเป็น looks'
+    explanationTh: 'Indefinite Pronoun อย่าง Something, Everyone, Nobody ถือเป็นประธานเอกพจน์เสมอ กริยาจึงต้องเติม -s เป็น looks ไม่ใช่ look'
   },
   {
     id: 'ex030',
@@ -1103,7 +1103,7 @@ const GRAMMAR_EXAM_BANK = [
     answerIndex: 0,
     correctionText: 'discussed about → discussed',
     spokenEn: 'During the afternoon session, the committee discussed several proposals to reduce plastic packaging across all retail outlets.',
-    explanationTh: 'discuss เป็น Transitive Verb (กริยาต้องการกรรมตรง) ตามด้วยกรรมได้เลย ห้ามใส่ about ต่อท้าย'
+    explanationTh: 'discuss เป็น Transitive Verb ที่รับกรรมตรงได้ทันที จึงห้ามเติม about ต่อท้าย (คนไทยมักแปลตรงตัวจาก "คุยเกี่ยวกับ..." แต่ถ้าจะใช้ about ต้องใช้ talk about)'
   },
   {
     id: 'ex057',
@@ -1379,7 +1379,7 @@ const GRAMMAR_EXAM_BANK = [
     options: ['is inspecting', 'is being inspected', 'has inspected', 'will inspect'],
     answerIndex: 1,
     spokenEn: 'The suspension bridge is being inspected for structural safety checks between 6:00 a.m. and 10:00 a.m.',
-    explanationTh: 'สะพานเป็นผู้ถูกตรวจสอบในเวลานั้น (Passive Continuous) จึงใช้ is being inspected'
+    explanationTh: 'สะพานเป็นฝ่าย "ถูกตรวจสอบ" อยู่ในขณะนั้น จึงต้องใช้ Present Continuous Passive คือ is being inspected ไม่ใช่ is inspecting (Active ที่แปลว่าสะพานตรวจเอง)'
   },
   {
     id: 'ex072',
@@ -1579,7 +1579,7 @@ const GRAMMAR_EXAM_BANK = [
     options: ['verify', 'verifying', 'to verify', 'verified'],
     answerIndex: 2,
     spokenEn: 'The regional supervisor reminded the clerks to verify all receipts before closing the register.',
-    explanationTh: 'การรายงานประโยคคำสั่งหรือการเตือนด้วย remind + กรรม ต้องตามด้วย to V1 คือ to verify'
+    explanationTh: 'โครงสร้างการเตือนให้คนอื่นทำสิ่งใดใช้ remind + กรรม + to V1 (to verify) ไม่ใช่ V1 เปล่าหรือ V-ing และต่างจาก remember ที่แปลว่าจำได้เอง'
   },
   {
     id: 'ex083',
@@ -1765,7 +1765,7 @@ const GRAMMAR_EXAM_BANK = [
     answerIndex: 0,
     correctionText: 'This → These',
     spokenEn: 'These ceramic mugs on the display shelf were handcrafted by artisans in Lampang.',
-    explanationTh: 'ceramic mugs เป็นคำนามพหูพจน์และใช้กริยา were จึงต้องใช้คำชี้เฉพาะพหูพจน์คือ These แทน This'
+    explanationTh: 'ceramic mugs เป็นคำนามพหูพจน์และใช้กริยา were จึงต้องใช้คำชี้เฉพาะพหูพจน์ These แทน This (ซึ่งใช้ได้เฉพาะคำนามเอกพจน์เท่านั้น)'
   },
   {
     id: 'ex093',
@@ -1820,7 +1820,7 @@ const GRAMMAR_EXAM_BANK = [
     answerIndex: 1,
     correctionText: 'inspects → inspect',
     spokenEn: 'How often does the quality team inspect the cold-storage units at the central depot?',
-    explanationTh: 'มีกริยาช่วย does อยู่หน้าประธานแล้ว กริยาแท้ต้องกลับเป็นรูปฐาน V1 คือ inspect ไม่เติม -s'
+    explanationTh: 'เมื่อมีกริยาช่วย does อยู่หน้าประธานแล้ว กริยาแท้ต้องกลับเป็นรูปฐาน V1 คือ inspect เสมอ ห้ามเติม -s เป็น inspects ซ้ำ'
   },
   {
     id: 'ex096',
@@ -1839,7 +1839,7 @@ const GRAMMAR_EXAM_BANK = [
     ],
     answerIndex: 1,
     spokenEn: 'How long does it take to reach the ferry pier from here?',
-    explanationTh: 'ถามระยะเวลาใช้ How long + does + it + take (V1 ไม่เติม -s) + to V1'
+    explanationTh: 'ถามระยะเวลาใช้ How long + does + it + take (V1 ไม่เติม -s) + to V1 ห้ามใช้ takes ซ้ำหลัง does หรือใช้ How far ที่ใช้ถามระยะทาง'
   },
 
   // --- g16b: 12 Tenses Contrast ---
@@ -1911,7 +1911,7 @@ const GRAMMAR_EXAM_BANK = [
     options: ['with', 'for', 'on', 'in'],
     answerIndex: 2,
     spokenEn: 'The final approval of the construction permit depends entirely on the environmental impact assessment.',
-    explanationTh: 'depend คู่กับบุพบท on เสมอ (depend on = ขึ้นอยู่กับ)'
+    explanationTh: 'depend คู่กับบุพบท on เสมอ (depend on = ขึ้นอยู่กับ) ห้ามใช้ with แม้ในภาษาไทยจะพูดว่า "ขึ้นอยู่กับ..." ก็ตาม'
   },
   {
     id: 'ex101',
@@ -1936,7 +1936,7 @@ const GRAMMAR_EXAM_BANK = [
     answerIndex: 1,
     correctionText: 'shorten → shortening',
     spokenEn: 'Several senior engineers objected to shortening the safety testing phase by two weeks.',
-    explanationTh: 'to ใน object to เป็นบุพบท ต้องตามด้วย Gerund (V-ing) คือ shortening ไม่ใช่ V1'
+    explanationTh: 'to ในสำนวน object to (คัดค้าน) เป็นคำบุพบท ไม่ใช่ to-infinitive จึงต้องตามด้วย Gerund (V-ing) คือ shortening ไม่ใช่ V1 (shorten)'
   },
   {
     id: 'ex102',
@@ -1951,7 +1951,7 @@ const GRAMMAR_EXAM_BANK = [
     options: ['to', 'with', 'for', 'at'],
     answerIndex: 2,
     spokenEn: 'Every regional coordinator is responsible for submitting a weekly inventory summary before Friday noon.',
-    explanationTh: 'responsible คู่กับบุพบท for + V-ing (รับผิดชอบในการทำ...)'
+    explanationTh: 'คำคุณศัพท์ responsible คู่กับบุพบท for + V-ing เสมอ (responsible for submitting = รับผิดชอบในการส่ง) ห้ามใช้ to หรือ with'
   },
 
   // --- g21b: Conjunctions & Transitions ---

@@ -697,7 +697,7 @@ const GRAMMAR_LESSONS = [
       },
       {
         type: 'cloze',
-        promptTh: 'เลือกใช้ the กับสิ่งที่พูดถึงซ้ำหรือมีหนึ่งเดียวที่รู้กัน',
+        promptTh: 'เลือกคำนำหน้านาม (Article) ที่เหมาะกับสิ่งที่ผู้พูดและผู้ฟังรู้ตรงกัน',
         sentence: 'Please close ___ front window because the wind is getting strong.',
         options: ['a', 'an', 'the', 'any'],
         answerIndex: 2,
@@ -1615,7 +1615,7 @@ const GRAMMAR_LESSONS = [
       },
       {
         type: 'cloze',
-        promptTh: 'เลือก Preposition of Movement (through ทะลุผ่านพื้นที่ปิด vs across ข้ามพื้นผิว)',
+        promptTh: 'เลือกคำบุพบทบอกทิศทางการเคลื่อนที่ให้เหมาะกับบริบทของประโยค',
         sentence: 'Our train passed ___ a dark mountain tunnel before reaching the coast.',
         options: ['across', 'through', 'onto', 'among'],
         answerIndex: 1,
@@ -1686,7 +1686,7 @@ const GRAMMAR_LESSONS = [
       },
       {
         type: 'cloze',
-        promptTh: 'ระวัง State Verb (want) ห้ามเติม -ing แม้มีคำว่า right now',
+        promptTh: 'เลือกรูปกริยาที่ถูกต้องตามหลัก State Verb แม้จะมีคำบอกเวลาว่า right now',
         sentence: 'I ___ a glass of cold water right now because it is humid.',
         options: ['am wanting', 'want', 'wants', 'am want'],
         answerIndex: 1,
@@ -2221,7 +2221,7 @@ const GRAMMAR_LESSONS = [
     exercises: [
       {
         type: 'cloze',
-        promptTh: 'เลือกใช้ will เมื่อเป็นการตัดสินใจทันทีขณะกำลังพูด',
+        promptTh: 'เลือกรูปกริยาอนาคตที่เหมาะกับการตัดสินใจทำทันทีขณะกำลังพูด',
         sentence: 'Oh, we are out of milk? Wait a minute, I ___ go buy some.',
         options: ["'m going to", 'will', 'will be', 'will have'],
         answerIndex: 1,
@@ -2304,7 +2304,7 @@ const GRAMMAR_LESSONS = [
       },
       {
         type: 'cloze',
-        promptTh: 'ใช้ Shall I / Shall we เพื่อเสนอตัวช่วยหรือชักชวนอย่างสุภาพ',
+        promptTh: 'เลือกกริยาช่วยขึ้นต้นคำถามเพื่อเสนอตัวช่วยเหลืออย่างสุภาพ',
         sentence: 'It is getting dark in here. ___ I turn on the desk lamp for you?',
         options: ['Will', 'Shall', 'Going to', 'Do'],
         answerIndex: 1,
@@ -2643,7 +2643,7 @@ const GRAMMAR_LESSONS = [
     exercises: [
       {
         type: 'cloze',
-        promptTh: 'ระวังกริยา Transitive (discuss) ที่คนไทยชอบใส่ about เกิน',
+        promptTh: 'เลือกรูปกริยาและกรรมที่ถูกต้องโดยไม่ใส่บุพบทเกิน (กับดักคนไทย)',
         sentence: 'Tomorrow we need to ___ the marketing timeline in detail.',
         options: ['discuss about', 'discuss on', 'discuss', 'discuss for'],
         answerIndex: 2,
@@ -3280,7 +3280,7 @@ const GRAMMAR_LESSONS = [
       },
       {
         type: 'cloze',
-        promptTh: 'ระวังคำอุทาน What กับคำนามนับไม่ได้ (weather / advice / news — ห้ามใส่ a!)',
+        promptTh: 'เลือกโครงสร้างประโยคอุทานที่ใช้กับคำนามนับไม่ได้ให้ถูกต้อง',
         sentence: '___ terrible traffic! It took two hours just to cross the bridge.',
         options: ['What a', 'What', 'How a', 'How'],
         answerIndex: 1,
@@ -3767,7 +3767,7 @@ const GRAMMAR_LESSONS = [
     exercises: [
       {
         type: 'cloze',
-        promptTh: 'เลือก whose (ตามด้วยคำนาม) เพื่อแสดงความเป็นเจ้าของใน Relative Clause',
+        promptTh: 'เลือกคำเชื่อม Relative Pronoun ที่ใช้แสดงความเป็นเจ้าของหน้าคำนาม',
         sentence: 'I thanked the neighbor ___ dog found our missing house keys.',
         options: ['who', 'whom', 'whose', 'which'],
         answerIndex: 2,
@@ -3799,7 +3799,7 @@ const GRAMMAR_LESSONS = [
       },
       {
         type: 'cloze',
-        promptTh: 'เลือก Noun Clause ที่ขึ้นต้นด้วย What (= สิ่งที่...)',
+        promptTh: 'เลือกคำเชื่อมขึ้นต้น Noun Clause ที่มีความหมายว่า "สิ่งที่..."',
         sentence: '___ makes this app effective is its clear Thai explanations.',
         options: ['That', 'What', 'Which', 'Who'],
         answerIndex: 1,
@@ -3922,7 +3922,7 @@ const GRAMMAR_LESSONS = [
     exercises: [
       {
         type: 'cloze',
-        promptTh: 'แยกใช้ said vs told เมื่อมีกรรมเป็นบุคคล (us) ตามหลังโดยไม่มี to',
+        promptTh: 'เลือกกริยารายงานคำพูด (Reporting Verb) ที่ถูกต้องเมื่อมีกรรมบุคคลตามหลังโดยไม่มี to',
         sentence: 'The guide ___ us that the museum opened at 9 a.m.',
         options: ['said', 'told', 'spoke', 'explained'],
         answerIndex: 1,
@@ -4251,7 +4251,7 @@ const GRAMMAR_LESSONS = [
       },
       {
         type: 'cloze',
-        promptTh: 'แก้ไข "I am agree" ที่คนไทยติดพูดกันบ่อย',
+        promptTh: 'เลือกรูปกริยาแสดงความเห็นด้วยให้ถูกต้องตามหลักไวยากรณ์ (แก้จุดที่คนไทยมักแปลตรงตัว)',
         sentence: 'Your suggestion makes total sense, so I completely ___ with you.',
         options: ['am agree', 'agree', 'am agreed', 'agreeing'],
         answerIndex: 1,

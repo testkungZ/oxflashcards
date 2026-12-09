@@ -6,7 +6,7 @@ const wordsData = [
     "definition": "(of actions or states) slightly short of or not quite accomplished; all but",
     "example": "I almost fell.",
     "exampleTranslation": "ฉันเกือบหกล้ม",
-    "phonetic": "/ˈɔlmˌoʊst/",
+    "phonetic": "/ˈɔːlmoʊst/",
     "cefr": "A2",
     "collocations": [
       "almost done",
@@ -14,8 +14,7 @@ const wordsData = [
     ],
     "synonyms": [
       "nearly",
-      "about",
-      "most"
+      "virtually"
     ],
     "topic": "basics",
     "thTokens": [
@@ -24,7 +23,7 @@ const wordsData = [
       "หกล้ม"
     ],
     "usageTip": "almost = เกือบจะ (ใช้หน้า กริยา/Adj/Adv เช่น almost finished); ต่างจาก most (ส่วนใหญ่)",
-    "phoneticUK": "/ˈɔːlmˌəʊst/",
+    "phoneticUK": "/ˈɔːlməʊst/",
     "syllables": "al·most",
     "extraExample": "I almost forgot to bring my passport to the airport.",
     "extraExampleTranslation": "ฉันเกือบลืมเอาหนังสือเดินทางไปสนามบินแล้ว"
@@ -36,7 +35,7 @@ const wordsData = [
     "definition": "Without any others being included or involved",
     "example": "He lives alone.",
     "exampleTranslation": "เขาอาศัยอยู่คนเดียว",
-    "phonetic": "/əlˈoʊn/",
+    "phonetic": "/əˈloʊn/",
     "cefr": "A2",
     "collocations": [
       "live alone",
@@ -45,7 +44,7 @@ const wordsData = [
     "synonyms": [
       "solitary",
       "single",
-      "entirely"
+      "by oneself"
     ],
     "topic": "feelings",
     "thTokens": [
@@ -54,7 +53,7 @@ const wordsData = [
       "อยู่",
       "คนเดียว"
     ],
-    "phoneticUK": "/əlˈəʊn/",
+    "phoneticUK": "/əˈləʊn/",
     "syllables": "a·lone",
     "extraExample": "She prefers to study alone in a quiet corner of the library.",
     "extraExampleTranslation": "เธอชอบอ่านหนังสือคนเดียวในมุมเงียบๆ ของห้องสมุด",
@@ -482,12 +481,12 @@ const wordsData = [
   },
   {
     "word": "amazed",
-    "partOfSpeech": "verb",
+    "partOfSpeech": "adjective",
     "translation": "รู้สึกประหลาดใจ, รู้สึกทึ่ง",
     "definition": "Affect with wonder",
     "example": "I was amazed by the beautiful view.",
     "exampleTranslation": "ฉันรู้สึกประหลาดใจกับวิวที่สวยงาม",
-    "phonetic": "/əmˈeɪzd/",
+    "phonetic": "/əˈmeɪzd/",
     "cefr": "B1",
     "collocations": [
       "amazed at",
@@ -513,7 +512,9 @@ const wordsData = [
     ],
     "extraExample": "Everyone was amazed at how quickly the little boy learned to play the piano.",
     "extraExampleTranslation": "ทุกคนต่างรู้สึกทึ่งที่เด็กชายตัวน้อยเรียนรู้การเล่นเปียโนได้อย่างรวดเร็ว",
-    "usageTip": "ลงท้ายด้วย -ed ใช้บอกความรู้สึกของคน (รู้สึกทึ่ง/ประหลาดใจ) มักใช้ในรูป be amazed at/by ต่างจาก amazing ที่ใช้อธิบายสิ่งที่น่าทึ่ง"
+    "usageTip": "ลงท้ายด้วย -ed ใช้บอกความรู้สึกของคน (รู้สึกทึ่ง/ประหลาดใจ) มักใช้ในรูป be amazed at/by ต่างจาก amazing ที่ใช้อธิบายสิ่งที่น่าทึ่ง",
+    "phoneticUK": "/əˈmeɪzd/",
+    "syllables": "a·mazed"
   },
   {
     "word": "amazing",
@@ -709,12 +710,12 @@ const wordsData = [
   },
   {
     "word": "amused",
-    "partOfSpeech": "verb",
+    "partOfSpeech": "adjective",
     "translation": "รู้สึกขบขัน, รู้สึกสนุกสนาน",
     "definition": "Occupy in an agreeable, entertaining or pleasant fashion",
     "example": "I was amused by his funny story.",
     "exampleTranslation": "ฉันรู้สึกขบขันกับเรื่องตลกของเขา",
-    "phonetic": "/əmjˈuzd/",
+    "phonetic": "/əˈmjuːzd/",
     "cefr": "B2",
     "collocations": [
       "be amused",
@@ -740,7 +741,9 @@ const wordsData = [
     ],
     "extraExample": "The teacher looked amused by the student's clever excuse.",
     "extraExampleTranslation": "คุณครูดูขบขันกับข้ออ้างที่ฉลาดแกมโกงของนักเรียน",
-    "usageTip": "ลงท้ายด้วย -ed ใช้บอกความรู้สึกของคน (รู้สึกขำ/รู้สึกเพลิดเพลิน) มักตามด้วยบุพบท by หรือ at (เช่น be amused by...)"
+    "usageTip": "ลงท้ายด้วย -ed ใช้บอกความรู้สึกของคน (รู้สึกขำ/รู้สึกเพลิดเพลิน) มักตามด้วยบุพบท by หรือ at (เช่น be amused by...)",
+    "phoneticUK": "/əˈmjuːzd/",
+    "syllables": "a·mused"
   },
   {
     "word": "amusing",
@@ -1190,12 +1193,12 @@ const wordsData = [
   },
   {
     "word": "annoyed",
-    "partOfSpeech": "verb",
+    "partOfSpeech": "adjective",
     "translation": "รู้สึกรำคาญ",
     "definition": "Cause annoyance in; disturb, especially by minor irritations",
     "example": "I was annoyed by the delay.",
     "exampleTranslation": "ฉันรู้สึกรำคาญกับความล่าช้า",
-    "phonetic": "/ənˈɔɪd/",
+    "phonetic": "/əˈnɔɪd/",
     "cefr": "B1",
     "collocations": [
       "feel annoyed",
@@ -1220,7 +1223,8 @@ const wordsData = [
     "syllables": "an·noyed",
     "extraExample": "She was annoyed that nobody told her about the schedule change.",
     "extraExampleTranslation": "เธอรู้สึกรำคาญที่ไม่มีใครบอกเธอเรื่องการเปลี่ยนตารางเวลา",
-    "usageTip": "มักใช้กับบุพบท with (กับคน) หรือ about/at (กับเรื่อง) เพื่อบอกว่าโกรธหรือรำคาญเรื่องอะไร"
+    "usageTip": "มักใช้กับบุพบท with (กับคน) หรือ about/at (กับเรื่อง) เพื่อบอกว่าโกรธหรือรำคาญเรื่องอะไร",
+    "phoneticUK": "/əˈnɔɪd/"
   },
   {
     "word": "annoying",
@@ -3204,12 +3208,12 @@ const wordsData = [
   },
   {
     "word": "ashamed",
-    "partOfSpeech": "verb",
+    "partOfSpeech": "adjective",
     "translation": "รู้สึกละอายใจ",
     "definition": "Feeling shame or guilt or embarrassment or remorse",
     "example": "I am ashamed of my mistake.",
     "exampleTranslation": "ฉันรู้สึกละอายใจกับความผิดพลาดของฉัน",
-    "phonetic": "/əʃˈeɪmd/",
+    "phonetic": "/əˈʃeɪmd/",
     "cefr": "B2",
     "collocations": [
       "feel ashamed",
@@ -3231,7 +3235,9 @@ const wordsData = [
     ],
     "extraExample": "He felt ashamed of losing his temper, so he apologized right away.",
     "extraExampleTranslation": "เขารู้สึกละอายใจที่คุมอารมณ์ไม่อยู่ จึงรีบขอโทษทันที",
-    "usageTip": "มักตามด้วย of + คำนาม/V-ing หรือ to + V.1 เมื่อรู้สึกละอายใจกับสิ่งที่ทำ"
+    "usageTip": "มักตามด้วย of + คำนาม/V-ing หรือ to + V.1 เมื่อรู้สึกละอายใจกับสิ่งที่ทำ",
+    "phoneticUK": "/əˈʃeɪmd/",
+    "syllables": "a·shamed"
   },
   {
     "word": "aside",
@@ -4562,11 +4568,11 @@ const wordsData = [
   {
     "word": "aware",
     "partOfSpeech": "adjective",
-    "translation": "รู้ตัว รู้สึกตัว",
+    "translation": "ตระหนักรู้, รับรู้, ทราบดี",
     "definition": "(sometimes followed by `of') having or showing knowledge or understanding or realization or perception",
     "example": "I am aware of the problem.",
     "exampleTranslation": "ฉันตระหนักถึงปัญหา",
-    "phonetic": "/əwˈɛr/",
+    "phonetic": "/əˈwer/",
     "cefr": "B1",
     "collocations": [
       "well aware",
@@ -4586,7 +4592,7 @@ const wordsData = [
     "antonyms": [
       "unaware"
     ],
-    "phoneticUK": "/əwˈe/",
+    "phoneticUK": "/əˈweə/",
     "syllables": "a·ware",
     "grammarPattern": "be aware of + N / that S + V (ตระหนักถึง...)",
     "extraExample": "I was not aware that the library stays open until midnight.",
@@ -8190,21 +8196,20 @@ const wordsData = [
   },
   {
     "word": "bored",
-    "partOfSpeech": "verb",
-    "translation": "เบื่อหน่าย",
+    "partOfSpeech": "adjective",
+    "translation": "รู้สึกเบื่อ, เบื่อหน่าย",
     "definition": "Cause to be bored",
     "example": "The children are getting bored.",
     "exampleTranslation": "เด็กๆ เริ่มรู้สึกเบื่อแล้ว",
-    "phonetic": "/bˈɔrd/",
+    "phonetic": "/bɔːrd/",
     "cefr": "A1",
     "collocations": [
       "get bored",
       "look bored"
     ],
     "synonyms": [
-      "disinterested",
       "uninterested",
-      "bore"
+      "weary"
     ],
     "topic": "feelings",
     "thTokens": [
@@ -8219,7 +8224,9 @@ const wordsData = [
     ],
     "extraExample": "He felt bored after waiting at the airport for three hours.",
     "extraExampleTranslation": "เขารู้สึกเบื่อหน่ายหลังจากรอที่สนามบินนานถึงสามชั่วโมง",
-    "usageTip": "ใช้กับคนหรือสิ่งมีชีวิตเพื่อบอกความรู้สึกเบื่อ มักใช้คู่กับ with"
+    "usageTip": "bored (-ed) = รู้สึกเบื่อ (ใช้บอกอารมณ์คน เช่น I am bored); ต่างจาก boring (-ing) = น่าเบื่อ (ใช้บอกสิ่งที่เป็นต้นเหตุ เช่น a boring movie)",
+    "phoneticUK": "/bɔːd/",
+    "syllables": "bored"
   },
   {
     "word": "boring",
@@ -9374,12 +9381,12 @@ const wordsData = [
   },
   {
     "word": "broken",
-    "partOfSpeech": "verb",
+    "partOfSpeech": "adjective",
     "translation": "แตกหัก, เสียหาย, พัง",
     "definition": "Damaged, separated into pieces, or no longer working properly",
     "example": "My phone is broken.",
     "exampleTranslation": "โทรศัพท์ของฉันเสีย",
-    "phonetic": "/brˈoʊkən/",
+    "phonetic": "/ˈbroʊkən/",
     "cefr": "A2",
     "collocations": [
       "broken heart",
@@ -9397,7 +9404,7 @@ const wordsData = [
       "ฉัน",
       "เสีย"
     ],
-    "phoneticUK": "/brˈəʊkən/",
+    "phoneticUK": "/ˈbrəʊkən/",
     "syllables": "bro·ken",
     "extraExample": "My phone screen is broken after I dropped it on the floor.",
     "extraExampleTranslation": "หน้าจอโทรศัพท์ของฉันแตกหลังจากทำหล่นลงพื้น",
@@ -14191,12 +14198,12 @@ const wordsData = [
   },
   {
     "word": "closed",
-    "partOfSpeech": "verb",
+    "partOfSpeech": "adjective",
     "translation": "ปิดแล้ว",
     "definition": "Move so that an opening or passage is obstructed; make shut",
     "example": "The shop is closed today.",
     "exampleTranslation": "ร้านปิดในวันนี้",
-    "phonetic": "/klˈoʊzd/",
+    "phonetic": "/kloʊzd/",
     "cefr": "A2",
     "collocations": [
       "closed door",
@@ -14217,10 +14224,11 @@ const wordsData = [
     "wordFamily": [
       "close"
     ],
-    "phoneticUK": "/klˈəʊzd/",
+    "phoneticUK": "/kləʊzd/",
     "extraExample": "The museum is closed on Mondays for maintenance.",
     "extraExampleTranslation": "พิพิธภัณฑ์ปิดทำการในวันจันทร์เพื่อซ่อมบำรุง",
-    "usageTip": "ใช้บอกสถานะว่าปิดแล้วหรือหยุดให้บริการ"
+    "usageTip": "ใช้บอกสถานะว่าปิดแล้วหรือหยุดให้บริการ",
+    "syllables": "closed"
   },
   {
     "word": "closet",
@@ -16140,12 +16148,12 @@ const wordsData = [
   },
   {
     "word": "complicated",
-    "partOfSpeech": "verb",
+    "partOfSpeech": "adjective",
     "translation": "ซับซ้อน",
     "definition": "Make more complicated",
     "example": "The rules are too complicated.",
     "exampleTranslation": "กฎระเบียบนั้นซับซ้อนเกินไป",
-    "phonetic": "/kˈɑmpləkˌeɪtəd/",
+    "phonetic": "/ˈkɑːmplɪkeɪtɪd/",
     "cefr": "B2",
     "collocations": [
       "complicated issue",
@@ -16166,8 +16174,8 @@ const wordsData = [
     "wordFamily": [
       "complicate"
     ],
-    "phoneticUK": "/kˈɒmpləkˌeɪtəd/",
-    "syllables": "com·pli·ca·ted",
+    "phoneticUK": "/ˈkɒmplɪkeɪtɪd/",
+    "syllables": "com·pli·cat·ed",
     "extraExample": "The instructions for assembling the furniture were too complicated to follow.",
     "extraExampleTranslation": "คู่มือการประกอบเฟอร์นิเจอร์ซับซ้อนเกินกว่าจะทำตามได้",
     "usageTip": "มักใช้บอกว่าสิ่งใดเข้าใจยากหรือมีขั้นตอนมากเกินไป"
@@ -16951,12 +16959,12 @@ const wordsData = [
   },
   {
     "word": "confused",
-    "partOfSpeech": "verb",
+    "partOfSpeech": "adjective",
     "translation": "รู้สึกสับสน",
     "definition": "Mistake one thing for another",
     "example": "I am confused about the rules.",
     "exampleTranslation": "ฉันรู้สึกสับสนเกี่ยวกับกฎระเบียบ",
-    "phonetic": "/kənfjˈuzd/",
+    "phonetic": "/kənˈfjuːzd/",
     "cefr": "B1",
     "collocations": [
       "look confused",
@@ -16980,7 +16988,9 @@ const wordsData = [
     ],
     "extraExample": "He looked confused when I asked him for directions.",
     "extraExampleTranslation": "เขาดูรู้สึกสับสนตอนที่ฉันถามทางเขา",
-    "usageTip": "ใช้กับคนเพื่อบอกความรู้สึก (I am confused) ต่างจาก confusing ที่ใช้กับสิ่งที่ทำให้สับสน"
+    "usageTip": "ใช้กับคนเพื่อบอกความรู้สึก (I am confused) ต่างจาก confusing ที่ใช้กับสิ่งที่ทำให้สับสน",
+    "phoneticUK": "/kənˈfjuːzd/",
+    "syllables": "con·fused"
   },
   {
     "word": "confusing",
@@ -19433,12 +19443,12 @@ const wordsData = [
   },
   {
     "word": "covered",
-    "partOfSpeech": "verb",
-    "translation": "รู้สึกคลุมหน้าไว้",
+    "partOfSpeech": "adjective",
+    "translation": "ปกคลุม, ถูกคลุมด้วย",
     "definition": "Provide with a covering or cause to be covered",
     "example": "The ground is covered with snow.",
     "exampleTranslation": "พื้นดินถูกปกคลุมไปด้วยหิมะ",
-    "phonetic": "/kˈʌvərd/",
+    "phonetic": "/ˈkʌvərd/",
     "cefr": "B1",
     "collocations": [
       "covered bridge",
@@ -19465,7 +19475,9 @@ const wordsData = [
     ],
     "extraExample": "The mountain peaks were covered in thick snow all winter.",
     "extraExampleTranslation": "ยอดเขาถูกปกคลุมไปด้วยหิมะหนาตลอดฤดูหนาว",
-    "usageTip": "มักใช้ในรูป be covered in/with เพื่อบอกว่ามีสิ่งใดสิ่งหนึ่งปกคลุมอยู่"
+    "usageTip": "be covered with/in = ถูกปกคลุมไปด้วย (เช่น The ground is covered with snow.); ใช้กับประกันภัยแปลว่า คุ้มครอง",
+    "phoneticUK": "/ˈkʌvəd/",
+    "syllables": "cov·ered"
   },
   {
     "word": "covering",
@@ -22752,12 +22764,12 @@ const wordsData = [
   },
   {
     "word": "delighted",
-    "partOfSpeech": "verb",
+    "partOfSpeech": "adjective",
     "translation": "ยินดีมาก สุขใจ",
     "definition": "Give pleasure to or be pleasing to",
     "example": "I am delighted to meet you.",
     "exampleTranslation": "ฉันยินดีมากที่ได้พบคุณ",
-    "phonetic": "/dɪlˈaɪtəd/",
+    "phonetic": "/dɪˈlaɪtɪd/",
     "cefr": "B2",
     "collocations": [
       "delighted with the outcome",
@@ -22781,10 +22793,11 @@ const wordsData = [
       "พบ",
       "คุณ"
     ],
-    "syllables": "de·ligh·ted",
+    "syllables": "de·light·ed",
     "extraExample": "We were delighted to hear about your promotion.",
     "extraExampleTranslation": "พวกเรายินดีมากที่ได้ยินข่าวการเลื่อนตำแหน่งของคุณ",
-    "usageTip": "มักใช้ในรูป be delighted to + V.inf หรือ be delighted with + สิ่งของ/ผลลัพธ์"
+    "usageTip": "มักใช้ในรูป be delighted to + V.inf หรือ be delighted with + สิ่งของ/ผลลัพธ์",
+    "phoneticUK": "/dɪˈlaɪtɪd/"
   },
   {
     "word": "deliver",
@@ -23852,12 +23865,12 @@ const wordsData = [
   },
   {
     "word": "determined",
-    "partOfSpeech": "verb",
+    "partOfSpeech": "adjective",
     "translation": "เด็ดเดี่ยว มุ่งมั่น",
     "definition": "Establish after a calculation, investigation, experiment, survey, or study",
     "example": "I am determined to succeed.",
     "exampleTranslation": "ฉันมุ่งมั่นที่จะประสบความสำเร็จ",
-    "phonetic": "/dɪtˈɜːrmənd/",
+    "phonetic": "/dɪˈtɜːrmɪnd/",
     "cefr": "B1",
     "collocations": [
       "determined effort",
@@ -23878,10 +23891,11 @@ const wordsData = [
     "wordFamily": [
       "determine"
     ],
-    "phoneticUK": "/dɪtˈɜːmənd/",
+    "phoneticUK": "/dɪˈtɜːmɪnd/",
     "extraExample": "She was determined to finish the marathon despite the rain.",
     "extraExampleTranslation": "เธอมุ่งมั่นที่จะวิ่งมาราธอนให้จบแม้จะมีฝนตก",
-    "usageTip": "มักใช้คู่กับ to + กริยาช่อง 1 (be determined to do something)"
+    "usageTip": "มักใช้คู่กับ to + กริยาช่อง 1 (be determined to do something)",
+    "syllables": "de·ter·mined"
   },
   {
     "word": "develop",
@@ -24907,12 +24921,12 @@ const wordsData = [
   },
   {
     "word": "disappointed",
-    "partOfSpeech": "verb",
+    "partOfSpeech": "adjective",
     "translation": "เสียใจ ผิดหวัง",
     "definition": "Fail to meet the hopes or expectations of",
     "example": "I was disappointed with the result.",
     "exampleTranslation": "ฉันรู้สึกผิดหวังกับผลลัพธ์",
-    "phonetic": "/dˌɪsəpˈɔɪntɪd/",
+    "phonetic": "/ˌdɪsəˈpɔɪntɪd/",
     "cefr": "B1",
     "collocations": [
       "feel disappointed",
@@ -24935,10 +24949,11 @@ const wordsData = [
       "กับ",
       "ผลลัพธ์"
     ],
-    "syllables": "di·sap·poin·ted",
+    "syllables": "dis·ap·point·ed",
     "extraExample": "She was deeply disappointed by the test results.",
     "extraExampleTranslation": "เธอรู้สึกผิดหวังอย่างมากกับผลการสอบ",
-    "usageTip": "ใช้กับความรู้สึกของคน โดยมักตามด้วย in, with หรือ by"
+    "usageTip": "ใช้กับความรู้สึกของคน โดยมักตามด้วย in, with หรือ by",
+    "phoneticUK": "/ˌdɪsəˈpɔɪntɪd/"
   },
   {
     "word": "disappointing",
@@ -25494,12 +25509,12 @@ const wordsData = [
   },
   {
     "word": "disgusted",
-    "partOfSpeech": "verb",
-    "translation": "ซึ่งน่าสะอิดสะเอียน",
+    "partOfSpeech": "adjective",
+    "translation": "รู้สึกรังเกียจ, รู้สึกขยะแขยง",
     "definition": "Fill with distaste",
     "example": "I was disgusted by his behavior.",
     "exampleTranslation": "ฉันรู้สึกขยะแขยงกับพฤติกรรมของเขา",
-    "phonetic": "/dɪsɡˈʌstəd/",
+    "phonetic": "/dɪsˈɡʌstɪd/",
     "cefr": "B2",
     "collocations": [
       "disgusted look",
@@ -25523,10 +25538,11 @@ const wordsData = [
       "ของ",
       "เขา"
     ],
-    "syllables": "dis·gu·sted",
+    "syllables": "dis·gust·ed",
     "extraExample": "He was disgusted by the rude behavior of the customers.",
     "extraExampleTranslation": "เขารู้สึกสะอิดสะเอียนกับพฤติกรรมหยาบคายของลูกค้า",
-    "usageTip": "ใช้บรรยายความรู้สึกของคน มักตามด้วย by หรือ with"
+    "usageTip": "disgusted (-ed) = รู้สึกรังเกียจ/ขยะแขยง (ความรู้สึกของคน เช่น I was disgusted by...); ต่างจาก disgusting (-ing) = น่ารังเกียจ/น่าขยะแขยง",
+    "phoneticUK": "/dɪsˈɡʌstɪd/"
   },
   {
     "word": "disgusting",
@@ -26138,7 +26154,7 @@ const wordsData = [
     "definition": "Engage in",
     "example": "What do you want to do?",
     "exampleTranslation": "คุณต้องการทำอะไร?",
-    "phonetic": "/dˈu/",
+    "phonetic": "/duː/",
     "cefr": "A1",
     "collocations": [
       "do the job",
@@ -26146,8 +26162,8 @@ const wordsData = [
     ],
     "synonyms": [
       "perform",
-      "execute",
-      "make"
+      "carry out",
+      "execute"
     ],
     "topic": "basics",
     "thTokens": [
@@ -26167,7 +26183,9 @@ const wordsData = [
       "have nothing to do with (ไม่เกี่ยวข้องกับ)"
     ],
     "extraExample": "I need to do my homework before dinner.",
-    "extraExampleTranslation": "ฉันต้องทำการบ้านให้เสร็จก่อนมื้อเย็น"
+    "extraExampleTranslation": "ฉันต้องทำการบ้านให้เสร็จก่อนมื้อเย็น",
+    "phoneticUK": "/duː/",
+    "syllables": "do"
   },
   {
     "word": "doctor",
@@ -27905,11 +27923,11 @@ const wordsData = [
   {
     "word": "economic",
     "partOfSpeech": "adjective",
-    "translation": "เกี่ยวกับเศรษฐศาสตร์ เกี่ยวกับภาวะทางศรษฐกิจ",
+    "translation": "เกี่ยวกับเศรษฐกิจ, เชิงเศรษฐกิจ",
     "definition": "Of or relating to an economy, the system of production and management of material wealth",
     "example": "The country is facing an economic crisis.",
     "exampleTranslation": "ประเทศกำลังเผชิญกับวิกฤตเศรษฐกิจ",
-    "phonetic": "/ˌɛkənˈɑmɪk/",
+    "phonetic": "/ˌiːkəˈnɑːmɪk/",
     "cefr": "B1",
     "collocations": [
       "economic growth",
@@ -27918,7 +27936,7 @@ const wordsData = [
     "synonyms": [
       "financial",
       "fiscal",
-      "economical"
+      "commercial"
     ],
     "wordFamily": [
       "economy"
@@ -27932,9 +27950,9 @@ const wordsData = [
       "วิกฤต",
       "เศรษฐกิจ"
     ],
-    "usageTip": "economic = เกี่ยวกับเศรษฐกิจ (economic growth); ส่วน economical = ประหยัด คุ้มค่า",
-    "phoneticUK": "/ˌekənˈɒmɪk/",
-    "syllables": "e·co·no·mic",
+    "usageTip": "economic = เกี่ยวกับระบบเศรษฐกิจ (economic growth/crisis); ต่างจาก economical = ประหยัด คุ้มค่า (an economical car)",
+    "phoneticUK": "/ˌiːkəˈnɒmɪk/",
+    "syllables": "e·co·nom·ic",
     "extraExample": "The government announced new policies to support economic growth this year.",
     "extraExampleTranslation": "รัฐบาลประกาศนโยบายใหม่เพื่อสนับสนุนการเติบโตทางเศรษฐกิจในปีนี้"
   },
@@ -29194,11 +29212,11 @@ const wordsData = [
   {
     "word": "emerge",
     "partOfSpeech": "verb",
-    "translation": "โผล่ออกมา ปรากฎออกมา",
+    "translation": "โผล่ออกมา, ปรากฏออกมา",
     "definition": "Come out into view, as from concealment",
     "example": "The sun emerged from behind the clouds.",
     "exampleTranslation": "ดวงอาทิตย์โผล่ออกมาจากหลังเมฆ",
-    "phonetic": "/ɪmˈɜːrdʒ/",
+    "phonetic": "/ɪˈmɜːrdʒ/",
     "cefr": "B2",
     "collocations": [
       "suddenly emerge",
@@ -29219,7 +29237,7 @@ const wordsData = [
       "หลัง",
       "เมฆ"
     ],
-    "phoneticUK": "/ɪmˈɜːdʒ/",
+    "phoneticUK": "/ɪˈmɜːdʒ/",
     "syllables": "e·merge",
     "forms": [
       "V2/V3: emerged",
@@ -29836,12 +29854,12 @@ const wordsData = [
   },
   {
     "word": "ending",
-    "partOfSpeech": "verb",
+    "partOfSpeech": "noun",
     "translation": "ตอนจบ, จุดสิ้นสุด",
     "definition": "Have an end, in a temporal, spatial, or quantitative sense; either spatial or metaphorical",
     "example": "I did not like the ending of the movie.",
     "exampleTranslation": "ฉันไม่ชอบตอนจบของภาพยนตร์เรื่องนี้",
-    "phonetic": "/ˈɛndɪŋ/",
+    "phonetic": "/ˈendɪŋ/",
     "cefr": "A2",
     "collocations": [
       "happy ending",
@@ -29866,10 +29884,11 @@ const wordsData = [
       "เรื่อง",
       "นี้"
     ],
-    "syllables": "en·ding",
+    "syllables": "end·ing",
     "extraExample": "Everyone loved the happy ending of the story.",
     "extraExampleTranslation": "ทุกคนชอบตอนจบที่มีความสุขของเรื่องนี้",
-    "usageTip": "ใช้พูดถึงตอนจบของเรื่องราว หนัง หรือหนังสือ มักใช้คู่กับ happy หรือ sad"
+    "usageTip": "ใช้พูดถึงตอนจบของเรื่องราว หนัง หรือหนังสือ มักใช้คู่กับ happy หรือ sad",
+    "phoneticUK": "/ˈendɪŋ/"
   },
   {
     "word": "enemy",
@@ -32142,12 +32161,12 @@ const wordsData = [
   },
   {
     "word": "excited",
-    "partOfSpeech": "verb",
+    "partOfSpeech": "adjective",
     "translation": "ตื่นเต้น",
     "definition": "Arouse or elicit a feeling",
     "example": "I am excited about the trip.",
     "exampleTranslation": "ฉันรู้สึกตื่นเต้นกับการเดินทางครั้งนี้",
-    "phonetic": "/ɪksˈaɪtəd/",
+    "phonetic": "/ɪkˈsaɪtɪd/",
     "cefr": "A1",
     "collocations": [
       "very excited",
@@ -32175,10 +32194,11 @@ const wordsData = [
     "wordFamily": [
       "excite"
     ],
-    "syllables": "ex·ci·ted",
+    "syllables": "ex·cit·ed",
     "extraExample": "The children were very excited about the trip to the zoo.",
     "extraExampleTranslation": "เด็กๆ ตื่นเต้นมากเกี่ยวกับการไปเที่ยวสวนสัตว์",
-    "usageTip": "ใช้กับคนหรือสัตว์เพื่อบอกความรู้สึกตื่นเต้น มักตามด้วย about หรือ to + V.inf"
+    "usageTip": "ใช้กับคนหรือสัตว์เพื่อบอกความรู้สึกตื่นเต้น มักตามด้วย about หรือ to + V.inf",
+    "phoneticUK": "/ɪkˈsaɪtɪd/"
   },
   {
     "word": "excitement",
@@ -32667,11 +32687,11 @@ const wordsData = [
   {
     "word": "expected",
     "partOfSpeech": "adjective",
-    "translation": "รู้สึกคาดหวังไว้",
+    "translation": "ที่คาดการณ์ไว้, ตามกำหนด",
     "definition": "Considered likely or probable to happen or arrive",
     "example": "The expected delivery date is tomorrow.",
     "exampleTranslation": "วันที่คาดว่าจะจัดส่งคือวันพรุ่งนี้",
-    "phonetic": "/ɪkspˈɛktəd/",
+    "phonetic": "/ɪkˈspektɪd/",
     "cefr": "B1",
     "collocations": [
       "expected outcome",
@@ -32698,10 +32718,11 @@ const wordsData = [
     "antonyms": [
       "unexpected"
     ],
-    "syllables": "ex·pec·ted",
+    "syllables": "ex·pect·ed",
     "extraExample": "The expected arrival time for the flight is three o'clock.",
     "extraExampleTranslation": "เวลาที่คาดว่าจะมาถึงของเที่ยวบินคือบ่ายสามโมง",
-    "usageTip": "มักวางหน้าคำนามเพื่อบอกสิ่งที่คาดการณ์ไว้ล่วงหน้า"
+    "usageTip": "มักวางหน้าคำนามเพื่อบอกสิ่งที่คาดการณ์ไว้ล่วงหน้า",
+    "phoneticUK": "/ɪkˈspektɪd/"
   },
   {
     "word": "expense",
@@ -38273,12 +38294,12 @@ const wordsData = [
   },
   {
     "word": "frightened",
-    "partOfSpeech": "verb",
+    "partOfSpeech": "adjective",
     "translation": "ตกใจ สะดุ้งตกใจกลัว",
     "definition": "Cause fear in",
     "example": "I am frightened of spiders.",
     "exampleTranslation": "ฉันกลัวแมงมุม",
-    "phonetic": "/frˈaɪtənd/",
+    "phonetic": "/ˈfraɪtnd/",
     "cefr": "B1",
     "collocations": [
       "look frightened",
@@ -38300,7 +38321,9 @@ const wordsData = [
     ],
     "extraExample": "The little dog looked frightened during the fireworks.",
     "extraExampleTranslation": "สุนัขตัวน้อยดูตกใจกลัวระหว่างที่มีดอกไม้ไฟ",
-    "usageTip": "ใช้ frightened (เติม -ed) เพื่อบอกความรู้สึกของคนหรือสัตว์ที่กำลังกลัว มักตามด้วย of"
+    "usageTip": "ใช้ frightened (เติม -ed) เพื่อบอกความรู้สึกของคนหรือสัตว์ที่กำลังกลัว มักตามด้วย of",
+    "phoneticUK": "/ˈfraɪtnd/",
+    "syllables": "fright·ened"
   },
   {
     "word": "frightening",
@@ -49132,12 +49155,12 @@ const wordsData = [
   },
   {
     "word": "irritated",
-    "partOfSpeech": "verb",
+    "partOfSpeech": "adjective",
     "translation": "โกรธเคือง",
     "definition": "Cause annoyance in; disturb, especially by minor irritations",
     "example": "I was irritated by the noise.",
     "exampleTranslation": "ฉันรู้สึกรำคาญเสียงดัง",
-    "phonetic": "/ˈɪrətˌeɪtəd/",
+    "phonetic": "/ˈɪrɪteɪtɪd/",
     "cefr": "B2",
     "collocations": [
       "visibly irritated",
@@ -49158,10 +49181,11 @@ const wordsData = [
     "wordFamily": [
       "irritate"
     ],
-    "syllables": "ir·ri·ta·ted",
+    "syllables": "ir·ri·tat·ed",
     "extraExample": "She looked irritated when the train was delayed again.",
     "extraExampleTranslation": "เธอดูหงุดหงิดเมื่อรถไฟล่าช้าอีกครั้ง",
-    "usageTip": "มักใช้ตามหลัง verb to be หรือ linking verbs เพื่อบอกความรู้สึก"
+    "usageTip": "มักใช้ตามหลัง verb to be หรือ linking verbs เพื่อบอกความรู้สึก",
+    "phoneticUK": "/ˈɪrɪteɪtɪd/"
   },
   {
     "word": "island",
@@ -53138,15 +53162,16 @@ const wordsData = [
     "definition": "Hear with intention",
     "example": "Listen to the music.",
     "exampleTranslation": "ฟังเพลงสิ",
-    "phonetic": "/lˈɪsən/",
+    "phonetic": "/ˈlɪsən/",
     "cefr": "A1",
     "collocations": [
       "listen carefully",
       "listen to"
     ],
     "synonyms": [
-      "hear",
-      "attend"
+      "pay attention",
+      "tune in",
+      "heed"
     ],
     "topic": "actions",
     "thTokens": [
@@ -53154,10 +53179,11 @@ const wordsData = [
       "สิ"
     ],
     "usageTip": "ต้องมี to เสมอเมื่อตามด้วยกรรม เช่น listen to music (ห้ามพูด listen music)",
-    "syllables": "li·sten",
+    "syllables": "lis·ten",
     "grammarPattern": "listen to + someone / something (ต้องมี to เมื่อมีกรรม)",
     "extraExample": "You should listen carefully to the teacher's instructions.",
-    "extraExampleTranslation": "คุณควรตั้งใจฟังคำแนะนำของครูอย่างระมัดระวัง"
+    "extraExampleTranslation": "คุณควรตั้งใจฟังคำแนะนำของครูอย่างระมัดระวัง",
+    "phoneticUK": "/ˈlɪsən/"
   },
   {
     "word": "literature",
@@ -55469,12 +55495,12 @@ const wordsData = [
   },
   {
     "word": "married",
-    "partOfSpeech": "verb",
+    "partOfSpeech": "adjective",
     "translation": "แต่งงานแล้ว",
     "definition": "Take in marriage",
     "example": "Are you married?",
     "exampleTranslation": "คุณแต่งงานหรือยัง?",
-    "phonetic": "/mˈɛrid/",
+    "phonetic": "/ˈmerid/",
     "cefr": "A1",
     "collocations": [
       "married couple",
@@ -55500,7 +55526,8 @@ const wordsData = [
     "syllables": "mar·ried",
     "extraExample": "They got married in a small ceremony by the sea.",
     "extraExampleTranslation": "พวกเขาแต่งงานกันในพิธีเล็กๆ ริมทะเล",
-    "usageTip": "มักใช้ในรูป get married (แต่งงาน) หรือ be married to (แต่งงานกับใคร)"
+    "usageTip": "มักใช้ในรูป get married (แต่งงาน) หรือ be married to (แต่งงานกับใคร)",
+    "phoneticUK": "/ˈmærid/"
   },
   {
     "word": "marry",
@@ -62212,12 +62239,12 @@ const wordsData = [
   },
   {
     "word": "occupied",
-    "partOfSpeech": "verb",
-    "translation": "ซึ่งยุ่งวุ่นวาย ซึ่งติดธุระ",
+    "partOfSpeech": "adjective",
+    "translation": "มีคนใช้แล้ว, ไม่ว่าง, ถูกครอบครอง",
     "definition": "Keep busy with",
     "example": "This seat is occupied.",
     "exampleTranslation": "ที่นั่งนี้มีคนนั่งแล้ว",
-    "phonetic": "/ˈɑkjəpˌaɪd/",
+    "phonetic": "/ˈɑːkjupaɪd/",
     "cefr": "B2",
     "topic": "actions",
     "thTokens": [
@@ -62241,7 +62268,7 @@ const wordsData = [
     "wordFamily": [
       "occupy"
     ],
-    "phoneticUK": "/ˈɒkjəpˌaɪd/",
+    "phoneticUK": "/ˈɒkjupaɪd/",
     "syllables": "oc·cu·pied",
     "extraExample": "Sorry, I can't talk right now because I'm occupied with an urgent report.",
     "extraExampleTranslation": "ขอโทษนะ ตอนนี้ฉันคุยไม่ได้เพราะกำลังยุ่งอยู่กับรายงานด่วน",
@@ -63948,12 +63975,12 @@ const wordsData = [
   },
   {
     "word": "organized",
-    "partOfSpeech": "verb",
-    "translation": "ซึ่งจัดตั้ง",
+    "partOfSpeech": "adjective",
+    "translation": "เป็นระเบียบเรียบร้อย, มีระบบ",
     "definition": "Create (as an entity)",
     "example": "His desk is very organized.",
     "exampleTranslation": "โต๊ะทำงานของเขาเป็นระเบียบมาก",
-    "phonetic": "/ˈɔrɡənˌaɪzd/",
+    "phonetic": "/ˈɔːrɡənaɪzd/",
     "cefr": "B1",
     "collocations": [
       "well organized",
@@ -63977,7 +64004,9 @@ const wordsData = [
     ],
     "extraExample": "He is very organized and always keeps his desk clean.",
     "extraExampleTranslation": "เขาเป็นคนมีระเบียบมากและมักจะจัดโต๊ะทำงานให้สะอาดอยู่เสมอ",
-    "usageTip": "ใช้เป็นคำคุณศัพท์ขยายคนหรือระบบที่มีความเป็นระเบียบเรียบร้อย"
+    "usageTip": "ใช้เป็นคำคุณศัพท์ขยายคนหรือระบบที่มีความเป็นระเบียบเรียบร้อย",
+    "phoneticUK": "/ˈɔːɡənaɪzd/",
+    "syllables": "or·gan·ized"
   },
   {
     "word": "origin",
@@ -76530,12 +76559,12 @@ const wordsData = [
   },
   {
     "word": "related",
-    "partOfSpeech": "verb",
-    "translation": "รู้สึกเกี่ยวข้อง",
+    "partOfSpeech": "adjective",
+    "translation": "เกี่ยวข้องกัน, สัมพันธ์กัน",
     "definition": "Make a logical or causal connection",
     "example": "The two events are not related.",
     "exampleTranslation": "สองเหตุการณ์นี้ไม่เกี่ยวข้องกัน",
-    "phonetic": "/rɪlˈeɪtɪd/",
+    "phonetic": "/rɪˈleɪtɪd/",
     "cefr": "B1",
     "collocations": [
       "closely related",
@@ -76559,10 +76588,11 @@ const wordsData = [
       "late",
       "relate"
     ],
-    "syllables": "re·la·ted",
+    "syllables": "re·lat·ed",
     "extraExample": "These two issues are closely related to each other.",
     "extraExampleTranslation": "ปัญหาทั้งสองนี้มีความเกี่ยวข้องกันอย่างใกล้ชิด",
-    "usageTip": "มักใช้คู่กับคำบุพบท 'to' เพื่อบอกความเชื่อมโยง"
+    "usageTip": "มักใช้คู่กับคำบุพบท 'to' เพื่อบอกความเชื่อมโยง",
+    "phoneticUK": "/rɪˈleɪtɪd/"
   },
   {
     "word": "relation",
@@ -79508,7 +79538,7 @@ const wordsData = [
     "definition": "Move upward",
     "example": "The sun will rise soon.",
     "exampleTranslation": "ดวงอาทิตย์จะขึ้นในไม่ช้า",
-    "phonetic": "/rˈaɪz/",
+    "phonetic": "/raɪz/",
     "cefr": "A2",
     "collocations": [
       "rise in price",
@@ -79517,7 +79547,7 @@ const wordsData = [
     "synonyms": [
       "ascend",
       "climb",
-      "lift"
+      "increase"
     ],
     "topic": "actions",
     "thTokens": [
@@ -79536,7 +79566,9 @@ const wordsData = [
     ],
     "usageTip": "rise - rose - risen (ไม่ต้องมีกรรม) = ลอยขึ้น, เพิ่มขึ้น (Prices rise.); ถ้ามีกรรมใช้ raise",
     "extraExample": "Housing prices continue to rise in major cities.",
-    "extraExampleTranslation": "ราคาที่อยู่อาศัยยังคงเพิ่มสูงขึ้นอย่างต่อเนื่องในเมืองใหญ่"
+    "extraExampleTranslation": "ราคาที่อยู่อาศัยยังคงเพิ่มสูงขึ้นอย่างต่อเนื่องในเมืองใหญ่",
+    "phoneticUK": "/raɪz/",
+    "syllables": "rise"
   },
   {
     "word": "risk",
@@ -81320,12 +81352,12 @@ const wordsData = [
   },
   {
     "word": "satisfied",
-    "partOfSpeech": "verb",
+    "partOfSpeech": "adjective",
     "translation": "พอใจ",
     "definition": "Meet the requirements or expectations of",
     "example": "Are you satisfied with the result?",
     "exampleTranslation": "คุณพอใจกับผลลัพธ์ไหม?",
-    "phonetic": "/sˈætəsfˌaɪd/",
+    "phonetic": "/ˈsætɪsfaɪd/",
     "cefr": "B2",
     "collocations": [
       "fully satisfied",
@@ -81347,10 +81379,11 @@ const wordsData = [
     "wordFamily": [
       "satisfy"
     ],
-    "syllables": "sa·tis·fied",
+    "syllables": "sat·is·fied",
     "extraExample": "She felt very satisfied after finishing the difficult project.",
     "extraExampleTranslation": "เธอรู้สึกพอใจมากหลังจากทำโปรเจกต์ที่ยากเสร็จสิ้น",
-    "usageTip": "มักใช้คู่กับบุพบท with เช่น satisfied with the result"
+    "usageTip": "มักใช้คู่กับบุพบท with เช่น satisfied with the result",
+    "phoneticUK": "/ˈsætɪsfaɪd/"
   },
   {
     "word": "satisfy",
@@ -81536,11 +81569,11 @@ const wordsData = [
   {
     "word": "saving",
     "partOfSpeech": "verb",
-    "translation": "ช่วยชีวิต, ช่วยเหลือ",
+    "translation": "กำลังออมเงิน, การประหยัด",
     "definition": "Save from ruin, destruction, or harm",
     "example": "I am saving money for a new car.",
     "exampleTranslation": "ฉันกำลังเก็บเงินเพื่อซื้อรถคันใหม่",
-    "phonetic": "/sˈeɪvɪŋ/",
+    "phonetic": "/ˈseɪvɪŋ/",
     "cefr": "B2",
     "collocations": [
       "cost saving",
@@ -81566,10 +81599,11 @@ const wordsData = [
     "wordFamily": [
       "save"
     ],
-    "syllables": "sa·ving",
+    "syllables": "sav·ing",
     "extraExample": "The firefighters were praised for saving the trapped dog.",
     "extraExampleTranslation": "นักดับเพลิงได้รับคำชมเชยในการช่วยชีวิตสุนัขที่ติดอยู่",
-    "usageTip": "ในรูปคำนามพหูพจน์ savings หมายถึงเงินออม"
+    "usageTip": "saving money = กำลังออมเงิน/ประหยัดเงิน; ส่วน savings (เติม -s, คำนาม) แปลว่า เงินเก็บสะสม",
+    "phoneticUK": "/ˈseɪvɪŋ/"
   },
   {
     "word": "say",
@@ -81578,16 +81612,16 @@ const wordsData = [
     "definition": "Express in words",
     "example": "What did you say?",
     "exampleTranslation": "คุณพูดว่าอะไรนะ?",
-    "phonetic": "/sˈeɪ/",
+    "phonetic": "/seɪ/",
     "cefr": "A1",
     "collocations": [
       "say something",
       "say hello"
     ],
     "synonyms": [
-      "speak",
       "state",
-      "tell"
+      "express",
+      "mention"
     ],
     "topic": "education",
     "thTokens": [
@@ -81601,7 +81635,9 @@ const wordsData = [
     ],
     "usageTip": "say ใช้เมื่อเน้นคำพูด (ไม่ต้องมีคนรับฟังตามหลังตรงๆ เช่น say something to me); ถ้ามีคนตามหลังใช้ tell me",
     "extraExample": "Could you please say that again more slowly?",
-    "extraExampleTranslation": "ช่วยพูดประโยคนั้นอีกครั้งช้าๆ ได้ไหม"
+    "extraExampleTranslation": "ช่วยพูดประโยคนั้นอีกครั้งช้าๆ ได้ไหม",
+    "phoneticUK": "/seɪ/",
+    "syllables": "say"
   },
   {
     "word": "scale",
@@ -81672,12 +81708,12 @@ const wordsData = [
   },
   {
     "word": "scared",
-    "partOfSpeech": "verb",
+    "partOfSpeech": "adjective",
     "translation": "ตกใจ",
     "definition": "Cause fear in",
     "example": "I am scared of spiders.",
     "exampleTranslation": "ฉันกลัวแมงมุม",
-    "phonetic": "/skˈɛrd/",
+    "phonetic": "/skerd/",
     "cefr": "A2",
     "collocations": [
       "scared of the dark",
@@ -81699,7 +81735,9 @@ const wordsData = [
     ],
     "extraExample": "I was scared of the dark when I was a young child.",
     "extraExampleTranslation": "ฉันเคยกลัวความมืดตอนที่ยังเป็นเด็กเล็ก",
-    "usageTip": "มักใช้คู่กับ of เช่น scared of heights หรือ scared to + V.1"
+    "usageTip": "มักใช้คู่กับ of เช่น scared of heights หรือ scared to + V.1",
+    "phoneticUK": "/skeəd/",
+    "syllables": "scared"
   },
   {
     "word": "scene",
@@ -92590,12 +92628,12 @@ const wordsData = [
   },
   {
     "word": "surprised",
-    "partOfSpeech": "verb",
+    "partOfSpeech": "adjective",
     "translation": "ประหลาดใจ สะดุ้ง",
     "definition": "Cause to be surprised",
     "example": "I was surprised to see him.",
     "exampleTranslation": "ฉันประหลาดใจที่ได้เห็นเขา",
-    "phonetic": "/sərprˈaɪzd/",
+    "phonetic": "/sərˈpraɪzd/",
     "cefr": "A2",
     "topic": "feelings",
     "thTokens": [
@@ -92618,7 +92656,9 @@ const wordsData = [
     ],
     "extraExample": "I was surprised to hear that she moved to another city.",
     "extraExampleTranslation": "ฉันประหลาดใจที่ได้ยินว่าเธอย้ายไปอยู่เมืองอื่นแล้ว",
-    "usageTip": "ใช้ 'surprised at/by' หรือ 'surprised to + V.1' เพื่อบอกสาเหตุที่ตกใจ"
+    "usageTip": "ใช้ 'surprised at/by' หรือ 'surprised to + V.1' เพื่อบอกสาเหตุที่ตกใจ",
+    "phoneticUK": "/səˈpraɪzd/",
+    "syllables": "sur·prised"
   },
   {
     "word": "surprising",
@@ -94083,7 +94123,7 @@ const wordsData = [
     "definition": "Impart skills or knowledge to",
     "example": "Can you teach me how to swim?",
     "exampleTranslation": "คุณสอนฉันว่ายน้ำได้ไหม?",
-    "phonetic": "/tˈitʃ/",
+    "phonetic": "/tiːtʃ/",
     "cefr": "A1",
     "collocations": [
       "teach a class",
@@ -94092,7 +94132,7 @@ const wordsData = [
     "synonyms": [
       "educate",
       "instruct",
-      "learn"
+      "train"
     ],
     "wordFamily": [
       "teacher",
@@ -94115,7 +94155,9 @@ const wordsData = [
     ],
     "extraExample": "My grandmother taught me how to cook traditional Thai food, and she still loves to teach.",
     "extraExampleTranslation": "คุณยายสอนฉันทำอาหารไทยโบราณ และท่านก็ยังชอบสอนอยู่",
-    "usageTip": "ตามด้วยกรรมตรงหรือกรรมรอง เช่น teach someone how to do something"
+    "usageTip": "ตามด้วยกรรมตรงหรือกรรมรอง เช่น teach someone how to do something",
+    "phoneticUK": "/tiːtʃ/",
+    "syllables": "teach"
   },
   {
     "word": "teacher",
@@ -95213,14 +95255,15 @@ const wordsData = [
     "definition": "In or at that place",
     "example": "Put the box over there.",
     "exampleTranslation": "วางกล่องไว้ตรงนั้น",
-    "phonetic": "/ðˈɛr/",
+    "phonetic": "/ðer/",
     "cefr": "A1",
     "collocations": [
       "over there",
       "there is"
     ],
     "synonyms": [
-      "here"
+      "over there",
+      "at that place"
     ],
     "topic": "basics",
     "thTokens": [
@@ -95233,9 +95276,10 @@ const wordsData = [
     "antonyms": [
       "here"
     ],
-    "phoneticUK": "/ðˈe/",
+    "phoneticUK": "/ðeə/",
     "extraExample": "We arrived at the airport early, and there were few people in line.",
-    "extraExampleTranslation": "เรามาถึงสนามบินเร็ว และมีคนต่อแถวอยู่ไม่กี่คน"
+    "extraExampleTranslation": "เรามาถึงสนามบินเร็ว และมีคนต่อแถวอยู่ไม่กี่คน",
+    "syllables": "there"
   },
   {
     "word": "therefore",
@@ -99039,12 +99083,12 @@ const wordsData = [
   },
   {
     "word": "twisted",
-    "partOfSpeech": "verb",
-    "translation": "รู้สึกผิดศีลธรรม บิดเบี้ยว",
+    "partOfSpeech": "adjective",
+    "translation": "แพลง, บิดงอ, บิดเบี้ยว",
     "definition": "To move in a twisting or contorted motion, (especially when struggling)",
     "example": "My ankle is twisted.",
     "exampleTranslation": "ข้อเท้าของฉันพลิก",
-    "phonetic": "/twˈɪstəd/",
+    "phonetic": "/ˈtwɪstɪd/",
     "cefr": "B2",
     "collocations": [
       "twisted ankle",
@@ -99065,10 +99109,11 @@ const wordsData = [
       "ฉัน",
       "พลิก"
     ],
-    "syllables": "twi·sted",
+    "syllables": "twist·ed",
     "extraExample": "He had a twisted ankle after falling on the stairs.",
     "extraExampleTranslation": "เขาข้อเท้าแพลงหลังจากหกล้มที่บันได",
-    "usageTip": "เป็นรูปกริยาช่อง 2/3 หรือคำคุณศัพท์ หมายถึงบิดเบี้ยว แพลง หรือมีจิตใจวิปริต"
+    "usageTip": "ใช้กับอวัยวะแปลว่า แพลง/เคล็ด (a twisted ankle) หรือใช้กับวัตถุแปลว่า บิดงอ/คดเคี้ยว",
+    "phoneticUK": "/ˈtwɪstɪd/"
   },
   {
     "word": "two",
@@ -99601,12 +99646,12 @@ const wordsData = [
   },
   {
     "word": "uncontrolled",
-    "partOfSpeech": "verb",
-    "translation": "รู้สึกไม่ได้รับการควบคุม ที่ไม่สามารถควบคุมได้",
+    "partOfSpeech": "adjective",
+    "translation": "ที่ควบคุมไม่ได้, ไร้การควบคุม",
     "definition": "Not being under control; out of control",
     "example": "The fire was uncontrolled.",
     "exampleTranslation": "ไฟไหม้ลุกลามจนควบคุมไม่ได้",
-    "phonetic": "/ˌʌnkəntrˈoʊld/",
+    "phonetic": "/ˌʌnkənˈtroʊld/",
     "cefr": "B2",
     "collocations": [
       "uncontrolled behavior",
@@ -99627,11 +99672,12 @@ const wordsData = [
     "wordFamily": [
       "controlled"
     ],
-    "phoneticUK": "/ˌʌnkəntrˈəʊld/",
+    "phoneticUK": "/ˌʌnkənˈtrəʊld/",
     "rootBreakdown": "un- (ไม่ / ตรงข้าม) + controlled",
     "extraExample": "Uncontrolled spending can quickly lead to serious debt.",
     "extraExampleTranslation": "การใช้จ่ายที่ขาดการควบคุมอาจนำไปสู่หนี้สินก้อนโตได้อย่างรวดเร็ว",
-    "usageTip": "วางหน้าคำนามเพื่อสื่อถึงสิ่งที่ไม่ได้รับการควบคุมหรือยับยั้ง"
+    "usageTip": "วางหน้าคำนามเพื่อสื่อถึงสิ่งที่ไม่ได้รับการควบคุมหรือยับยั้ง",
+    "syllables": "un·con·trolled"
   },
   {
     "word": "under",
@@ -99901,12 +99947,12 @@ const wordsData = [
   },
   {
     "word": "unemployed",
-    "partOfSpeech": "verb",
+    "partOfSpeech": "adjective",
     "translation": "ไม่มีงานทำ ตกงาน",
     "definition": "People who are involuntarily out of work (considered as a group)",
     "example": "He has been unemployed for six months.",
     "exampleTranslation": "เขาตกงานมาหกเดือนแล้ว",
-    "phonetic": "/ˌʌnɛmplˈɔɪd/",
+    "phonetic": "/ˌʌnɪmˈplɔɪd/",
     "cefr": "B1",
     "collocations": [
       "long-term unemployed",
@@ -99928,10 +99974,11 @@ const wordsData = [
     "wordFamily": [
       "employ"
     ],
-    "syllables": "u·nem·ployed",
+    "syllables": "un·em·ployed",
     "extraExample": "He has been unemployed since the factory closed down last year.",
     "extraExampleTranslation": "เขาตกงานตั้งแต่โรงงานปิดตัวลงเมื่อปีที่แล้ว",
-    "usageTip": "ใช้เป็นคำคุณศัพท์คู่กับ be/become (be unemployed) ไม่ใช้เป็นกริยาเดี่ยว"
+    "usageTip": "ใช้เป็นคำคุณศัพท์คู่กับ be/become (be unemployed) ไม่ใช้เป็นกริยาเดี่ยว",
+    "phoneticUK": "/ˌʌnɪmˈplɔɪd/"
   },
   {
     "word": "unemployment",
@@ -101083,12 +101130,12 @@ const wordsData = [
   },
   {
     "word": "unwilling",
-    "partOfSpeech": "verb",
+    "partOfSpeech": "adjective",
     "translation": "ไม่เต็มใจ",
     "definition": "Not disposed or inclined toward",
     "example": "He was unwilling to help.",
     "exampleTranslation": "เขาไม่เต็มใจที่จะช่วยเหลือ",
-    "phonetic": "/ənwˈɪlɪŋ/",
+    "phonetic": "/ʌnˈwɪlɪŋ/",
     "cefr": "B2",
     "topic": "actions",
     "thTokens": [
@@ -101102,7 +101149,7 @@ const wordsData = [
       "will",
       "willing"
     ],
-    "syllables": "un·wil·ling",
+    "syllables": "un·will·ing",
     "rootBreakdown": "un- (ไม่ / ตรงข้าม) + willing",
     "extraExample": "She was unwilling to sign the contract without reading it first.",
     "extraExampleTranslation": "เธอไม่เต็มใจที่จะเซ็นสัญญาโดยไม่ได้อ่านก่อน",
@@ -101110,7 +101157,8 @@ const wordsData = [
     "collocations": [
       "unwilling to help",
       "unwilling participant"
-    ]
+    ],
+    "phoneticUK": "/ʌnˈwɪlɪŋ/"
   },
   {
     "word": "up",
@@ -102315,11 +102363,11 @@ const wordsData = [
   {
     "word": "very",
     "partOfSpeech": "adverb",
-    "translation": "มาก แท้จริง",
+    "translation": "มาก, อย่างยิ่ง",
     "definition": "Used as intensifiers; `real' is sometimes used informally for `really'; `rattling' is informal",
     "example": "Thank you very much.",
     "exampleTranslation": "ขอบคุณมาก",
-    "phonetic": "/vˈɛri/",
+    "phonetic": "/ˈveri/",
     "cefr": "A1",
     "collocations": [
       "very good",
@@ -102328,17 +102376,18 @@ const wordsData = [
     "synonyms": [
       "extremely",
       "highly",
-      "really"
+      "truly"
     ],
     "topic": "basics",
     "thTokens": [
       "ขอบคุณ",
       "มาก"
     ],
-    "syllables": "ve·ry",
+    "syllables": "ver·y",
     "extraExample": "The weather is very hot today, so remember to drink plenty of water.",
     "extraExampleTranslation": "วันนี้อากาศร้อนมาก อย่าลืมดื่มน้ำเยอะๆ นะ",
-    "usageTip": "วางหน้าคำคุณศัพท์หรือคำกริยาวิเศษณ์เพื่อเน้นระดับว่า 'มาก'"
+    "usageTip": "very ขยาย Adj/Adv เท่านั้น (very good, very fast); ห้ามวางหน้ากริยาอย่าง I very like ให้ใช้ I really like หรือ I like it very much",
+    "phoneticUK": "/ˈveri/"
   },
   {
     "word": "via",
@@ -120861,7 +120910,7 @@ const wordsData = [
     "definition": "To close and open one eye quickly, typically to indicate amusement, affection, or a secret",
     "example": "Grandpa gave a playful wink before handing kids an extra cookie.",
     "exampleTranslation": "คุณปู่ขยิบตาให้อย่างขี้เล่นก่อนยื่นคุกกี้เพิ่มให้หลานๆ",
-    "phonetic": "/wˈɪŋk/",
+    "phonetic": "/wɪŋk/",
     "cefr": "B1",
     "collocations": [
       "wink at",
@@ -120870,7 +120919,7 @@ const wordsData = [
     ],
     "synonyms": [
       "flash",
-      "blink",
+      "glint",
       "twinkle"
     ],
     "topic": "actions",
@@ -120880,14 +120929,15 @@ const wordsData = [
       "ให้หลานๆ"
     ],
     "antonyms": [
-      "stare",
-      "blink"
+      "stare"
     ],
     "usageTip": "wink = ขยิบ 1 ตา (ส่งซิก); blink = กะพริบ 2 ตาปกติ; haven't slept a wink = นอนไม่หลับสักงีบ",
     "grammarPattern": "wink at + คน",
     "register": "ชีวิตประจำวัน",
     "extraExample": "He gave me a quick wink across the table to let me know he was joking.",
-    "extraExampleTranslation": "เขาส่งสายตาขยิบตาให้ฉันแวบหนึ่งข้ามโต๊ะเพื่อบอกเป็นนัยว่าเขาล้อเล่น"
+    "extraExampleTranslation": "เขาส่งสายตาขยิบตาให้ฉันแวบหนึ่งข้ามโต๊ะเพื่อบอกเป็นนัยว่าเขาล้อเล่น",
+    "phoneticUK": "/wɪŋk/",
+    "syllables": "wink"
   },
   {
     "word": "peek",

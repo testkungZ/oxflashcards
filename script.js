@@ -1407,21 +1407,82 @@ document.addEventListener('DOMContentLoaded', () => {
   /* =========================================================
      * Persistent state
      * ========================================================= */
+  const LEGACY_POS_KEY_MAP = {
+    'amazed|verb': 'amazed|adjective',
+    'amused|verb': 'amused|adjective',
+    'annoyed|verb': 'annoyed|adjective',
+    'ashamed|verb': 'ashamed|adjective',
+    'bored|verb': 'bored|adjective',
+    'broken|verb': 'broken|adjective',
+    'closed|verb': 'closed|adjective',
+    'complicated|verb': 'complicated|adjective',
+    'confused|verb': 'confused|adjective',
+    'covered|verb': 'covered|adjective',
+    'delighted|verb': 'delighted|adjective',
+    'determined|verb': 'determined|adjective',
+    'disappointed|verb': 'disappointed|adjective',
+    'disgusted|verb': 'disgusted|adjective',
+    'ending|verb': 'ending|noun',
+    'excited|verb': 'excited|adjective',
+    'frightened|verb': 'frightened|adjective',
+    'irritated|verb': 'irritated|adjective',
+    'married|verb': 'married|adjective',
+    'occupied|verb': 'occupied|adjective',
+    'organized|verb': 'organized|adjective',
+    'related|verb': 'related|adjective',
+    'satisfied|verb': 'satisfied|adjective',
+    'scared|verb': 'scared|adjective',
+    'surprised|verb': 'surprised|adjective',
+    'twisted|verb': 'twisted|adjective',
+    'uncontrolled|verb': 'uncontrolled|adjective',
+    'unemployed|verb': 'unemployed|adjective',
+    'unwilling|verb': 'unwilling|adjective'
+  };
+
+  function resolveWordKey(k) {
+    return Object.prototype.hasOwnProperty.call(LEGACY_POS_KEY_MAP, k)
+      ? LEGACY_POS_KEY_MAP[k]
+      : k;
+  }
+
   function loadWordStatus() {
     const raw = storage.get(STORAGE.status, {});
     const clean = {};
+    let migrated = false;
     if (raw && typeof raw === 'object') {
       Object.keys(raw).forEach((k) => {
-        if (keyToIndex.has(k) && VALID_STATUS.includes(raw[k])) clean[k] = raw[k];
+        const mapped = resolveWordKey(k);
+        if (mapped !== k) migrated = true;
+        if (keyToIndex.has(mapped) && VALID_STATUS.includes(raw[k])) {
+          if (!(mapped in clean) || k === mapped) clean[mapped] = raw[k];
+        }
       });
     }
+    if (migrated) storage.set(STORAGE.status, clean);
     return clean;
   }
 
   function loadSessions() {
     const raw = storage.get(STORAGE.sessions, []);
     if (!Array.isArray(raw)) return [];
-    return raw.filter((s) => s && Array.isArray(s.known) && Array.isArray(s.review));
+    let migrated = false;
+    const valid = raw
+      .filter((s) => s && Array.isArray(s.known) && Array.isArray(s.review))
+      .map((s) => {
+        const nextKnown = s.known.map((k) => {
+          const m = resolveWordKey(k);
+          if (m !== k) migrated = true;
+          return m;
+        });
+        const nextReview = s.review.map((k) => {
+          const m = resolveWordKey(k);
+          if (m !== k) migrated = true;
+          return m;
+        });
+        return migrated ? { ...s, known: nextKnown, review: nextReview } : s;
+      });
+    if (migrated) storage.set(STORAGE.sessions, valid);
+    return valid;
   }
 
   function loadQuizHistory() {
@@ -1471,7 +1532,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function loadWordMastery() {
     const raw = storage.get(STORAGE.mastery, {});
-    return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    let migrated = false;
+    const next = {};
+    Object.keys(raw).forEach((k) => {
+      const mapped = resolveWordKey(k);
+      if (mapped !== k) migrated = true;
+      if (!(mapped in next) || k === mapped) next[mapped] = raw[k];
+    });
+    if (migrated) storage.set(STORAGE.mastery, next);
+    return next;
   }
 
   function saveWordMastery(m) {
@@ -1483,7 +1553,15 @@ document.addEventListener('DOMContentLoaded', () => {
   function loadBookmarks() {
     const raw = storage.get(STORAGE.bookmarks, []);
     if (!Array.isArray(raw)) return new Set();
-    return new Set(raw.filter((k) => keyToIndex.has(k)));
+    let migrated = false;
+    const out = new Set();
+    raw.forEach((k) => {
+      const mapped = resolveWordKey(k);
+      if (mapped !== k) migrated = true;
+      if (keyToIndex.has(mapped)) out.add(mapped);
+    });
+    if (migrated) storage.set(STORAGE.bookmarks, Array.from(out));
+    return out;
   }
 
   function saveBookmarks() {
@@ -10958,15 +11036,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
-     * 32 Curated Confusable Word Pairs & Groups frequently confused by Thai learners (A1–B2).
+     * 40 Curated Confusable Word Pairs & Groups frequently confused by Thai learners (A1–B2).
      */
     const CONFUSABLE_SETS = [
         {
             id: 'cf_make_do', pair: 'make vs. do', cefr: 'A1',
             tipTh: 'do ใช้กับงาน/หน้าที่/กิจวัตร (do homework, do housework) ส่วน make ใช้กับการสร้าง/ผลิต/ตัดสินใจ (make a mistake, make a decision)',
             items: [
-                { sentence: 'Please _____ your homework before playing games.', sentenceTh: 'กรุณาทำการบ้านของคุณให้เสร็จก่อนเล่นเกม', answer: 'do', options: ['do', 'make'], explainTh: 'ใช้ do กับ homework และงานประจำ' },
-                { sentence: 'Don\'t worry if you _____ a mistake while speaking English.', sentenceTh: 'ไม่ต้องกังวลหากคุณทำผิดพลาดขณะพูดภาษาอังกฤษ', answer: 'make', options: ['make', 'do'], explainTh: 'สำนวนทำผิดพลาดต้องใช้ make a mistake เสมอ' }
+                { sentence: 'Please _____ your homework before playing games.', sentenceTh: 'กรุณาทำการบ้านของคุณให้เสร็จก่อนเล่นเกม', answer: 'do', options: ['do', 'make'], explainTh: 'งานหรือหน้าที่ประจำ (homework, housework) ใช้ do ไม่ใช่ make ที่เน้นการสร้างสิ่งใหม่' },
+                { sentence: 'Don\'t worry if you _____ a mistake while speaking English.', sentenceTh: 'ไม่ต้องกังวลหากคุณทำผิดพลาดขณะพูดภาษาอังกฤษ', answer: 'make', options: ['make', 'do'], explainTh: 'สำนวนทำผิดพลาดต้องใช้คู่คำ make a mistake เสมอ ไม่ใช้ do a mistake' }
             ]
         },
         {
@@ -10998,7 +11076,7 @@ document.addEventListener('DOMContentLoaded', () => {
             tipTh: 'fun = สนุกสนานเพลิดเพลิน ส่วน funny = ตลก ขบขัน (ทำให้หัวเราะ)',
             items: [
                 { sentence: 'The weekend trip to the beach was so much _____!', sentenceTh: 'ทริปไปเที่ยวทะเลช่วงสุดสัปดาห์สนุกมากจริงๆ!', answer: 'fun', options: ['fun', 'funny'], explainTh: 'สนุกสนานเพลิดเพลิน ใช้ fun (ไม่ใช่ funny ที่แปลว่าตลก)' },
-                { sentence: 'His joke was so _____ that everyone burst out laughing.', sentenceTh: 'มุกตลกของเขาขำมากจนทุกคนหัวเราะลั่น', answer: 'funny', options: ['funny', 'fun'], explainTh: 'ทำให้หัวเราะ/ตลกขบขัน ใช้ funny' }
+                { sentence: 'His joke was so _____ that everyone burst out laughing.', sentenceTh: 'มุกตลกของเขาขำมากจนทุกคนหัวเราะลั่น', answer: 'funny', options: ['funny', 'fun'], explainTh: 'สื่อว่า "ตลกขบขันจนทำให้หัวเราะ" ต้องใช้ funny ไม่ใช่ fun ที่แปลว่าสนุกเพลิดเพลิน' }
             ]
         },
         {
@@ -11109,16 +11187,16 @@ document.addEventListener('DOMContentLoaded', () => {
             id: 'cf_beside_besides', pair: 'beside vs. besides', cefr: 'B1',
             tipTh: 'beside (ไม่มี s) = ข้างๆ (next to) ส่วน besides (มี s) = นอกจากนี้ / นอกเหนือจาก',
             items: [
-                { sentence: 'Come and sit _____ me so we can look at the photos together.', sentenceTh: 'มานั่งข้างๆ ฉันสิ พวกเราจะได้ดูรูปถ่ายด้วยกัน', answer: 'beside', options: ['beside', 'besides'], explainTh: 'แปลว่า "ข้างๆ" (บอกตำแหน่งที่นั่ง) ใช้ beside' },
-                { sentence: '_____ English, she can also speak Japanese and French fluently.', sentenceTh: 'นอกเหนือจากภาษาอังกฤษแล้ว เธอยังพูดภาษาญี่ปุ่นและฝรั่งเศสได้คล่องแคล่วด้วย', answer: 'Besides', options: ['Besides', 'Beside'], explainTh: 'แปลว่า "นอกเหนือจาก (รวมทั้ง...)" ใช้ Besides (มี s)' }
+                { sentence: 'Come and sit _____ me so we can look at the photos together.', sentenceTh: 'มานั่งข้างๆ ฉันสิ พวกเราจะได้ดูรูปถ่ายด้วยกัน', answer: 'beside', options: ['beside', 'besides'], explainTh: 'แปลว่า "ข้างๆ" (บอกตำแหน่งที่นั่ง) ใช้ beside (ไม่มี s) ส่วน besides (มี s) แปลว่านอกจากนี้' },
+                { sentence: '_____ English, she can also speak Japanese and French fluently.', sentenceTh: 'นอกเหนือจากภาษาอังกฤษแล้ว เธอยังพูดภาษาญี่ปุ่นและฝรั่งเศสได้คล่องแคล่วด้วย', answer: 'Besides', options: ['Besides', 'Beside'], explainTh: 'แปลว่า "นอกเหนือจาก (รวมทั้ง...)" ใช้ Besides (มี s) ส่วน Beside แปลว่าอยู่ข้างๆ' }
             ]
         },
         {
             id: 'cf_accept_except', pair: 'accept vs. except', cefr: 'B1',
             tipTh: 'accept (v.) = ยอมรับ/ตอบรับ ส่วน except (prep.) = ยกเว้น',
             items: [
-                { sentence: 'The store is open every day _____ Sunday.', sentenceTh: 'ร้านค้าเปิดทุกวันยกเว้นวันอาทิตย์', answer: 'except', options: ['except', 'accept'], explainTh: 'แปลว่า "ยกเว้น" ใช้ except' },
-                { sentence: 'She was thrilled to _____ the scholarship offer from Oxford.', sentenceTh: 'เธอตื่นเต้นดีใจมากที่ได้ตอบรับข้อเสนอทุนการศึกษาจาก Oxford', answer: 'accept', options: ['accept', 'except'], explainTh: 'ตอบรับข้อเสนอ (to + Verb) ใช้ accept' }
+                { sentence: 'The store is open every day _____ Sunday.', sentenceTh: 'ร้านค้าเปิดทุกวันยกเว้นวันอาทิตย์', answer: 'except', options: ['except', 'accept'], explainTh: 'ต้องการคำบุพบทแปลว่า "ยกเว้น" จึงใช้ except ส่วน accept เป็นคำกริยาแปลว่ายอมรับ' },
+                { sentence: 'She was thrilled to _____ the scholarship offer from Oxford.', sentenceTh: 'เธอตื่นเต้นดีใจมากที่ได้ตอบรับข้อเสนอทุนการศึกษาจาก Oxford', answer: 'accept', options: ['accept', 'except'], explainTh: 'หลัง to ต้องตามด้วยคำกริยาช่อง 1 แปลว่าตอบรับข้อเสนอ คือ accept ไม่ใช่ except ที่เป็นคำบุพบท' }
             ]
         },
         {
@@ -11133,8 +11211,8 @@ document.addEventListener('DOMContentLoaded', () => {
             id: 'cf_sensible_sensitive', pair: 'sensible vs. sensitive', cefr: 'B1',
             tipTh: 'sensible = มีเหตุผล/รอบคอบ (มีสติปัญญาปฏิบัติได้จริง) ส่วน sensitive = อ่อนไหวง่าย/ไวต่อสิ่งกระตุ้น',
             items: [
-                { sentence: 'Wearing a helmet while riding a motorbike is a very _____ decision.', sentenceTh: 'การสวมหมวกกันน็อกขณะขี่มอเตอร์ไซค์เป็นการตัดสินใจที่มีเหตุผลรอบคอบมาก', answer: 'sensible', options: ['sensible', 'sensitive'], explainTh: 'มีเหตุผลและรอบคอบ ใช้ sensible' },
-                { sentence: 'My teeth are very _____ to cold drinks and ice cream.', sentenceTh: 'ฟันของฉันไวต่อความรู้สึกมากเมื่อดื่มน้ำเย็นและกินไอศกรีม', answer: 'sensitive', options: ['sensitive', 'sensible'], explainTh: 'sensitive to = ไวต่อสิ่งกระตุ้นหรืออ่อนไหวง่าย' }
+                { sentence: 'Wearing a helmet while riding a motorbike is a very _____ decision.', sentenceTh: 'การสวมหมวกกันน็อกขณะขี่มอเตอร์ไซค์เป็นการตัดสินใจที่มีเหตุผลรอบคอบมาก', answer: 'sensible', options: ['sensible', 'sensitive'], explainTh: 'สื่อว่า "มีเหตุผลและรอบคอบ" ใช้ sensible ไม่ใช่ sensitive ที่แปลว่าอ่อนไหว/ไวต่อความรู้สึก' },
+                { sentence: 'My teeth are very _____ to cold drinks and ice cream.', sentenceTh: 'ฟันของฉันไวต่อความรู้สึกมากเมื่อดื่มน้ำเย็นและกินไอศกรีม', answer: 'sensitive', options: ['sensitive', 'sensible'], explainTh: 'sensitive to = ไวต่อสิ่งกระตุ้น/เสียวฟันง่าย ส่วน sensible แปลว่ามีเหตุผลรอบคอบ' }
             ]
         },
         {
@@ -11165,8 +11243,8 @@ document.addEventListener('DOMContentLoaded', () => {
             id: 'cf_lie_lay', pair: 'lie vs. lay', cefr: 'B2',
             tipTh: 'lie (lay, lain) = นอนลง/วางอยู่เอง (ไม่มีกรรม) ส่วน lay (laid, laid) = วางสิ่งของลง (ต้องมีกรรมตามหลัง)',
             items: [
-                { sentence: 'Please _____ the baby gently down on the crib.', sentenceTh: 'กรุณาอุ้มวางทารกลงบนเปลอย่างเบามือ', answer: 'lay', options: ['lay', 'lie'], explainTh: 'มีกรรมตามหลัง (the baby) แปลว่าวางลง ใช้ lay' },
-                { sentence: 'I just want to _____ down on the sofa and rest for ten minutes.', sentenceTh: 'ฉันแค่อยากเอนตัวนอนลงบนโซฟาและพักสักสิบนาที', answer: 'lie', options: ['lie', 'lay'], explainTh: 'เอนตัวนอนลงเอง (ไม่มีกรรม) ใช้ lie down' }
+                { sentence: 'Please _____ the baby gently down in the crib.', sentenceTh: 'กรุณาอุ้มวางทารกลงในเปลอย่างเบามือ', answer: 'lay', options: ['lay', 'lie'], explainTh: 'มีกรรมตามหลัง (the baby) แปลว่าวางสิ่งใดสิ่งหนึ่งลง จึงใช้ lay ส่วน lie แปลว่าเอนตัวนอนลงเอง' },
+                { sentence: 'I just want to _____ down on the sofa and rest for ten minutes.', sentenceTh: 'ฉันแค่อยากเอนตัวนอนลงบนโซฟาและพักสักสิบนาที', answer: 'lie', options: ['lie', 'lay'], explainTh: 'เอนตัวนอนลงเองโดยไม่มีกรรมมารองรับ ใช้ lie down ไม่ใช่ lay ที่ต้องมีกรรมตามหลัง' }
             ]
         },
         {
@@ -11205,16 +11283,80 @@ document.addEventListener('DOMContentLoaded', () => {
             id: 'cf_stationary_stationery', pair: 'stationary vs. stationery', cefr: 'B2',
             tipTh: 'stationary (ลงท้าย -ary = car stays) = หยุดนิ่งกับที่ ส่วน stationery (ลงท้าย -ery = pen/paper) = เครื่องเขียน',
             items: [
-                { sentence: 'Please remain seated until the bus comes to a _____ stop.', sentenceTh: 'กรุณานั่งอยู่กับที่จนกว่ารถบัสจะจอดสนิทอยู่กับที่', answer: 'stationary', options: ['stationary', 'stationery'], explainTh: 'หยุดนิ่งอยู่กับที่ ใช้ stationary (-ary)' },
-                { sentence: 'We ordered notebooks, pens, and other office _____ for the team.', sentenceTh: 'พวกเราสั่งซื้อสมุดโน้ต ปากกา และเครื่องเขียนสำนักงานอื่นๆ ให้ทีม', answer: 'stationery', options: ['stationery', 'stationary'], explainTh: 'อุปกรณ์เครื่องเขียนกระดาษปากกา ใช้ stationery (-ery)' }
+                { sentence: 'The delivery truck remained _____ at the red light for two minutes.', sentenceTh: 'รถขนส่งจอดหยุดนิ่งอยู่กับที่ตรงไฟแดงนานสองนาที', answer: 'stationary', options: ['stationary', 'stationery'], explainTh: 'หลัง Linking Verb (remained) ต้องการคำคุณศัพท์แปลว่า "หยุดนิ่งกับที่" คือ stationary (-ary) ส่วน stationery (-ery) เป็นคำนามแปลว่าเครื่องเขียน' },
+                { sentence: 'We ordered notebooks, pens, and other office _____ for the team.', sentenceTh: 'พวกเราสั่งซื้อสมุดโน้ต ปากกา และเครื่องเขียนสำนักงานอื่นๆ ให้ทีม', answer: 'stationery', options: ['stationery', 'stationary'], explainTh: 'อุปกรณ์เครื่องเขียนกระดาษปากกาใช้คำนาม stationery (-ery) ไม่ใช่ stationary (-ary) ที่แปลว่าหยุดนิ่ง' }
             ]
         },
         {
             id: 'cf_assure_ensure_insure', pair: 'assure vs. ensure vs. insure', cefr: 'B2',
             tipTh: 'ensure = ทำให้มั่นใจว่าจะเกิดขึ้น, assure + บุคคล = รับรองให้คลายกังวล, insure = ทำประกันภัย',
             items: [
-                { sentence: 'Double-check all doors to _____ that the building is secure.', sentenceTh: 'ตรวจสอบประตูทุกบานซ้ำอีกครั้งเพื่อให้มั่นใจว่าอาคารปลอดภัย', answer: 'ensure', options: ['ensure', 'assure', 'insure'], explainTh: 'ทำให้แน่ใจว่าสิ่งหนึ่งจะเกิดขึ้น (ensure that...) ใช้ ensure' },
-                { sentence: 'I can _____ you that your personal data will be kept strictly confidential.', sentenceTh: 'ฉันขอรับรองกับคุณได้เลยว่าข้อมูลส่วนตัวของคุณจะถูกเก็บเป็นความลับอย่างเคร่งครัด', answer: 'assure', options: ['assure', 'ensure', 'insure'], explainTh: 'มีกรรมบุคคลตามหลัง (assure you that...) เพื่อสร้างความมั่นใจ ใช้ assure' }
+                { sentence: 'Double-check all doors to _____ that the building is secure.', sentenceTh: 'ตรวจสอบประตูทุกบานซ้ำอีกครั้งเพื่อให้มั่นใจว่าอาคารปลอดภัย', answer: 'ensure', options: ['ensure', 'assure', 'insure'], explainTh: 'ทำให้แน่ใจว่าสิ่งหนึ่งจะเกิดขึ้น (ensure that...) ใช้ ensure ไม่ใช่ assure (ต้องตามด้วยบุคคล) หรือ insure (ทำประกัน)' },
+                { sentence: 'I can _____ you that your personal data will be kept strictly confidential.', sentenceTh: 'ฉันขอรับรองกับคุณได้เลยว่าข้อมูลส่วนตัวของคุณจะถูกเก็บเป็นความลับอย่างเคร่งครัด', answer: 'assure', options: ['assure', 'ensure', 'insure'], explainTh: 'มีกรรมบุคคลตามหลัง (assure you that...) เพื่อสร้างความมั่นใจ ใช้ assure ไม่ใช่ ensure' }
+            ]
+        },
+        {
+            id: 'cf_bored_boring', pair: 'bored vs. boring', cefr: 'A1',
+            tipTh: 'bored (-ed) = รู้สึกเบื่อ (ความรู้สึกของคน) ส่วน boring (-ing) = น่าเบื่อ (ลักษณะของสิ่งที่เป็นต้นเหตุ)',
+            items: [
+                { sentence: 'I felt really _____ during the three-hour safety meeting.', sentenceTh: 'ฉันรู้สึกเบื่อมากระหว่างการประชุมความปลอดภัยที่ยาวสามชั่วโมง', answer: 'bored', options: ['bored', 'boring', 'bore'], explainTh: 'ประธาน I บอกความรู้สึกของคนจึงใช้คำคุณศัพท์ -ed คือ bored ไม่ใช่ boring (ซึ่งแปลว่า "น่าเบื่อ" สำหรับอธิบายตัวการประชุม)' },
+                { sentence: 'That documentary was so _____ that half the class fell asleep.', sentenceTh: 'สารคดีเรื่องนั้นน่าเบื่อมากจนครึ่งห้องเผลอหลับไป', answer: 'boring', options: ['boring', 'bored', 'bore'], explainTh: 'อธิบายลักษณะของสารคดี (that documentary) ว่าเป็นต้นเหตุให้เบื่อ จึงใช้ -ing คือ boring ไม่ใช่ bored' }
+            ]
+        },
+        {
+            id: 'cf_speak_talk', pair: 'speak vs. talk', cefr: 'A1',
+            tipTh: 'speak ใช้กับชื่อภาษาหรือบริบททางการ (speak English) ส่วน talk ใช้กับการพูดคุยสนทนากันทั่วไป (talk to/with/about)',
+            items: [
+                { sentence: 'How many foreign languages can your tour guide _____?', sentenceTh: 'ไกด์นำเที่ยวของคุณพูดภาษาต่างประเทศได้กี่ภาษา?', answer: 'speak', options: ['speak', 'talk', 'tell', 'say'], explainTh: 'ความสามารถในการสื่อสารภาษาต่างๆ ต้องใช้ speak + ภาษา (speak English/languages) ไม่ใช้ talk หรือ say' },
+                { sentence: 'Let\'s sit down and _____ about our travel plans for next month.', sentenceTh: 'มานั่งคุยกันเรื่องแผนเที่ยวเดือนหน้าของพวกเรากันเถอะ', answer: 'talk', options: ['talk', 'say', 'tell'], explainTh: 'การสนทนาปรึกษากันเรื่องใดเรื่องหนึ่งอย่างเป็นกันเองใช้ talk about ไม่ใช้ say about หรือ tell about' }
+            ]
+        },
+        {
+            id: 'cf_very_really', pair: 'very vs. really / very much', cefr: 'A1',
+            tipTh: 'very ขยาย Adj/Adv เท่านั้น (very good) ห้ามวางหน้าคำกริยาอย่าง I very like ให้ใช้ really หน้ากริยา หรือ very much ท้ายประโยค',
+            items: [
+                { sentence: 'I _____ enjoy listening to jazz while cooking dinner.', sentenceTh: 'ฉันชอบฟังเพลงแจ๊สตอนทำอาหารเย็นมากเลย', answer: 'really', options: ['really', 'very', 'much'], explainTh: 'enjoy เป็นคำกริยา ต้องขยายด้วย really หน้ากริยา ห้ามใช้ very วางหน้ากริยา (จุดที่คนไทยมักแปลตรงตัวจาก "ชอบมาก")' },
+                { sentence: 'Thank you _____ for helping me carry these heavy boxes.', sentenceTh: 'ขอบคุณมากจริงๆ ที่ช่วยฉันยกกล่องหนักๆ เหล่านี้', answer: 'very much', options: ['very much', 'very', 'too much'], explainTh: 'วางท้ายประโยคเพื่อขยายกริยา thank ใช้ very much ไม่ใช่ very เดี่ยวๆ หรือ too much (มากเกินไป)' }
+            ]
+        },
+        {
+            id: 'cf_most_almost', pair: 'most vs. almost', cefr: 'A2',
+            tipTh: 'most = ส่วนใหญ่ (วางหน้าคำนาม เช่น most people) ส่วน almost = เกือบจะ (วางหน้ากริยา, Adj, Adv หรือ all/everyone)',
+            items: [
+                { sentence: '_____ employees in our office commute by skytrain every morning.', sentenceTh: 'พนักงานส่วนใหญ่ในออฟฟิศเราเดินทางด้วยรถไฟฟ้าทุกเช้า', answer: 'Most', options: ['Most', 'Almost', 'Mostly'], explainTh: 'วางหน้าคำนามพหูพจน์ employees เพื่อสื่อว่า "ส่วนใหญ่" จึงใช้ Most ไม่ใช่ Almost (ถ้าจะใช้ Almost ต้องมี all คั่นเป็น Almost all employees)' },
+                { sentence: 'Hurry up! We have _____ missed the last airport shuttle bus.', sentenceTh: 'รีบหน่อย! พวกเราเกือบจะตกรถชัตเทิลบัสไปสนามบินเที่ยวสุดท้ายแล้ว', answer: 'almost', options: ['almost', 'most', 'mostly'], explainTh: 'วางหน้ากริยา missed เพื่อสื่อว่า "เกือบจะพลาด" จึงต้องใช้ almost ไม่ใช่ most ที่แปลว่าส่วนใหญ่' }
+            ]
+        },
+        {
+            id: 'cf_few_little', pair: 'a few / few vs. a little / little', cefr: 'A2',
+            tipTh: 'a few / few ใช้กับนามนับได้พหูพจน์ ส่วน a little / little ใช้กับนามนับไม่ได้ (มี a = พอมีบ้างแง่บวก; ไม่มี a = แทบไม่มี)',
+            items: [
+                { sentence: 'We still have _____ seats available for the Saturday workshop, so you can register now.', sentenceTh: 'เรายังพอมีที่นั่งว่างอีกไม่กี่ที่สำหรับเวิร์กชอปวันเสาร์ คุณสมัครตอนนี้ได้เลย', answer: 'a few', options: ['a few', 'a little', 'little', 'much'], explainTh: 'seats เป็นคำนามนับได้พหูพจน์และบริบทเป็นแง่บวก (ยังพอสมัครได้) จึงใช้ a few ไม่ใช่ a little ที่ใช้กับนามนับไม่ได้' },
+                { sentence: 'Could you add _____ honey to my iced lemon tea, please?', sentenceTh: 'ช่วยเติมน้ำผึ้งนิดหน่อยลงในชามะนาวเย็นของฉันได้ไหมครับ', answer: 'a little', options: ['a little', 'a few', 'few', 'many'], explainTh: 'honey เป็นคำนามนับไม่ได้และขอเพิ่มเล็กน้อยในแง่บวก จึงใช้ a little ไม่ใช่ a few ที่ใช้กับนามนับได้พหูพจน์' }
+            ]
+        },
+        {
+            id: 'cf_since_for_during', pair: 'since vs. for vs. during', cefr: 'A2',
+            tipTh: 'since + จุดเริ่มต้นเวลา (since 2020), for + ระยะเวลา (for 6 years), during + คำนามชื่อเหตุการณ์/ช่วงเวลา (during the flight)',
+            items: [
+                { sentence: 'She has lived in Kyoto _____ more than six years.', sentenceTh: 'เธออาศัยอยู่ที่เกียวโตมานานกว่าหกปีแล้ว', answer: 'for', options: ['for', 'since', 'during'], explainTh: 'more than six years เป็น "ระยะเวลารวม" จึงต้องใช้ for ไม่ใช่ since (ซึ่งต้องตามด้วยจุดเริ่มต้นเวลา เช่น since 2020)' },
+                { sentence: 'Please turn off your mobile phone _____ the orchestra performance.', sentenceTh: 'กรุณาปิดโทรศัพท์มือถือระหว่างการแสดงวงออร์เคสตรา', answer: 'during', options: ['during', 'for', 'since'], explainTh: 'the orchestra performance เป็นคำนามบอก "ช่วงเหตุการณ์" จึงต้องใช้ during (= ในระหว่าง) ไม่ใช่ for หรือ since' }
+            ]
+        },
+        {
+            id: 'cf_although_despite', pair: 'although vs. despite / in spite of', cefr: 'B1',
+            tipTh: 'although + ประโยคสมบูรณ์ (S + V) ส่วน despite / in spite of + คำนามหรือ V-ing (และห้ามใส่ but ซ้อนในประโยคเดียวกัน)',
+            items: [
+                { sentence: '_____ the heavy traffic, we arrived at the conference hall on time.', sentenceTh: 'แม้ว่ารถจะติดหนัก พวกเราก็มาถึงห้องประชุมทันเวลา', answer: 'Despite', options: ['Despite', 'Although', 'Even though'], explainTh: 'the heavy traffic เป็นกลุ่มคำนาม (ไม่มีกริยาแท้) จึงต้องใช้บุพบท Despite ไม่ใช่ Although หรือ Even though ที่ต้องตามด้วย S + V' },
+                { sentence: '_____ it was pouring with rain, the outdoor concert continued.', sentenceTh: 'แม้ว่าฝนจะตกหนักมาก คอนเสิร์ตกลางแจ้งก็ยังคงดำเนินต่อไป', answer: 'Although', options: ['Although', 'Despite', 'In spite of'], explainTh: 'it was pouring with rain เป็นประโยคสมบูรณ์ (มีประธาน + กริยาแท้) จึงต้องใช้ Although ไม่ใช่ Despite หรือ In spite of' }
+            ]
+        },
+        {
+            id: 'cf_other_another', pair: 'other vs. another vs. the other', cefr: 'B1',
+            tipTh: 'another + นามนับได้เอกพจน์ (อีกอันหนึ่งทั่วไป), other + นามพหูพจน์/นับไม่ได้, the other = อีกอันที่เหลืออยู่ (จาก 2 สิ่ง)',
+            items: [
+                { sentence: 'This coffee is delicious. Could I have _____ cup, please?', sentenceTh: 'กาแฟแก้วนี้อร่อยมาก ฉันขอเพิ่มอีกแก้วได้ไหมครับ', answer: 'another', options: ['another', 'other', 'others'], explainTh: 'cup เป็นคำนามนับได้เอกพจน์ที่หมายถึง "อีกสักแก้วหนึ่ง" จึงใช้ another ไม่ใช่ other (ตามด้วยพหูพจน์) หรือ others (ใช้เดี่ยวๆ ไม่มีนามตาม)' },
+                { sentence: 'I have two sisters: one lives in Phuket, and _____ works in Osaka.', sentenceTh: 'ฉันมีพี่สาวสองคน คนหนึ่งอยู่ภูเก็ต ส่วนอีกคนทำงานอยู่ที่โอซาก้า', answer: 'the other', options: ['the other', 'another', 'other'], explainTh: 'มีพี่น้องทั้งหมด 2 คน พูดถึงคนแรกไปแล้ว คนที่เหลืออีกเพียงคนเดียวแบบเจาะจงต้องใช้ the other ไม่ใช่ another' }
             ]
         }
     ];
