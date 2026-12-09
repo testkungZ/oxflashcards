@@ -1,11 +1,10 @@
-const CACHE_NAME = 'oxflashcards-v415';
+const CACHE_NAME = 'oxflashcards-v416';
 const DATA_CACHE_NAME = 'oxflashcards-data-v1';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './styles.css',
   './script.js',
-  './speech-worker.js',
   './grammar-data.js',
   './grammar-curriculum-v2.js',
   './grammar-exam-data.js',
@@ -46,7 +45,7 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       .then((keys) => Promise.all(
         keys.map((key) => {
-          if (key !== CACHE_NAME && key !== DATA_CACHE_NAME && key !== 'transformers-cache') {
+          if (key !== CACHE_NAME && key !== DATA_CACHE_NAME) {
             return caches.delete(key);
           }
         })

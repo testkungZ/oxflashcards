@@ -2251,54 +2251,27 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function isSpeechRecAvailable() {
-    return getSpeechRecSupport().ok || (typeof OxLocalSpeechAI !== 'undefined' && OxLocalSpeechAI.isSupported());
-  }
-
-  const VALID_SPEECH_ENGINES = new Set(['auto', 'native', 'local-ai']);
-  let speechEngineMode = (() => {
-    const raw = storage.get('ox3k_speech_engine_v1', 'auto');
-    return typeof raw === 'string' && VALID_SPEECH_ENGINES.has(raw) ? raw : 'auto';
-  })();
-  let localAiSticky = storage.get('ox3k_local_ai_sticky_v1', false) === true;
-
-  function setSpeechEngineMode(mode) {
-    const next = VALID_SPEECH_ENGINES.has(mode) ? mode : 'auto';
-    speechEngineMode = next;
-    storage.set('ox3k_speech_engine_v1', next);
-    if (next === 'native') {
-      localAiSticky = false;
-      storage.set('ox3k_local_ai_sticky_v1', false);
-    }
-  }
-  function setLocalAiSticky(flag) {
-    localAiSticky = Boolean(flag);
-    storage.set('ox3k_local_ai_sticky_v1', localAiSticky);
+    return getSpeechRecSupport().ok;
   }
 
   /**
    * Synchronize mic button appearance & Thai label across Learn & Quiz Speaking.
    * @param {HTMLButtonElement|null} micBtn
    * @param {Element|null} labelEl
-   * @param {'idle'|'starting'|'loading'|'listening'|'processing'|'error'} st
+   * @param {'idle'|'starting'|'listening'|'error'} st
    * @param {string} idleText
    * @param {boolean} [isResolved]
    */
   function syncMicButtonState(micBtn, labelEl, st, idleText, isResolved = false) {
     if (!micBtn) return;
     const starting = st === 'starting';
-    const loading = st === 'loading';
     const listening = st === 'listening';
-    const processing = st === 'processing';
     micBtn.classList.toggle('is-starting', starting);
-    micBtn.classList.toggle('is-loading', loading);
     micBtn.classList.toggle('is-listening', listening);
-    micBtn.classList.toggle('is-processing', processing);
-    micBtn.setAttribute('aria-pressed', (starting || loading || listening || processing) ? 'true' : 'false');
+    micBtn.setAttribute('aria-pressed', (starting || listening) ? 'true' : 'false');
     if (labelEl && !isResolved && !micBtn.classList.contains('is-passed')) {
-      if (loading) labelEl.textContent = 'กำลังโหลด AI รับเสียง...';
-      else if (starting) labelEl.textContent = 'กำลังเปิดไมค์...';
+      if (starting) labelEl.textContent = 'กำลังเปิดไมค์...';
       else if (listening) labelEl.textContent = 'กำลังฟัง... พูดได้เลย';
-      else if (processing) labelEl.textContent = 'กำลังตรวจเสียงพูด...';
       else labelEl.textContent = idleText;
     }
   }
@@ -2779,13 +2752,9 @@ document.addEventListener('DOMContentLoaded', () => {
             : (isAndroidDevice
               ? 'ไม่สามารถเชื่อมต่อไมค์บน Android ได้ กรุณาเปิดผ่าน Chrome และตรวจสิทธิ์ไมค์ของ Chrome และแอป Google'
               : 'ไม่สามารถเชื่อมต่อไมค์ซ้ำๆ บนอุปกรณ์นี้ (กรุณาเช็กสิทธิ์ไมค์ของแอป/เบราว์เซอร์ หรือเปิดการป้อนด้วยเสียง)');
-          const baseMsg = (code === 'aborted' && consecutiveAborts >= 2)
+          const message = (code === 'aborted' && consecutiveAborts >= 2)
             ? abortGuidance
             : (SPEECH_REC_ERROR_TH[code] || `เกิดข้อผิดพลาดในการรับเสียง (${code}) กรุณาลองใหม่อีกครั้ง`);
-          const diagTag = code === 'aborted'
-            ? ` (${code} · ${elapsed}ms · s:${hasStarted ? 1 : 0} a:${hasAudioStarted ? 1 : 0} · ${activeLang})`
-            : '';
-          const message = `${baseMsg}${diagTag}`;
           setState('error', opts);
           if (typeof opts.onError === 'function') {
             opts.onError({ code, message, consecutiveAborts });
@@ -2890,489 +2859,12 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   })();
 
-  /**
-   * On-Device AI Speech Recognition Engine (Transformers.js WASM Web Worker: Moonshine-tiny / Whisper-tiny.en).
-   * Works on China ROM Android phones (Realme/OPPO/Xiaomi/Vivo), iOS, iPadOS, and Desktop with ZERO API keys.
-   */
-  const OxLocalSpeechAI = (() => {
-    /** @type {'idle'|'loading'|'starting'|'listening'|'processing'|'error'} */
-    let state = 'idle';
-    let sessionToken = 0;
-    /** @type {Worker|null} */
-    let worker = null;
-    /** @type {Promise<void>|null} */
-    let readyPromise = null;
-    let modelReady = false;
-    let loadedModelName = '';
-    /** @type {((pct: number, status: string) => void)|null} */
-    let progressListener = null;
-    let reqSeq = 0;
-    /** @type {Map<number, { resolve: (txt: string) => void, reject: (err: Error) => void, timer: ReturnType<typeof setTimeout> }>} */
-    const pendingJobs = new Map();
-
-    /** @type {MediaStream|null} */
-    let activeStream = null;
-    /** @type {AudioContext|null} */
-    let captureCtx = null;
-    /** @type {ScriptProcessorNode|null} */
-    let procNode = null;
-    /** @type {MediaStreamAudioSourceNode|null} */
-    let sourceNode = null;
-    /** @type {GainNode|null} */
-    let muteGainNode = null;
-    /** @type {ReturnType<typeof setTimeout>|null} */
-    let maxTimer = null;
-    /** @type {(() => void)|null} */
-    let activeFinishCapture = null;
-    /** @type {any} */
-    let activeOpts = null;
-
-    const isSupported = () => Boolean(
-      typeof navigator !== 'undefined' &&
-      navigator.mediaDevices &&
-      typeof navigator.mediaDevices.getUserMedia === 'function' &&
-      typeof window !== 'undefined' &&
-      window.isSecureContext &&
-      typeof Worker !== 'undefined' &&
-      typeof WebAssembly !== 'undefined' &&
-      (window.AudioContext || /** @type {{ webkitAudioContext?: typeof AudioContext }} */ (window).webkitAudioContext)
-    );
-
-    const setState = (next, cb = activeOpts) => {
-      state = next;
-      if (cb && typeof cb.onStateChange === 'function') {
-        try { cb.onStateChange(next); } catch (_) { }
-      }
-    };
-
-    const cleanupAudioCapture = () => {
-      if (maxTimer) { clearTimeout(maxTimer); maxTimer = null; }
-      activeFinishCapture = null;
-      if (procNode) {
-        try { procNode.onaudioprocess = null; procNode.disconnect(); } catch (_) { }
-        procNode = null;
-      }
-      if (sourceNode) {
-        try { sourceNode.disconnect(); } catch (_) { }
-        sourceNode = null;
-      }
-      if (muteGainNode) {
-        try { muteGainNode.disconnect(); } catch (_) { }
-        muteGainNode = null;
-      }
-      if (captureCtx) {
-        try { captureCtx.close(); } catch (_) { }
-        captureCtx = null;
-      }
-      if (activeStream) {
-        try { activeStream.getTracks().forEach(t => t.stop()); } catch (_) { }
-        activeStream = null;
-      }
-      releaseRecordAudioSession();
-    };
-
-    const resampleTo16k = (chunks, inputRate) => {
-      let totalLen = 0;
-      for (const c of chunks) totalLen += c.length;
-      if (!totalLen) return new Float32Array(0);
-      const merged = new Float32Array(totalLen);
-      let off = 0;
-      for (const c of chunks) {
-        merged.set(c, off);
-        off += c.length;
-      }
-      if (!inputRate || inputRate === 16000) return merged;
-      const ratio = inputRate / 16000;
-      const outLen = Math.max(1, Math.round(totalLen / ratio));
-      const out = new Float32Array(outLen);
-      for (let i = 0; i < outLen; i++) {
-        const pos = i * ratio;
-        const idx = Math.floor(pos);
-        const frac = pos - idx;
-        const a = merged[idx] || 0;
-        const b = merged[Math.min(totalLen - 1, idx + 1)] || a;
-        out[i] = a + (b - a) * frac;
-      }
-      return out;
-    };
-
-    const ensureWorker = (onProgress = null) => {
-      progressListener = typeof onProgress === 'function' ? onProgress : null;
-      if (modelReady && worker) return Promise.resolve();
-      if (readyPromise) return readyPromise;
-
-      readyPromise = new Promise((resolve, reject) => {
-        try {
-          if (!worker) {
-            worker = new Worker('./speech-worker.js', { type: 'module' });
-            worker.onmessage = (ev) => {
-              const msg = ev && ev.data ? ev.data : {};
-              if (msg.type === 'progress') {
-                if (progressListener) {
-                  try { progressListener(Number(msg.percent || 0), String(msg.status || '')); } catch (_) { }
-                }
-              } else if (msg.type === 'ready') {
-                modelReady = true;
-                loadedModelName = String(msg.model || '');
-                resolve();
-              } else if (msg.type === 'result') {
-                const job = pendingJobs.get(msg.id);
-                if (job) {
-                  pendingJobs.delete(msg.id);
-                  clearTimeout(job.timer);
-                  job.resolve(String(msg.text || ''));
-                }
-              } else if (msg.type === 'error') {
-                const err = new Error(String(msg.message || 'AI speech error'));
-                if (msg.id && pendingJobs.has(msg.id)) {
-                  const job = pendingJobs.get(msg.id);
-                  pendingJobs.delete(msg.id);
-                  clearTimeout(job.timer);
-                  job.reject(err);
-                } else if (!modelReady) {
-                  readyPromise = null;
-                  reject(err);
-                }
-              }
-            };
-            worker.onerror = () => {
-              const err = new Error('ไม่สามารถโหลดตัวถอดเสียง AI ได้');
-              readyPromise = null;
-              for (const [id, job] of pendingJobs.entries()) {
-                pendingJobs.delete(id);
-                clearTimeout(job.timer);
-                job.reject(err);
-              }
-              if (!modelReady) reject(err);
-            };
-          }
-          worker.postMessage({ type: 'load' });
-        } catch (err) {
-          readyPromise = null;
-          reject(err instanceof Error ? err : new Error('Worker init failed'));
-        }
-      });
-
-      return readyPromise;
-    };
-
-    const transcribeBuffer = async (audio16k) => {
-      await ensureWorker(null);
-      if (!worker) throw new Error('Speech AI worker unavailable');
-      const id = ++reqSeq;
-      return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => {
-          if (pendingJobs.has(id)) {
-            pendingJobs.delete(id);
-            reject(new Error('ประมวลผลเสียงพูดนานเกินกำหนด กรุณาลองอีกครั้ง'));
-          }
-        }, 20000);
-        pendingJobs.set(id, { resolve, reject, timer });
-        const copy = audio16k instanceof Float32Array ? audio16k : new Float32Array(audio16k || []);
-        worker.postMessage({ type: 'transcribe', id, audio: copy }, [copy.buffer]);
-      });
-    };
-
-    const stop = (silent = false) => {
-      if (!silent && state === 'listening' && typeof activeFinishCapture === 'function') {
-        activeFinishCapture();
-        return;
-      }
-      sessionToken++;
-      progressListener = null;
-      const prevCb = activeOpts;
-      const wasActive = state !== 'idle';
-      activeOpts = null;
-      cleanupAudioCapture();
-      state = 'idle';
-      if (wasActive && prevCb && typeof prevCb.onStateChange === 'function') {
-        try { prevCb.onStateChange('idle'); } catch (_) { }
-      }
-    };
-
-    /**
-     * @param {{ targetEn?: string, onStatusText?: (txt: string) => void, onInterim?: (txt: string) => void, onFinal?: (alts: string[]) => void, onError?: (err: { code: string, message: string }) => void, onStateChange?: (st: 'idle'|'loading'|'starting'|'listening'|'processing'|'error') => void, onLevel?: (lvl: number) => void }} [opts]
-     */
-    const start = (opts = {}) => {
-      stop(true);
-      if (!isSupported()) {
-        setState('error', opts);
-        if (typeof opts.onError === 'function') {
-          opts.onError({ code: 'not-supported', message: SPEECH_REC_ERROR_TH['not-supported'] });
-        }
-        return false;
-      }
-
-      const token = ++sessionToken;
-      activeOpts = opts;
-      speakRequestSeq++;
-      if (typeof safeCancelSpeech === 'function') safeCancelSpeech();
-      if (typeof stopActiveAudioPlayback === 'function') stopActiveAudioPlayback();
-      if (typeof flushTileSpeechQueue === 'function') flushTileSpeechQueue(true);
-      ensureRecordAudioSession();
-      const emitStatus = (msg) => {
-        if (typeof opts.onStatusText === 'function') opts.onStatusText(msg);
-        else if (typeof opts.onInterim === 'function') opts.onInterim(msg);
-      };
-
-      (async () => {
-        try {
-          if (!modelReady) {
-            setState('loading', opts);
-            emitStatus('กำลังเตรียม AI รับเสียงบนเครื่อง (โหลดครั้งเดียว ใช้ได้ตลอด)...');
-            await ensureWorker((pct) => {
-              if (token !== sessionToken) return;
-              emitStatus(`กำลังโหลด AI รับเสียงบนเครื่อง ${pct}% (ครั้งเดียว ใช้ได้ตลอด)...`);
-            });
-          }
-          if (token !== sessionToken) return;
-
-          setState('starting', opts);
-          const stream = await navigator.mediaDevices.getUserMedia({
-            audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-          });
-          if (token !== sessionToken) {
-            try { stream.getTracks().forEach(t => t.stop()); } catch (_) { }
-            return;
-          }
-          activeStream = stream;
-
-          const AudioCtx = window.AudioContext || /** @type {{ webkitAudioContext?: typeof AudioContext }} */ (window).webkitAudioContext;
-          let ctx;
-          try {
-            ctx = new AudioCtx({ sampleRate: 16000 });
-          } catch (_) {
-            ctx = new AudioCtx();
-          }
-          captureCtx = ctx;
-          if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
-            await ctx.resume().catch(() => { });
-          }
-          if (token !== sessionToken) {
-            cleanupAudioCapture();
-            return;
-          }
-
-          const source = ctx.createMediaStreamSource(stream);
-          const proc = ctx.createScriptProcessor(4096, 1, 1);
-          const muteGain = ctx.createGain();
-          muteGain.gain.value = 0;
-          sourceNode = source;
-          procNode = proc;
-          muteGainNode = muteGain;
-
-          /** @type {Float32Array[]} */
-          const pcmChunks = [];
-          const sampleRate = ctx.sampleRate || 16000;
-          let heardVoice = false;
-          let silenceMs = 0;
-          let finishedCapture = false;
-          const startedAt = Date.now();
-
-          const finishCaptureAndTranscribe = async () => {
-            if (finishedCapture || token !== sessionToken) return;
-            finishedCapture = true;
-            activeFinishCapture = null;
-            if (typeof opts.onLevel === 'function') {
-              try { opts.onLevel(0); } catch (_) { }
-            }
-            cleanupAudioCapture();
-
-            const elapsedMs = Date.now() - startedAt;
-            const audio16k = resampleTo16k(pcmChunks, sampleRate);
-            if (!heardVoice || elapsedMs < 250 || audio16k.length < 4000) {
-              activeOpts = null;
-              setState('idle', opts);
-              if (typeof opts.onError === 'function') {
-                opts.onError({ code: 'no-speech', message: SPEECH_REC_ERROR_TH['no-speech'] });
-              }
-              return;
-            }
-
-            setState('processing', opts);
-            emitStatus('กำลังถอดเสียงพูดของคุณ...');
-            try {
-              const text = await transcribeBuffer(audio16k);
-              if (token !== sessionToken) return;
-              activeOpts = null;
-              setState('idle', opts);
-              if (text && typeof opts.onFinal === 'function') {
-                opts.onFinal([text]);
-              } else if (typeof opts.onError === 'function') {
-                opts.onError({ code: 'no-speech', message: SPEECH_REC_ERROR_TH['no-speech'] });
-              }
-            } catch (err) {
-              if (token !== sessionToken) return;
-              activeOpts = null;
-              setState('error', opts);
-              if (typeof opts.onError === 'function') {
-                opts.onError({
-                  code: 'network',
-                  message: err && err.message ? err.message : 'ไม่สามารถประมวลผลเสียงพูดได้ กรุณาลองอีกครั้ง'
-                });
-              }
-            }
-          };
-
-          activeFinishCapture = finishCaptureAndTranscribe;
-
-          proc.onaudioprocess = (ev) => {
-            if (finishedCapture || token !== sessionToken) return;
-            const ch = ev.inputBuffer.getChannelData(0);
-            pcmChunks.push(new Float32Array(ch));
-            let sumSq = 0;
-            for (let i = 0; i < ch.length; i++) sumSq += ch[i] * ch[i];
-            const rms = Math.sqrt(sumSq / ch.length);
-            if (typeof opts.onLevel === 'function') {
-              try { opts.onLevel(Math.min(1, rms * 5.2)); } catch (_) { }
-            }
-            const chunkMs = (ch.length / sampleRate) * 1000;
-            if (rms > 0.014) {
-              heardVoice = true;
-              silenceMs = 0;
-            } else if (heardVoice) {
-              silenceMs += chunkMs;
-              if (silenceMs >= 1350) {
-                finishCaptureAndTranscribe();
-              }
-            }
-          };
-
-          source.connect(proc);
-          proc.connect(muteGain);
-          muteGain.connect(ctx.destination);
-          setState('listening', opts);
-          emitStatus('กำลังฟัง... พูดได้เลย (AI บนเครื่อง)');
-
-          maxTimer = setTimeout(() => {
-            if (!finishedCapture && token === sessionToken) {
-              finishCaptureAndTranscribe();
-            }
-          }, 8500);
-        } catch (err) {
-          if (token !== sessionToken) return;
-          activeOpts = null;
-          cleanupAudioCapture();
-          const errName = String(/** @type {any} */ (err)?.name || '').toLowerCase();
-          const code = (errName === 'notallowederror' || errName === 'permissiondeniederror')
-            ? 'not-allowed'
-            : (navigator.onLine === false && !modelReady ? 'network' : 'audio-capture');
-          const msg = SPEECH_REC_ERROR_TH[code] || (err && err.message) || 'ไม่สามารถเปิดไมโครโฟนได้';
-          setState('error', opts);
-          if (typeof opts.onError === 'function') {
-            opts.onError({ code, message: msg });
-          }
-        }
-      })();
-      return true;
-    };
-
-    return {
-      isSupported,
-      isModelReady: () => modelReady,
-      getLoadedModel: () => loadedModelName,
-      preload: () => ensureWorker(null),
-      transcribeBuffer,
-      start,
-      stop,
-      getState: () => state
-    };
-  })();
-
-  /** Unified Dual-Engine Speech Controller: Native Web Speech (primary) + Auto-Fallback to On-Device AI (China ROM & unsupported devices) */
-  const OxSmartSpeech = (() => {
-    const isUsingLocalAI = () => {
-      if (speechEngineMode === 'local-ai') return OxLocalSpeechAI.isSupported();
-      if (speechEngineMode === 'native') return false;
-      if (!OxLocalSpeechAI.isSupported()) return false;
-      return localAiSticky || !getSpeechRecSupport().ok;
-    };
-
-    const getState = () => {
-      const localSt = OxLocalSpeechAI.getState();
-      if (localSt !== 'idle' && localSt !== 'error') return localSt;
-      return OxSpeechRec.getState();
-    };
-
-    const stop = (silent = false) => {
-      OxSpeechRec.stop(silent);
-      OxLocalSpeechAI.stop(silent);
-    };
-
-    const start = (opts = {}) => {
-      if (isUsingLocalAI()) {
-        OxSpeechRec.stop(true, { keepAudioSession: true });
-        return OxLocalSpeechAI.start(opts);
-      }
-
-      OxLocalSpeechAI.stop(true);
-      const nativeOpts = {
-        ...opts,
-        onError(err) {
-          const code = String(err?.code || '');
-          const canAutoSwitch = speechEngineMode === 'auto' &&
-            OxLocalSpeechAI.isSupported() &&
-            (code === 'aborted' || code === 'start-timeout' || code === 'not-supported' || code === 'service-not-allowed' || code === 'audio-capture');
-          if (canAutoSwitch) {
-            setLocalAiSticky(true);
-            if (typeof opts.onEngineSwitch === 'function') {
-              try { opts.onEngineSwitch('local-ai'); } catch (_) { }
-            }
-            showToast('สลับเป็นระบบ AI รับเสียงบนเครื่องอัตโนมัติ (รองรับ ROM จีนและทุกเบราว์เซอร์)');
-            OxLocalSpeechAI.start(opts);
-            return;
-          }
-          if (typeof opts.onError === 'function') {
-            opts.onError(err);
-          }
-        }
-      };
-      return OxSpeechRec.start(nativeOpts);
-    };
-
-    return {
-      start,
-      stop,
-      getState,
-      isUsingLocalAI
-    };
-  })();
-
-  function syncSpeechEngineUI() {
-    const group = $('more-speech-engine-group');
-    if (group) {
-      group.querySelectorAll('.comfort-seg-btn[data-speech-engine]').forEach(btn => {
-        if (!(btn instanceof HTMLElement)) return;
-        const active = btn.dataset.speechEngine === speechEngineMode;
-        btn.classList.toggle('is-active', active);
-        btn.classList.toggle('active', active);
-        btn.setAttribute('aria-pressed', String(active));
-      });
-    }
-  }
-
-  function syncSpeakMeterAndPill(meterEl, pillEl, st = 'idle', lvl = 0) {
-    if (pillEl instanceof HTMLElement) {
-      pillEl.hidden = !OxSmartSpeech.isUsingLocalAI();
-    }
-    if (meterEl instanceof HTMLElement) {
-      const showMeter = st === 'listening' && OxSmartSpeech.isUsingLocalAI();
-      meterEl.hidden = !showMeter;
-      const fill = meterEl.querySelector('.speak-ai-meter-fill');
-      if (fill instanceof HTMLElement) {
-        fill.style.width = showMeter ? `${Math.min(100, Math.round(lvl * 100))}%` : '0%';
-      }
-    }
-  }
-
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
-      OxSmartSpeech.stop(true);
-    }
+    if (document.visibilityState === 'hidden') OxSpeechRec.stop(true);
   });
 
   function showScreen(name) {
-    OxSmartSpeech.stop(true);
+    OxSpeechRec.stop(true);
     const prevScreen = currentScreen;
     if (prevScreen && prevScreen !== name && !FOCUS_SCREENS.has(prevScreen)) {
       screenScrollMap[prevScreen] = window.scrollY || 0;
@@ -6688,7 +6180,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (btnQuizHome) {
         btnQuizHome.addEventListener('click', async () => {
-            OxSmartSpeech.stop(true);
+            OxSpeechRec.stop(true);
             if (quizSession && (quizSession.currentIndex < quizSession.indices.length && !quizSession.forceFinishBlitz)) {
                 if (quizSession.mode === 'blitz') quizSession.blitzPaused = true;
                 const ok = await confirmDialog({
@@ -6701,7 +6193,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
             }
-            OxSmartSpeech.stop(true);
+            OxSpeechRec.stop(true);
             stopBlitzTimers();
             quizSession = null;
             showScreen('quiz-hub');
@@ -7477,8 +6969,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!text || isSoundMuted) return;
         const clean = String(text).replace(/^[\s"'(]+|[\s"')?!.,;:]+$/g, '').trim();
         if (!clean) return;
-        OxSmartSpeech.stop(true);
-        if (typeof OxLocalSpeechAI !== 'undefined') OxLocalSpeechAI.stop(true);
+        OxSpeechRec.stop(true);
+        if (typeof OxSpeechRec !== 'undefined') OxSpeechRec.stop(true);
         wakeUpEngines(true);
 
         const targetAccent = resolveTargetAccent(null);
@@ -7527,8 +7019,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function speakSentenceAsync(text, btn = null, opts = {}) {
         const normalized = normalizeTextForSpeech(text);
         if (!normalized || (opts.isCancelled && opts.isCancelled())) return Promise.resolve(false);
-        OxSmartSpeech.stop(true);
-        if (typeof OxLocalSpeechAI !== 'undefined') OxLocalSpeechAI.stop(true);
+        OxSpeechRec.stop(true);
+        if (typeof OxSpeechRec !== 'undefined') OxSpeechRec.stop(true);
 
         ensurePlaybackAudioSession();
         SoundFX.resumeIfNeeded();
@@ -7740,8 +7232,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isSoundMuted && !isManual) return;
         const clean = String(text).trim();
         if (!clean) return;
-        OxSmartSpeech.stop(true);
-        if (typeof OxLocalSpeechAI !== 'undefined') OxLocalSpeechAI.stop(true);
+        OxSpeechRec.stop(true);
+        if (typeof OxSpeechRec !== 'undefined') OxSpeechRec.stop(true);
 
         const rateOverride = opts && typeof opts.rate === 'number' ? opts.rate : null;
         const langOverride = opts && typeof opts.lang === 'string' ? opts.lang : null;
@@ -7838,7 +7330,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     function renderQuizQuestion() {
-        OxSmartSpeech.stop(true);
+        OxSpeechRec.stop(true);
         if (!quizSession) return;
         const isBlitzFinished = quizSession.mode === 'blitz' && quizSession.forceFinishBlitz;
         if (isBlitzFinished || quizSession.currentIndex >= quizSession.indices.length) {
@@ -8130,10 +7622,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const micBtn = /** @type {HTMLButtonElement|null} */ ($('btn-quiz-mic'));
             const micLabel = $('quiz-mic-label');
             const transcriptEl = $('quiz-speak-transcript');
-            const meterEl = /** @type {HTMLElement|null} */ ($('quiz-speak-meter'));
-            const enginePillEl = /** @type {HTMLElement|null} */ ($('quiz-speak-engine-pill'));
             const skipBtn = /** @type {HTMLButtonElement|null} */ ($('btn-quiz-speak-skip'));
-            syncSpeakMeterAndPill(meterEl, enginePillEl, 'idle', 0);
 
             const dispTokens = String(speakTarget.en || correctWord.word).trim().split(/\s+/).filter(Boolean);
             if (tokensEl) {
@@ -8168,11 +7657,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (skipBtn) {
                 skipBtn.onclick = () => {
                     if (!quizSession || quizAnswered || quizSession.speakResolved) return;
-                    OxSmartSpeech.stop(true);
-                    syncSpeakMeterAndPill(meterEl, enginePillEl, 'idle', 0);
+                    OxSpeechRec.stop(true);
                     quizSession.speakResolved = true;
                     if (micBtn) {
-                        micBtn.classList.remove('is-starting', 'is-loading', 'is-listening', 'is-processing');
+                        micBtn.classList.remove('is-starting', 'is-listening');
                         micBtn.setAttribute('aria-pressed', 'false');
                         micBtn.disabled = true;
                     }
@@ -8186,31 +7674,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 const qIdxSnap = quizSession.currentIndex;
                 micBtn.onclick = () => {
                     if (!quizSession || quizSession !== sessionSnap || quizSession.currentIndex !== qIdxSnap || quizAnswered || sessionSnap.speakResolved) return;
-                    const curSt = OxSmartSpeech.getState();
-                    if (curSt === 'listening' || curSt === 'starting' || curSt === 'loading' || curSt === 'processing') {
-                        OxSmartSpeech.stop(curSt !== 'listening');
+                    if (OxSpeechRec.getState() === 'listening' || OxSpeechRec.getState() === 'starting') {
+                        OxSpeechRec.stop(false);
                         return;
                     }
-                    OxSmartSpeech.start({
+                    OxSpeechRec.start({
                         targetEn: speakTarget.en,
-                        onEngineSwitch() {
-                            syncSpeakMeterAndPill(meterEl, enginePillEl, 'idle', 0);
-                        },
                         onStateChange(st) {
                             if (quizSession !== sessionSnap || quizSession.currentIndex !== qIdxSnap) return;
                             syncMicButtonState(micBtn, micLabel, st, 'แตะเพื่อพูด', Boolean(sessionSnap.speakResolved));
-                            syncSpeakMeterAndPill(meterEl, enginePillEl, st, 0);
-                        },
-                        onLevel(lvl) {
-                            if (quizSession !== sessionSnap || quizSession.currentIndex !== qIdxSnap) return;
-                            syncSpeakMeterAndPill(meterEl, enginePillEl, 'listening', lvl);
-                        },
-                        onStatusText(statusTxt) {
-                            if (quizSession !== sessionSnap || quizSession.currentIndex !== qIdxSnap || quizAnswered || sessionSnap.speakResolved) return;
-                            if (transcriptEl) {
-                                transcriptEl.classList.remove('is-pass', 'is-retry', 'is-error');
-                                transcriptEl.textContent = statusTxt;
-                            }
                         },
                         onInterim(interimText) {
                             if (quizSession !== sessionSnap || quizSession.currentIndex !== qIdxSnap || quizAnswered || sessionSnap.speakResolved) return;
@@ -8274,9 +7746,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         },
                         onError({ code, message, consecutiveAborts }) {
                             if (quizSession !== sessionSnap || quizSession.currentIndex !== qIdxSnap || quizAnswered || sessionSnap.speakResolved) return;
-                            micBtn.classList.remove('is-starting', 'is-loading', 'is-listening', 'is-processing');
+                            micBtn.classList.remove('is-starting', 'is-listening');
                             micBtn.setAttribute('aria-pressed', 'false');
-                            syncSpeakMeterAndPill(meterEl, enginePillEl, 'idle', 0);
                             if (micLabel) micLabel.textContent = 'แตะเพื่อพูด';
                             const isFatalMic = code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' || code === 'not-supported' || code === 'start-timeout' || (code === 'aborted' && (consecutiveAborts || 0) >= 2);
                             if (isFatalMic) {
@@ -15915,8 +15386,8 @@ document.addEventListener('DOMContentLoaded', () => {
     isAvailable: isSpeechRecAvailable,
     getUnavailableReason: () => getSpeechRecSupport().message,
     evaluate: evaluateSpokenSentence,
-    stop: () => OxSmartSpeech.stop(true),
-    getState: () => OxSmartSpeech.getState()
+    stop: () => OxSpeechRec.stop(true),
+    getState: () => OxSpeechRec.getState()
   };
 
   function gradeLessonTextAnswer(userText, expectedVariants, isThai = false, allowTypo = false) {
@@ -17245,7 +16716,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let lessonTransitionTimer = 0;
   function transitionToNextLessonStep() {
     if (!activeLesson || activeLesson._isTransitioning) return;
-    OxSmartSpeech.stop(true);
+    OxSpeechRec.stop(true);
     activeLesson._isTransitioning = true;
     safeCancelSpeech();
     stopActiveAudioPlayback();
@@ -17864,13 +17335,11 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
         <div class="lesson-speak-stage">
           <div class="speak-mic-stage">
-            <span class="speak-engine-pill" hidden>AI บนเครื่อง</span>
             <button type="button" class="lesson-mic-btn${step.passed ? ' is-passed' : ''}" aria-pressed="false" ${step.passed ? 'disabled' : ''}>
               <span class="mic-pulse-ring" aria-hidden="true"></span>
               <span class="mic-btn-ico" aria-hidden="true">${oxIcon('mic', 22)}</span>
               <span class="mic-btn-label">${step.passed ? 'พูดผ่านแล้ว ✓' : 'แตะเพื่อพูด (กด Space)'}</span>
             </button>
-            <div class="speak-ai-meter" hidden aria-hidden="true"><span class="speak-ai-meter-fill"></span></div>
             <div class="speak-live-transcript${transcriptCls}" aria-live="polite">${initialTranscript}</div>
             <div class="speak-retry-hint"${step.attempts > 0 && !step.passed && leftAtt > 0 ? '' : ' hidden'}>${step.attempts > 0 && !step.passed && leftAtt > 0 ? `เกือบได้แล้ว! ความแม่นยำ ${step.lastEval?.accuracy ?? 0}% — ลองพูดอีกครั้งนะ (เหลือ ${leftAtt} ครั้ง)` : ''}</div>
           </div>
@@ -17882,11 +17351,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const micBtn = /** @type {HTMLButtonElement|null} */ (body.querySelector('.lesson-mic-btn'));
       const micLabel = body.querySelector('.mic-btn-label');
       const transcriptEl = body.querySelector('.speak-live-transcript');
-      const meterEl = /** @type {HTMLElement|null} */ (body.querySelector('.speak-ai-meter'));
-      const enginePillEl = /** @type {HTMLElement|null} */ (body.querySelector('.speak-engine-pill'));
       const retryHintEl = /** @type {HTMLElement|null} */ (body.querySelector('.speak-retry-hint'));
       const tokenEls = body.querySelectorAll('.speak-word-tok');
-      syncSpeakMeterAndPill(meterEl, enginePillEl, 'idle', 0);
 
       spkBtn?.addEventListener('click', () => speakWordOverride(step.targetEn, true, spkBtn));
       slowBtn?.addEventListener('click', () => speakWordOverride(step.targetEn, true, slowBtn, { rate: 0.62 }));
@@ -17901,31 +17367,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const lessonSnap = activeLesson;
         micBtn.addEventListener('click', () => {
           if (!activeLesson || activeLesson !== lessonSnap || activeLesson.queue[activeLesson.index] !== step || activeLesson.awaitingNext || step.passed) return;
-          const curSt = OxSmartSpeech.getState();
-          if (curSt === 'listening' || curSt === 'starting' || curSt === 'loading' || curSt === 'processing') {
-            OxSmartSpeech.stop(curSt !== 'listening');
+          if (OxSpeechRec.getState() === 'listening' || OxSpeechRec.getState() === 'starting') {
+            OxSpeechRec.stop(false);
             return;
           }
-          OxSmartSpeech.start({
+          OxSpeechRec.start({
             targetEn: step.targetEn,
-            onEngineSwitch() {
-              syncSpeakMeterAndPill(meterEl, enginePillEl, 'idle', 0);
-            },
             onStateChange(st) {
               if (!activeLesson || activeLesson !== lessonSnap || activeLesson.queue[activeLesson.index] !== step) return;
               syncMicButtonState(micBtn, micLabel, st, 'แตะเพื่อพูด (กด Space)', Boolean(step.passed));
-              syncSpeakMeterAndPill(meterEl, enginePillEl, st, 0);
-            },
-            onLevel(lvl) {
-              if (!activeLesson || activeLesson !== lessonSnap || activeLesson.queue[activeLesson.index] !== step) return;
-              syncSpeakMeterAndPill(meterEl, enginePillEl, 'listening', lvl);
-            },
-            onStatusText(statusTxt) {
-              if (!activeLesson || activeLesson !== lessonSnap || activeLesson.queue[activeLesson.index] !== step || activeLesson.awaitingNext) return;
-              if (transcriptEl) {
-                transcriptEl.classList.remove('is-pass', 'is-retry', 'is-error');
-                transcriptEl.textContent = statusTxt;
-              }
             },
             onInterim(interimText) {
               if (!activeLesson || activeLesson !== lessonSnap || activeLesson.queue[activeLesson.index] !== step || activeLesson.awaitingNext) return;
@@ -18006,9 +17456,8 @@ document.addEventListener('DOMContentLoaded', () => {
             },
             onError({ code, message, consecutiveAborts }) {
               if (!activeLesson || activeLesson !== lessonSnap || activeLesson.queue[activeLesson.index] !== step || activeLesson.awaitingNext) return;
-              micBtn.classList.remove('is-starting', 'is-loading', 'is-listening', 'is-processing');
+              micBtn.classList.remove('is-starting', 'is-listening');
               micBtn.setAttribute('aria-pressed', 'false');
-              syncSpeakMeterAndPill(meterEl, enginePillEl, 'idle', 0);
               if (micLabel && !step.passed) micLabel.textContent = 'แตะเพื่อพูด (กด Space)';
               const isFatalMic = code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' || code === 'not-supported' || code === 'start-timeout' || (code === 'aborted' && (consecutiveAborts || 0) >= 2);
               if (isFatalMic) {
@@ -18469,7 +17918,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function swapSpeakingStepToReading(step) {
     if (!activeLesson || !step) return;
-    OxSmartSpeech.stop(true);
+    OxSpeechRec.stop(true);
     if (activeLesson.queue[activeLesson.index] !== step) return;
     for (let q = activeLesson.index + 1; q < activeLesson.queue.length; q++) {
       const fut = activeLesson.queue[q];
@@ -18485,7 +17934,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!activeLesson || activeLesson.awaitingNext) return;
     const step = activeLesson.queue[activeLesson.index];
     if (!step || step.isIntro) return;
-    OxSmartSpeech.stop(true);
+    OxSpeechRec.stop(true);
 
     // "ตอนนี้ไม่สะดวกพูด": swap speaking exercise to reading exercise without penalty!
     if (isSkip && step.type === 'speak_repeat') {
@@ -18761,7 +18210,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function finishActiveLesson() {
     if (!activeLesson || activeLesson.completed) return;
-    OxSmartSpeech.stop(true);
+    OxSpeechRec.stop(true);
     activeLesson.completed = true;
     const { stage, unit } = activeLesson;
     const lessonMode = activeLesson.mode || 'normal';
@@ -19057,7 +18506,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const lessonExitModal = $('lesson-exit-modal');
   function openLessonExitConfirm() {
-    OxSmartSpeech.stop(true);
+    OxSpeechRec.stop(true);
     if (!lessonExitModal) {
       SoundFX.popClose();
       activeLesson = null;
@@ -19079,7 +18528,7 @@ document.addEventListener('DOMContentLoaded', () => {
     SoundFX.tick();
   });
   $('btn-lesson-exit-confirm')?.addEventListener('click', () => {
-    OxSmartSpeech.stop(true);
+    OxSpeechRec.stop(true);
     closeLessonExitConfirm();
     flushTileSpeechQueue(true);
     SoundFX.popClose();
@@ -19091,7 +18540,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   $('btn-lesson-exit')?.addEventListener('click', () => {
-    OxSmartSpeech.stop(true);
+    OxSpeechRec.stop(true);
     if (activeLesson && !activeLesson.completed && activeLesson.answeredUnique > 0) {
       openLessonExitConfirm();
       return;
@@ -20197,7 +19646,6 @@ document.addEventListener('DOMContentLoaded', () => {
     setSwitch('more-human-audio-btn', preferHumanAudio);
 
     syncSpeechRateUI();
-    syncSpeechEngineUI();
     populateVoicePickerOptions();
 
     const themePills = $('more-theme-pills');
@@ -20731,22 +20179,6 @@ document.addEventListener('DOMContentLoaded', () => {
     SoundFX.tick();
     showToast(`ความเร็วเสียงพูด: ${applied}x`);
   });
-  $('more-speech-engine-group')?.addEventListener('click', (e) => {
-    if (!(e.target instanceof Element)) return;
-    const btn = e.target.closest('.comfort-seg-btn[data-speech-engine]');
-    if (!(btn instanceof HTMLElement)) return;
-    const nextEngine = btn.dataset.speechEngine || 'auto';
-    setSpeechEngineMode(nextEngine);
-    syncSpeechEngineUI();
-    SoundFX.tick();
-    /** @type {Record<string, string>} */
-    const labels = {
-      auto: 'อัตโนมัติ (สลับเป็น AI บนเครื่องเมื่อไมค์ระบบไม่รองรับ)',
-      native: 'ไมค์ระบบของเบราว์เซอร์',
-      'local-ai': 'AI รับเสียงบนเครื่อง (รองรับ ROM จีนและทุกอุปกรณ์)'
-    };
-    showToast(`ระบบรับเสียงพูด: ${labels[nextEngine] || nextEngine}`);
-  });
   $('btn-test-speech-rate')?.addEventListener('click', (e) => {
     const btn = /** @type {Element|null} */ (e.currentTarget instanceof Element ? e.currentTarget : null);
     speakSentenceAsync('Oxford three thousand helps you speak naturally every day.', btn, { rate: speechRateScale });
@@ -20811,7 +20243,7 @@ document.addEventListener('DOMContentLoaded', () => {
       audioUrlCache.clear();
       if ('caches' in window) {
         const keys = await caches.keys();
-        await Promise.all(keys.filter(k => k !== 'transformers-cache').map(k => caches.delete(k)));
+        await Promise.all(keys.map(k => caches.delete(k)));
       }
       if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
         navigator.serviceWorker.getRegistrations()
@@ -21383,20 +20815,6 @@ document.addEventListener('DOMContentLoaded', () => {
     getLearnState: () => JSON.parse(JSON.stringify(learnState)),
     startLessonStage: (stageId, opts) => startLessonByStageId(stageId, opts),
     getDialoguePoolStats: () => Object.fromEntries(Object.entries(OX_DIALOGUES_BY_TOPIC).map(([k, v]) => [k, v.length])),
-    getSpeechDiagnostics: () => ({
-      engineMode: speechEngineMode,
-      localAiSticky,
-      usingLocalAI: OxSmartSpeech.isUsingLocalAI(),
-      localAiSupported: OxLocalSpeechAI.isSupported(),
-      localAiReady: OxLocalSpeechAI.isModelReady(),
-      localAiModel: OxLocalSpeechAI.getLoadedModel(),
-      webSpeechFails: webSpeechConsecutiveFails,
-      hasUsableUs: hasUsableEnglishWebSpeech('US'),
-      hasUsableUk: hasUsableEnglishWebSpeech('UK'),
-      onlineTtsSampleUs: buildOnlineTtsUrls('hello world', 'US'),
-      onlineTtsSampleUk: buildOnlineTtsUrls('hello world', 'UK')
-    }),
-    transcribeTestAudio: (pcmFloat32) => OxLocalSpeechAI.transcribeBuffer(pcmFloat32),
     getFreshnessStats: () => {
       ensureLearnFreshnessSynced();
       return {
