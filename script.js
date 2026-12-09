@@ -326,6 +326,17 @@ document.addEventListener('DOMContentLoaded', () => {
   const OxConfetti = (() => {
     let rafId = 0;
     const COLORS = ['#4f46e5', '#10b981', '#f59e0b', '#ec4899', '#0ea5e9', '#8b5cf6'];
+    function stop() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      const canvas = /** @type {HTMLCanvasElement|null} */ (document.getElementById('celebration-canvas'));
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
     /** @param {'good'|'goal'|'perfect'} [intensity] */
     function launch(intensity = 'good') {
       if (prefersReducedMotion() || isCalmMotionMode()) return;
@@ -402,7 +413,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       rafId = requestAnimationFrame(tick);
     }
-    return { launch };
+    return { launch, stop };
   })();
 
   /* ---------------------------------------------------------
@@ -2860,7 +2871,10 @@ document.addEventListener('DOMContentLoaded', () => {
   })();
 
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') OxSpeechRec.stop(true);
+    if (document.visibilityState === 'hidden') {
+      OxSpeechRec.stop(true);
+      OxConfetti.stop();
+    }
   });
 
   function showScreen(name) {
@@ -2868,6 +2882,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const prevScreen = currentScreen;
     if (prevScreen && prevScreen !== name && !FOCUS_SCREENS.has(prevScreen)) {
       screenScrollMap[prevScreen] = window.scrollY || 0;
+    }
+    if ((prevScreen === 'summary' || prevScreen === 'quiz-summary') && name !== prevScreen) {
+      if (typeof cleanupSummaryScreens === 'function') cleanupSummaryScreens();
     }
     if (prevScreen === 'grammar-academy' && name !== 'grammar-academy') {
       if (typeof clearGrammarExamTimer === 'function') clearGrammarExamTimer();
@@ -3275,19 +3292,107 @@ document.addEventListener('DOMContentLoaded', () => {
     if (changed === 'review') bump(statReviewEl);
   }
 
-  function setSummaryEmblem(el, pct) {
-    if (!el) return;
-    el.classList.remove('tier-gold', 'tier-good');
-    if (pct >= 90) {
-      el.classList.add('tier-gold');
-      el.innerHTML = ICON_SVG.trophy;
-    } else if (pct >= 70) {
-      el.classList.add('tier-good');
-      el.innerHTML = ICON_SVG.award;
-    } else if (pct >= 40) {
-      el.innerHTML = ICON_SVG.zap;
+  const summaryRingRafMap = new WeakMap();
+
+  function animateSummaryRing(ringEl, percent) {
+    if (!ringEl) return;
+    const prevRaf = summaryRingRafMap.get(ringEl);
+    if (prevRaf) {
+      cancelAnimationFrame(prevRaf);
+      summaryRingRafMap.delete(ringEl);
+    }
+    const circ = 2 * Math.PI * 52;
+    const clampedPct = Math.max(0, Math.min(100, Number(percent) || 0));
+    const targetOffset = (circ * (1 - clampedPct / 100)).toFixed(2);
+    ringEl.style.strokeDasharray = circ.toFixed(2);
+
+    if (prefersReducedMotion()) {
+      ringEl.style.transition = 'none';
+      ringEl.style.strokeDashoffset = targetOffset;
+      return;
+    }
+    ringEl.style.transition = 'none';
+    ringEl.style.strokeDashoffset = circ.toFixed(2);
+    const r1 = requestAnimationFrame(() => {
+      const r2 = requestAnimationFrame(() => {
+        summaryRingRafMap.delete(ringEl);
+        ringEl.style.transition = 'stroke-dashoffset 1.05s cubic-bezier(0.22, 1, 0.36, 1)';
+        ringEl.style.strokeDashoffset = targetOffset;
+      });
+      summaryRingRafMap.set(ringEl, r2);
+    });
+    summaryRingRafMap.set(ringEl, r1);
+  }
+
+  function cleanupSummaryScreens() {
+    OxConfetti.stop();
+    [ringFg, document.getElementById('quiz-summary-ring-fg')].forEach((rEl) => {
+      if (!rEl) return;
+      const raf = summaryRingRafMap.get(rEl);
+      if (raf) {
+        cancelAnimationFrame(raf);
+        summaryRingRafMap.delete(rEl);
+      }
+    });
+    const counterIds = [
+      'summary-known', 'summary-review', 'summary-skipped', 'summary-percent',
+      'quiz-summary-percent', 'quiz-summary-correct', 'quiz-summary-wrong'
+    ];
+    counterIds.forEach((id) => {
+      const node = document.getElementById(id);
+      if (node && typeof OxMotion.cancelCount === 'function') OxMotion.cancelCount(node);
+    });
+    safeCancelSpeech();
+    stopActiveAudioPlayback();
+  }
+
+  function playSummaryCelebration(pct, opts = {}) {
+    const scorePct = Math.max(0, Math.min(100, Number(pct) || 0));
+    if (opts.hasAnswers === false) return;
+    if (scorePct === 100 || opts.isNewRecord) {
+      SoundFX.legendary();
+      OxConfetti.launch('perfect');
+    } else if (scorePct >= 70 || opts.forceGoodConfetti) {
+      SoundFX.victory();
+      OxConfetti.launch('good');
+    } else if (scorePct >= 40) {
+      SoundFX.success();
     } else {
-      el.innerHTML = ICON_SVG.sprout;
+      SoundFX.mascot();
+    }
+  }
+
+  function setSummaryEmblem(el, pct, opts = {}) {
+    if (!el) return;
+    const scorePct = Math.max(0, Math.min(100, Number(pct) || 0));
+    const mood = scorePct >= 80 ? 'happy' : (scorePct >= 50 ? 'calm' : 'retry');
+    const reactText = opts.isNewRecord
+      ? 'สถิติใหม่! ⚡'
+      : (scorePct === 100
+        ? 'สมบูรณ์แบบ! 👑'
+        : (scorePct >= 80
+          ? 'ยอดเยี่ยม! 🎉'
+          : (scorePct >= 50 ? 'มาถูกทางแล้ว!' : 'ลองใหม่ได้เสมอ!')));
+
+    el.classList.remove('tier-gold', 'tier-good', 'mood-happy', 'mood-calm', 'mood-retry');
+    el.classList.add(`mood-${mood}`);
+    if (scorePct >= 90) el.classList.add('tier-gold');
+    else if (scorePct >= 70) el.classList.add('tier-good');
+
+    if (typeof renderCastAvatar === 'function') {
+      el.innerHTML = renderCastAvatar(0, mood, reactText);
+    } else {
+      el.innerHTML = scorePct >= 90 ? ICON_SVG.trophy : (scorePct >= 70 ? ICON_SVG.award : ICON_SVG.sprout);
+    }
+
+    if (el.dataset.mascotWired !== '1') {
+      el.dataset.mascotWired = '1';
+      el.addEventListener('click', () => {
+        if (!OxGuard.lock('summary-mascot-tap', 450)) return;
+        SoundFX.mascot();
+        OxMotion.springPop(el);
+        OxMotion.burst(el, { count: 6, spread: 46 });
+      });
     }
   }
 
@@ -3362,10 +3467,7 @@ document.addEventListener('DOMContentLoaded', () => {
     lastSummary = record;
     renderSummary(record);
 
-    // Play victory sound & launch confetti when accuracy >= 70%
-    if (record.known.length > 0 || record.review.length > 0) {
-      SoundFX.victory();
-    }
+    // Play tier-matched summary sound & confetti
     const donePct = record.size ? Math.round((record.known.length / record.size) * 100) : 0;
     const startMs = typeof record.startedAt === 'number'
       ? record.startedAt
@@ -3382,9 +3484,9 @@ document.addEventListener('DOMContentLoaded', () => {
       duration_sec: durationSec
     });
     showScreen('summary');
-    if (donePct >= 70) {
-      OxConfetti.launch(donePct === 100 ? 'perfect' : 'good');
-    }
+    playSummaryCelebration(donePct, {
+      hasAnswers: record.known.length > 0 || record.review.length > 0
+    });
   }
 
   /* =========================================================
@@ -3940,6 +4042,8 @@ document.addEventListener('DOMContentLoaded', () => {
      * Summary screen
      * ========================================================= */
     const RING_CIRC = 2 * Math.PI * 52;
+    const SUMMARY_LIST_PAGE_SIZE = 30;
+    let summaryListLimit = SUMMARY_LIST_PAGE_SIZE;
     ringFg.style.strokeDasharray = RING_CIRC.toFixed(2);
     ringFg.style.strokeDashoffset = RING_CIRC.toFixed(2);
 
@@ -3959,24 +4063,26 @@ document.addEventListener('DOMContentLoaded', () => {
         summarySubtitleEl.textContent = `คุณจำได้ ${knownN} จาก ${record.size} คำในรอบนี้`;
 
         summarySkippedBox.hidden = record.skipped === 0;
-        summaryTabReviewCount.textContent = reviewN;
-        summaryTabKnownCount.textContent = knownN;
-        retryCountEl.textContent = reviewN;
+        summaryTabReviewCount.textContent = String(reviewN);
+        summaryTabKnownCount.textContent = String(knownN);
+        retryCountEl.textContent = String(reviewN);
         btnRetryReview.hidden = reviewN === 0;
 
-        // Animate numbers & ring
-        animateNumber(summaryKnownEl, knownN);
-        animateNumber(summaryReviewEl, reviewN);
-        animateNumber(summarySkippedEl, record.skipped);
-        animateNumber(summaryPercentEl, percent, '%');
+        const summaryPanelEl = screens.summary ? screens.summary.querySelector('.summary-panel') : null;
+        if (summaryPanelEl && !prefersReducedMotion()) {
+            OxMotion.pulseClass(summaryPanelEl, 'is-entering');
+        }
 
-        ringFg.style.transition = 'none';
-        ringFg.style.strokeDashoffset = RING_CIRC.toFixed(2);
-        void ringFg.getBoundingClientRect(); // force reflow so the transition restarts
-        ringFg.style.transition = 'stroke-dashoffset 1.2s cubic-bezier(0.22, 1, 0.36, 1)';
-        ringFg.style.strokeDashoffset = (RING_CIRC * (1 - percent / 100)).toFixed(2);
+        // Animate numbers & ring (respects prefersReducedMotion & cancels on exit)
+        OxMotion.countTo(summaryKnownEl, 0, knownN, { duration: 550 });
+        OxMotion.countTo(summaryReviewEl, 0, reviewN, { duration: 550 });
+        OxMotion.countTo(summarySkippedEl, 0, record.skipped, { duration: 550 });
+        OxMotion.countTo(summaryPercentEl, 0, percent, { duration: 700, format: (n) => `${n}%` });
+
+        animateSummaryRing(ringFg, percent);
 
         summaryTab = reviewN > 0 ? 'review' : 'known';
+        summaryListLimit = SUMMARY_LIST_PAGE_SIZE;
         renderSummaryList();
     }
 
@@ -3988,9 +4094,44 @@ document.addEventListener('DOMContentLoaded', () => {
             t.setAttribute('aria-selected', String(active));
         });
         const keys = summaryTab === 'known' ? lastSummary.known : lastSummary.review;
-        summaryWordList.innerHTML = keys.length
-            ? keys.map((k) => wordListItem(k, summaryTab)).join('')
-            : `<li class="empty-state">${summaryTab === 'known' ? 'ยังไม่มีคำที่จำได้ในรอบนี้' : 'ไม่มีคำที่ต้องทบทวน เยี่ยมมาก!'}</li>`;
+        if (!keys.length) {
+            summaryWordList.innerHTML = oxEmptyStateHtml({
+                kind: 'trophy',
+                tag: 'li',
+                title: summaryTab === 'known'
+                    ? 'ยังไม่มีคำที่จำได้ในรอบนี้'
+                    : 'ไม่มีคำที่ต้องทบทวน เยี่ยมมาก!',
+                subtitle: summaryTab === 'known'
+                    ? 'ลองฝึกคำในแท็บ "ต้องทบทวน" อีกสักรอบ ความจำจะแม่นขึ้นเร็วมาก'
+                    : 'คุณจำคำศัพท์ในรอบนี้ได้ครบทุกคำแล้ว'
+            });
+            return;
+        }
+
+        const visibleKeys = keys.slice(0, summaryListLimit);
+        const tpl = document.createElement('template');
+        tpl.innerHTML = visibleKeys.map((k) => wordListItem(k, summaryTab)).join('');
+        const frag = document.createDocumentFragment();
+        frag.appendChild(tpl.content);
+
+        if (keys.length > summaryListLimit) {
+            const remaining = keys.length - summaryListLimit;
+            const moreLi = document.createElement('li');
+            moreLi.className = 'summary-load-more-wrap';
+            const moreBtn = document.createElement('button');
+            moreBtn.type = 'button';
+            moreBtn.className = 'summary-load-more-btn';
+            moreBtn.textContent = `แสดงเพิ่มอีก ${Math.min(SUMMARY_LIST_PAGE_SIZE, remaining)} คำ (เหลือ ${remaining} คำ)`;
+            moreBtn.addEventListener('click', () => {
+                SoundFX.tick();
+                summaryListLimit += SUMMARY_LIST_PAGE_SIZE;
+                renderSummaryList();
+            });
+            moreLi.appendChild(moreBtn);
+            frag.appendChild(moreLi);
+        }
+
+        summaryWordList.replaceChildren(frag);
     }
 
     function renderLexChipsHtml(list, prefix, chipClass, clickable = false) {
@@ -4135,23 +4276,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function animateNumber(el, target, suffix = '') {
-        const duration = 900;
-        const start = performance.now();
-        const token = Symbol();
-        el._animToken = token;
-        function frame() {
-            if (el._animToken !== token) return;
-            const t = Math.min(1, (performance.now() - start) / duration);
-            const eased = 1 - Math.pow(1 - t, 3);
-            el.textContent = Math.round(target * eased) + suffix;
-            if (t < 1) requestAnimationFrame(frame);
-        }
-        el.textContent = '0' + suffix;
-        requestAnimationFrame(frame);
-        // Safety net: always land on the exact final value
-        setTimeout(() => {
-            if (el._animToken === token) el.textContent = target + suffix;
-        }, duration + 50);
+        OxMotion.countTo(el, 0, target, {
+            duration: 820,
+            format: (n) => `${n}${suffix}`
+        });
     }
 
     // Extended Motion Helpers attached safely onto OxMotion
@@ -4162,8 +4290,21 @@ document.addEventListener('DOMContentLoaded', () => {
             void el.offsetWidth;
             el.classList.add(cls);
         },
+        cancelCount(el) {
+            if (!el) return;
+            if (el._oxCountRaf) {
+                cancelAnimationFrame(el._oxCountRaf);
+                el._oxCountRaf = 0;
+            }
+            if (el._oxCountTimer) {
+                clearTimeout(el._oxCountTimer);
+                el._oxCountTimer = 0;
+            }
+            el._oxCountToken = null;
+        },
         countTo(el, fromVal, toVal, opts = {}) {
             if (!el) return;
+            OxMotion.cancelCount(el);
             const startNum = Number(fromVal) || 0;
             const endNum = Number(toVal) || 0;
             const format = opts.format || ((n) => n.toLocaleString());
@@ -4181,11 +4322,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 const eased = 1 - Math.pow(1 - p, 3);
                 const cur = Math.round(startNum + (endNum - startNum) * eased);
                 el.textContent = format(cur);
-                if (p < 1) requestAnimationFrame(step);
+                if (p < 1) {
+                    el._oxCountRaf = requestAnimationFrame(step);
+                } else {
+                    el._oxCountRaf = 0;
+                }
             };
-            requestAnimationFrame(step);
-            setTimeout(() => {
-                if (el._oxCountToken === token) el.textContent = format(endNum);
+            el._oxCountRaf = requestAnimationFrame(step);
+            el._oxCountTimer = setTimeout(() => {
+                if (el._oxCountToken === token) {
+                    el.textContent = format(endNum);
+                    el._oxCountRaf = 0;
+                    el._oxCountTimer = 0;
+                }
             }, duration + 60);
         },
         spawnFloatingXp(anchorEl, amount) {
@@ -4245,18 +4394,34 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     summaryTabs.forEach((t) => t.addEventListener('click', () => {
+        if (summaryTab === t.dataset.tab) return;
+        SoundFX.tick();
         summaryTab = t.dataset.tab;
+        summaryListLimit = SUMMARY_LIST_PAGE_SIZE;
         renderSummaryList();
     }));
 
     btnRetryReview.addEventListener('click', () => {
-        if (!lastSummary) return;
+        if (!lastSummary || !OxGuard.lock('summary-retry-review', 350)) return;
+        SoundFX.nav();
         const indices = lastSummary.review.map((k) => keyToIndex.get(k)).filter((i) => i !== undefined);
         startSession(shuffle(indices), 'review');
     });
-    btnNewSession.addEventListener('click', () => startRandomSession());
-    btnSummaryHome.addEventListener('click', () => showScreen('welcome'));
-    btnSummaryHistory.addEventListener('click', () => openHistory('summary'));
+    btnNewSession.addEventListener('click', () => {
+        if (!OxGuard.lock('summary-new-session', 350)) return;
+        SoundFX.nav();
+        startRandomSession();
+    });
+    btnSummaryHome.addEventListener('click', () => {
+        if (!OxGuard.lock('summary-home', 250)) return;
+        SoundFX.nav();
+        showScreen('welcome');
+    });
+    btnSummaryHistory.addEventListener('click', () => {
+        if (!OxGuard.lock('summary-history', 250)) return;
+        SoundFX.nav();
+        openHistory('summary');
+    });
 
     /* =========================================================
      * Dashboard screen (formerly "History")
@@ -7336,7 +7501,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isBlitzFinished || quizSession.currentIndex >= quizSession.indices.length) {
             // End of quiz
             stopBlitzTimers();
-            SoundFX.victory();
             const answeredTotal = quizSession.mode === 'blitz'
                 ? Math.max(1, quizSession.blitzAnswered || quizSession.currentIndex || 1)
                 : Math.max(1, quizSession.indices.length);
@@ -7344,9 +7508,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? quizSession.indices.slice(0, answeredTotal)
                 : quizSession.indices;
             const qPct = Math.round((quizSession.score / answeredTotal) * 100);
-            if (qPct >= 70 || (quizSession.mode === 'blitz' && quizSession.score >= 5)) {
-                OxConfetti.launch(qPct === 100 ? 'perfect' : 'good');
-            }
 
             const timeSpentSec = Math.max(1, Math.round((Date.now() - quizSession.startTime) / 1000));
             let isNewBlitzRecord = false;
@@ -7424,9 +7585,14 @@ document.addEventListener('DOMContentLoaded', () => {
             if (typeof renderHistory === 'function') renderHistory();
             if (typeof renderQuizHistory === 'function') renderQuizHistory();
 
+            const wasBlitzSuccess = quizSession.mode === 'blitz' && quizSession.score >= 5;
             quizSession = null;
             renderQuizSummary(finishedQuiz);
             showScreen('quiz-summary');
+            playSummaryCelebration(qPct, {
+                isNewRecord: isNewBlitzRecord,
+                forceGoodConfetti: wasBlitzSuccess
+            });
             return;
         }
 
@@ -8138,7 +8304,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const wrongEl = document.getElementById('quiz-summary-wrong');
         const timeEl = document.getElementById('quiz-summary-time');
 
-        setSummaryEmblem(emojiEl, percent);
+        setSummaryEmblem(emojiEl, percent, { isNewRecord: Boolean(record.isNewBlitzRecord) });
         if (titleEl) titleEl.textContent = title;
         if (subtitleEl) {
             if (record.mode === 'confusables') {
@@ -8155,6 +8321,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     : `หมวด${catLabel} · ทั้งหมด ${total} ข้อ`;
             }
         }
+
+        const quizPanelEl = screens['quiz-summary'] ? screens['quiz-summary'].querySelector('.quiz-summary-panel') : null;
+        if (quizPanelEl && !prefersReducedMotion()) {
+            OxMotion.pulseClass(quizPanelEl, 'is-entering');
+        }
+
         if (percentEl) {
             OxMotion.countTo(percentEl, 0, percent, { duration: 700, format: (n) => `${n}%` });
         }
@@ -8167,13 +8339,7 @@ document.addEventListener('DOMContentLoaded', () => {
             timeEl.textContent = m > 0 ? `${m}m ${s}s` : `${s}s`;
         }
 
-        if (ringFg) {
-            const c = 2 * Math.PI * 52;
-            const offset = c - (percent / 100) * c;
-            ringFg.style.strokeDasharray = String(c);
-            ringFg.style.strokeDashoffset = String(c);
-            setTimeout(() => { ringFg.style.strokeDashoffset = String(offset); }, 100);
-        }
+        animateSummaryRing(ringFg, percent);
 
         const specialBanner = $('quiz-summary-special-banner');
         if (specialBanner) {
@@ -8218,20 +8384,24 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        // Mistakes list
+        // Mistakes list (batched via DocumentFragment + O(1) retry lookup)
         const wrap = document.getElementById('quiz-summary-mistakes-wrap');
+        const headEl = document.getElementById('quiz-summary-mistakes-head');
         const countEl = document.getElementById('quiz-summary-mistakes-count');
         const listEl = document.getElementById('quiz-summary-mistakes-list');
         const btnRetryMistakes = document.getElementById('btn-quiz-retry-mistakes');
         const retryCountEl = document.getElementById('quiz-retry-count');
 
         if (record.incorrectWords && record.incorrectWords.length > 0) {
-            if (wrap) wrap.style.display = 'block';
-            if (countEl) countEl.textContent = record.incorrectWords.length;
+            if (wrap) wrap.hidden = false;
+            if (headEl) headEl.hidden = false;
+            if (countEl) countEl.textContent = String(record.incorrectWords.length);
             if (btnRetryMistakes) {
-                btnRetryMistakes.style.display = 'inline-flex';
-                if (retryCountEl) retryCountEl.textContent = record.incorrectWords.length;
+                btnRetryMistakes.hidden = false;
+                if (retryCountEl) retryCountEl.textContent = String(record.incorrectWords.length);
                 btnRetryMistakes.onclick = () => {
+                    if (!OxGuard.lock('quiz-retry-mistakes', 350)) return;
+                    SoundFX.nav();
                     if (record.mode === 'confusables' && Array.isArray(record.incorrectConfusableKeys) && record.incorrectConfusableKeys.length > 0) {
                         quizSession = createQuizSession({
                             indices: [],
@@ -8245,10 +8415,17 @@ document.addEventListener('DOMContentLoaded', () => {
                         renderQuizQuestion();
                         return;
                     }
+                    const seenIdx = new Set();
                     const indices = [];
-                    record.incorrectWords.forEach(w => {
-                        const idx = wordsData.findIndex(item => item.word.toLowerCase() === w.word.toLowerCase());
-                        if (idx !== -1 && !indices.includes(idx)) indices.push(idx);
+                    record.incorrectWords.forEach((w) => {
+                        let idx = keyToIndex.get(keyOf(w));
+                        if (idx === undefined) {
+                            idx = wordTextToIndex.get(String(w.word || '').trim().toLowerCase());
+                        }
+                        if (idx !== undefined && !seenIdx.has(idx)) {
+                            seenIdx.add(idx);
+                            indices.push(idx);
+                        }
                     });
                     if (indices.length > 0) {
                         quizSession = createQuizSession({
@@ -8264,24 +8441,26 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (listEl) {
-                listEl.innerHTML = '';
-                record.incorrectWords.forEach(w => {
+                const frag = document.createDocumentFragment();
+                record.incorrectWords.forEach((w) => {
                     const li = document.createElement('li');
                     li.className = 'quiz-mistake-item';
                     const posMeta = CATEGORY_META[w.partOfSpeech] || { th: w.partOfSpeech || '' };
+                    const safeWord = escapeHtml(w.word);
                     li.innerHTML = `
             <div class="qmi-left">
-              <span class="qmi-word">${escapeHtml(w.word)}</span>
-              ${w.phonetic ? `<span class="phonetic" style="font-size:0.8rem; padding:2px 6px;">${escapeHtml(w.phonetic)}</span>` : ''}
-              <span class="part-of-speech" style="font-size:0.75rem; padding: 2px 8px;">${escapeHtml(posMeta.th)}</span>
+              <span class="qmi-word">${safeWord}</span>
+              ${w.phonetic ? `<span class="phonetic qmi-phonetic">${escapeHtml(w.phonetic)}</span>` : ''}
+              <span class="part-of-speech qmi-pos">${escapeHtml(posMeta.th)}</span>
             </div>
-            <div style="display:flex; align-items:center; gap:8px;">
+            <div class="qmi-right">
               <span class="qmi-trans">${escapeHtml(w.translation)}</span>
-              <button type="button" class="glass-btn-icon small speak-btn" data-speak-word="${escapeHtml(w.word)}" title="ฟังเสียง" aria-label="ฟังเสียงอ่าน" style="width:34px; height:34px;"><span class="speak-svg" style="display:inline-flex;">${ICON_SVG.volOn}</span><span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span></button>
+              <button type="button" class="glass-btn-icon small speak-btn qmi-speak-btn" data-speak-word="${safeWord}" title="ฟังเสียง ${safeWord}" aria-label="ฟังเสียงอ่านคำว่า ${safeWord}"><span class="speak-svg" aria-hidden="true">${ICON_SVG.volOn}</span><span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span></button>
             </div>
           `;
-                    listEl.appendChild(li);
+                    frag.appendChild(li);
                 });
+                listEl.replaceChildren(frag);
                 listEl.onclick = (e) => {
                     if (!(e.target instanceof Element)) return;
                     const sBtn = e.target.closest('[data-speak-word]');
@@ -8291,27 +8470,42 @@ document.addEventListener('DOMContentLoaded', () => {
                 };
             }
         } else {
-            if (wrap) wrap.style.display = 'none';
-            if (btnRetryMistakes) btnRetryMistakes.style.display = 'none';
+            if (wrap) wrap.hidden = false;
+            if (headEl) headEl.hidden = true;
+            if (btnRetryMistakes) btnRetryMistakes.hidden = true;
+            if (listEl) {
+                listEl.innerHTML = oxEmptyStateHtml({
+                    kind: 'trophy',
+                    tag: 'li',
+                    title: 'ไม่มีคำที่ตอบผิดเลย เยี่ยมมาก!',
+                    subtitle: 'ตอบถูกครบทุกข้อในรอบนี้ พร้อมลุยความท้าทายถัดไปแล้ว'
+                });
+                listEl.onclick = null;
+            }
         }
 
         const btnRetryAll = document.getElementById('btn-quiz-retry-all');
         if (btnRetryAll) {
             btnRetryAll.onclick = () => {
-                let pool = [];
-                if (!record.category || record.category === 'all') {
-                    pool = Array.from({ length: totalWords }, (_, i) => i);
-                } else {
-                    pool = Array.from({ length: totalWords }, (_, i) => i).filter(i => {
+                if (!OxGuard.lock('quiz-retry-all', 350)) return;
+                SoundFX.nav();
+                const pool = [];
+                const useAll = !record.category || record.category === 'all';
+                for (let i = 0; i < totalWords; i += 1) {
+                    if (useAll) {
+                        pool.push(i);
+                    } else {
                         const w = wordsData[i];
-                        return w.partOfSpeech === record.category || (w.topic || 'actions') === record.category;
-                    });
+                        if (w.partOfSpeech === record.category || (w.topic || 'actions') === record.category) {
+                            pool.push(i);
+                        }
+                    }
                 }
-                if (pool.length === 0) {
-                    pool = Array.from({ length: totalWords }, (_, i) => i);
-                }
-                const actualSize = record.mode === 'blitz' ? Math.min(80, pool.length) : Math.min(Math.max(5, record.indices.length), pool.length);
-                const indices = pickRandom(pool, actualSize);
+                const effectivePool = pool.length > 0 ? pool : Array.from({ length: totalWords }, (_, i) => i);
+                const actualSize = record.mode === 'blitz'
+                    ? Math.min(80, effectivePool.length)
+                    : Math.min(Math.max(5, record.indices.length), effectivePool.length);
+                const indices = pickRandom(effectivePool, actualSize);
                 quizSession = createQuizSession({
                     indices,
                     category: record.category || 'all',
@@ -8326,10 +8520,22 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const btnHome = document.getElementById('btn-quiz-summary-home');
-        if (btnHome) btnHome.onclick = () => showScreen('welcome');
+        if (btnHome) {
+            btnHome.onclick = () => {
+                if (!OxGuard.lock('quiz-summary-home', 250)) return;
+                SoundFX.nav();
+                showScreen('welcome');
+            };
+        }
 
         const btnHistory = document.getElementById('btn-quiz-summary-history');
-        if (btnHistory) btnHistory.onclick = () => openHistory('welcome', 'dash-quiz-overview');
+        if (btnHistory) {
+            btnHistory.onclick = () => {
+                if (!OxGuard.lock('quiz-summary-history', 250)) return;
+                SoundFX.nav();
+                openHistory('welcome', 'dash-quiz-overview');
+            };
+        }
     }
 
     /* =========================================================

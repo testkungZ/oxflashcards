@@ -1060,8 +1060,8 @@
     <!-- ===================== Summary Screen ===================== -->
     <section id="summary-screen" class="screen" aria-label="สรุปผล">
         <div class="glass-panel summary-panel">
-            <div class="summary-header">
-                <span class="summary-emoji summary-emblem" id="summary-emoji" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg></span>
+            <div class="summary-header" aria-live="polite" aria-atomic="true">
+                <button type="button" class="summary-mascot-stage summary-emoji lesson-cast-avatar mood-calm" id="summary-emoji" aria-label="แตะทักทายน้องฮูก OxOwl" title="แตะทักทายน้องฮูก OxOwl"></button>
                 <h2 id="summary-title">จบรอบแล้ว!</h2>
                 <p id="summary-subtitle" class="summary-subtitle"></p>
             </div>
@@ -1099,15 +1099,15 @@
             </div>
 
             <div class="tabs" role="tablist" id="summary-tabs">
-                <button type="button" class="tab" role="tab" id="summary-tab-review" data-tab="review">ต้องทบทวน <span
+                <button type="button" class="tab" role="tab" id="summary-tab-review" data-tab="review" aria-controls="summary-word-list">ต้องทบทวน <span
                         class="tab-count" id="summary-tab-review-count">0</span></button>
-                <button type="button" class="tab" role="tab" id="summary-tab-known" data-tab="known">จำได้แล้ว <span
+                <button type="button" class="tab" role="tab" id="summary-tab-known" data-tab="known" aria-controls="summary-word-list">จำได้แล้ว <span
                         class="tab-count" id="summary-tab-known-count">0</span></button>
             </div>
-            <ul class="word-list" id="summary-word-list"></ul>
+            <ul class="word-list summary-word-list" id="summary-word-list" aria-label="รายการคำศัพท์ในรอบนี้"></ul>
 
             <div class="summary-actions">
-                <button id="btn-retry-review" class="btn glass-btn btn-danger-solid">
+                <button type="button" id="btn-retry-review" class="btn glass-btn btn-danger-solid summary-cta-3d">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                         <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
@@ -1115,7 +1115,7 @@
                     </svg>
                     <span>ฝึกคำที่ต้องทบทวน (<span id="retry-count">0</span>)</span>
                 </button>
-                <button id="btn-new-session" class="btn btn-primary glass-btn">
+                <button type="button" id="btn-new-session" class="btn btn-primary glass-btn summary-cta-3d">
                     เริ่มรอบใหม่
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -1124,9 +1124,9 @@
                     </svg>
                 </button>
                 <div class="summary-links">
-                    <button id="btn-summary-home" class="btn link-btn">กลับหน้าแรก</button>
-                    <span class="dot-sep">•</span>
-                    <button id="btn-summary-history" class="btn link-btn">ดูแดชบอร์ด</button>
+                    <button type="button" id="btn-summary-home" class="btn link-btn">กลับหน้าแรก</button>
+                    <span class="dot-sep" aria-hidden="true">•</span>
+                    <button type="button" id="btn-summary-history" class="btn link-btn">ดูแดชบอร์ด</button>
                 </div>
             </div>
             <p class="saved-note">
@@ -1801,8 +1801,8 @@
     <!-- ===================== Quiz Summary Screen ===================== -->
     <section id="quiz-summary-screen" class="screen" aria-label="สรุปผลแบบทดสอบ">
         <div class="glass-panel summary-panel quiz-summary-panel">
-            <div class="summary-header">
-                <span class="summary-emoji summary-emblem" id="quiz-summary-emoji" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg></span>
+            <div class="summary-header" aria-live="polite" aria-atomic="true">
+                <button type="button" class="summary-mascot-stage summary-emoji lesson-cast-avatar mood-calm" id="quiz-summary-emoji" aria-label="แตะทักทายน้องฮูก OxOwl" title="แตะทักทายน้องฮูก OxOwl"></button>
                 <h2 id="quiz-summary-title">จบรอบทดสอบแล้ว!</h2>
                 <p id="quiz-summary-subtitle" class="summary-subtitle"></p>
             </div>
@@ -1834,25 +1834,25 @@
                     <span class="summary-stat-value" id="quiz-summary-wrong">0</span>
                     <span class="summary-stat-label">ตอบผิด</span>
                 </div>
-                <div class="summary-stat" style="background: rgba(168, 85, 247, 0.08); border-color: rgba(168, 85, 247, 0.25);">
-                    <span class="summary-stat-value" id="quiz-summary-time" style="color: #a855f7;">0s</span>
+                <div class="summary-stat time">
+                    <span class="summary-stat-value" id="quiz-summary-time">0s</span>
                     <span class="summary-stat-label">เวลาที่ใช้</span>
                 </div>
             </div>
 
             <div id="quiz-summary-special-banner" class="quiz-summary-special-banner" hidden></div>
 
-            <div id="quiz-summary-mistakes-wrap" style="width: 100%; margin-top: 18px;">
-                <div class="dash-card-head" style="margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;">
-                    <h3 class="sec-heading" style="font-size: 1rem; color: var(--danger); margin: 0;">
+            <div id="quiz-summary-mistakes-wrap" class="qsm-wrap">
+                <div class="qsm-head" id="quiz-summary-mistakes-head">
+                    <h3 class="sec-heading qsm-heading">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg> คำที่ตอบผิดในรอบนี้ (<span id="quiz-summary-mistakes-count">0</span>)
                     </h3>
                 </div>
-                <ul class="word-list" id="quiz-summary-mistakes-list" style="max-height: 240px; overflow-y: auto;"></ul>
+                <ul class="word-list qsm-list" id="quiz-summary-mistakes-list" aria-label="รายการคำที่ตอบผิดในรอบนี้"></ul>
             </div>
 
-            <div class="summary-actions" style="margin-top: 24px;">
-                <button id="btn-quiz-retry-mistakes" class="btn glass-btn btn-danger-solid" style="display: none;">
+            <div class="summary-actions quiz-summary-actions">
+                <button type="button" id="btn-quiz-retry-mistakes" class="btn glass-btn btn-danger-solid summary-cta-3d" hidden>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                         <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
@@ -1860,14 +1860,14 @@
                     </svg>
                     <span>ฝึกทำเฉพาะคำที่ตอบผิด (<span id="quiz-retry-count">0</span>)</span>
                 </button>
-                <button id="btn-quiz-retry-all" class="btn btn-primary glass-btn">
+                <button type="button" id="btn-quiz-retry-all" class="btn btn-primary glass-btn summary-cta-3d">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
                     เริ่มทดสอบรอบใหม่
                 </button>
                 <div class="summary-links">
-                    <button id="btn-quiz-summary-home" class="btn link-btn">กลับหน้าแรก</button>
-                    <span class="dot-sep">•</span>
-                    <button id="btn-quiz-summary-history" class="btn link-btn">ดูแดชบอร์ด Quiz</button>
+                    <button type="button" id="btn-quiz-summary-home" class="btn link-btn">กลับหน้าแรก</button>
+                    <span class="dot-sep" aria-hidden="true">•</span>
+                    <button type="button" id="btn-quiz-summary-history" class="btn link-btn">ดูแดชบอร์ด Quiz</button>
                 </div>
             </div>
             <p class="saved-note">
