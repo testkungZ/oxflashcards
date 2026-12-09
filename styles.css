@@ -25299,3 +25299,71 @@ body.ox-motion-off .mic-pulse-ring {
         display: none !important;
     }
 }
+
+/* --- On-Device AI Speech Recognition (Local WASM + Live Level Meter + Engine Badge) --- */
+.speak-engine-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: #0369a1;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.34);
+}
+
+body.dark-theme .speak-engine-pill {
+    color: #7dd3fc;
+    background: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.32);
+}
+
+.speak-ai-meter {
+    width: min(260px, 86%);
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.10);
+    overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+body.dark-theme .speak-ai-meter {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.speak-ai-meter-fill {
+    display: block;
+    width: 0%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8, #22c55e, #f43f5e);
+    transition: width 0.06s linear;
+}
+
+.lesson-mic-btn.is-loading,
+.quiz-mic-btn.is-loading {
+    background: linear-gradient(135deg, #8b5cf6, #6366f1);
+    box-shadow: 0 8px 20px rgba(99, 102, 241, 0.28), 0 4px 0 #4f46e5;
+    animation: oxMicStartingPulse 1.1s ease-in-out infinite;
+}
+
+.lesson-mic-btn.is-processing,
+.quiz-mic-btn.is-processing {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    box-shadow: 0 8px 20px rgba(217, 119, 6, 0.28), 0 4px 0 #b45309;
+    animation: oxMicStartingPulse 0.9s ease-in-out infinite;
+}
+
+body.ox-motion-off .lesson-mic-btn.is-loading,
+html.ox-reduce-motion .lesson-mic-btn.is-loading,
+body.ox-motion-off .quiz-mic-btn.is-loading,
+html.ox-reduce-motion .quiz-mic-btn.is-loading,
+body.ox-motion-off .lesson-mic-btn.is-processing,
+html.ox-reduce-motion .lesson-mic-btn.is-processing,
+body.ox-motion-off .quiz-mic-btn.is-processing,
+html.ox-reduce-motion .quiz-mic-btn.is-processing {
+    animation: none !important;
+}

@@ -1765,11 +1765,13 @@
                             </div>
                         </div>
                         <div class="speak-mic-stage">
+                            <span class="speak-engine-pill" id="quiz-speak-engine-pill" hidden>AI บนเครื่อง</span>
                             <button type="button" id="btn-quiz-mic" class="lesson-mic-btn quiz-mic-btn" aria-pressed="false">
                                 <span class="mic-pulse-ring" aria-hidden="true"></span>
                                 <span class="mic-btn-ico" aria-hidden="true"><svg class="ox-icon" width="22" height="22" focusable="false"><use href="#ox-ico-mic"></use></svg></span>
                                 <span class="mic-btn-label" id="quiz-mic-label">แตะเพื่อพูด</span>
                             </button>
+                            <div class="speak-ai-meter" id="quiz-speak-meter" hidden aria-hidden="true"><span class="speak-ai-meter-fill"></span></div>
                             <div class="speak-live-transcript" id="quiz-speak-transcript" aria-live="polite">กดปุ่มไมโครโฟนแล้วอ่านประโยคด้านบนให้ชัดเจน</div>
                             <div class="quiz-speak-secondary-row">
                                 <button type="button" id="btn-quiz-speak-skip" class="btn glass-btn small-btn">ข้ามข้อนี้</button>
@@ -2627,6 +2629,18 @@
                                     <small id="more-speaking-hint">รวมโจทย์พูดตามคำและประโยค (ปิดชั่วคราวเมื่ออยู่ในที่เงียบ)</small>
                                 </div>
                                 <button type="button" id="more-speaking-btn" class="ox-switch is-on" role="switch" aria-checked="true" aria-label="เปิดหรือปิดแบบฝึกหัดการพูด"><span class="ox-switch-thumb"></span></button>
+                            </div>
+
+                            <div class="more-row vertical">
+                                <div class="more-row-info">
+                                    <strong>ระบบรับเสียงพูด (ไมโครโฟน)</strong>
+                                    <small>อัตโนมัติจะใช้ไมค์ระบบก่อน และสลับเป็น AI บนเครื่องทันทีหากใช้มือถือ ROM จีนหรือเบราว์เซอร์ที่ไม่รองรับ</small>
+                                </div>
+                                <div class="comfort-seg-group" id="more-speech-engine-group" role="group" aria-label="เลือกระบบรับเสียงพูด">
+                                    <button type="button" class="comfort-seg-btn is-active active" data-speech-engine="auto" aria-pressed="true">อัตโนมัติ</button>
+                                    <button type="button" class="comfort-seg-btn" data-speech-engine="native" aria-pressed="false">ไมค์ระบบ</button>
+                                    <button type="button" class="comfort-seg-btn" data-speech-engine="local-ai" aria-pressed="false">AI บนเครื่อง</button>
+                                </div>
                             </div>
                         </div>
 

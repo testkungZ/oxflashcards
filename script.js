@@ -2251,27 +2251,54 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function isSpeechRecAvailable() {
-    return getSpeechRecSupport().ok;
+    return getSpeechRecSupport().ok || (typeof OxLocalSpeechAI !== 'undefined' && OxLocalSpeechAI.isSupported());
+  }
+
+  const VALID_SPEECH_ENGINES = new Set(['auto', 'native', 'local-ai']);
+  let speechEngineMode = (() => {
+    const raw = storage.get('ox3k_speech_engine_v1', 'auto');
+    return typeof raw === 'string' && VALID_SPEECH_ENGINES.has(raw) ? raw : 'auto';
+  })();
+  let localAiSticky = storage.get('ox3k_local_ai_sticky_v1', false) === true;
+
+  function setSpeechEngineMode(mode) {
+    const next = VALID_SPEECH_ENGINES.has(mode) ? mode : 'auto';
+    speechEngineMode = next;
+    storage.set('ox3k_speech_engine_v1', next);
+    if (next === 'native') {
+      localAiSticky = false;
+      storage.set('ox3k_local_ai_sticky_v1', false);
+    }
+  }
+  function setLocalAiSticky(flag) {
+    localAiSticky = Boolean(flag);
+    storage.set('ox3k_local_ai_sticky_v1', localAiSticky);
   }
 
   /**
-   * Synchronize 3-state mic button appearance & Thai label across Learn & Quiz Speaking.
+   * Synchronize mic button appearance & Thai label across Learn & Quiz Speaking.
    * @param {HTMLButtonElement|null} micBtn
    * @param {Element|null} labelEl
-   * @param {'idle'|'starting'|'listening'|'error'} st
+   * @param {'idle'|'starting'|'loading'|'listening'|'processing'|'error'} st
    * @param {string} idleText
    * @param {boolean} [isResolved]
    */
   function syncMicButtonState(micBtn, labelEl, st, idleText, isResolved = false) {
     if (!micBtn) return;
     const starting = st === 'starting';
+    const loading = st === 'loading';
     const listening = st === 'listening';
+    const processing = st === 'processing';
     micBtn.classList.toggle('is-starting', starting);
+    micBtn.classList.toggle('is-loading', loading);
     micBtn.classList.toggle('is-listening', listening);
-    micBtn.setAttribute('aria-pressed', (starting || listening) ? 'true' : 'false');
+    micBtn.classList.toggle('is-processing', processing);
+    micBtn.setAttribute('aria-pressed', (starting || loading || listening || processing) ? 'true' : 'false');
     if (labelEl && !isResolved && !micBtn.classList.contains('is-passed')) {
-      if (starting) labelEl.textContent = 'กำลังเปิดไมค์...';
+      if (loading) labelEl.textContent = 'กำลังโหลด AI รับเสียง...';
+      else if (starting) labelEl.textContent = 'กำลังเปิดไมค์...';
       else if (listening) labelEl.textContent = 'กำลังฟัง... พูดได้เลย';
+      else if (processing) labelEl.textContent = 'กำลังตรวจเสียงพูด...';
       else labelEl.textContent = idleText;
     }
   }
@@ -2863,12 +2890,489 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   })();
 
+  /**
+   * On-Device AI Speech Recognition Engine (Transformers.js WASM Web Worker: Moonshine-tiny / Whisper-tiny.en).
+   * Works on China ROM Android phones (Realme/OPPO/Xiaomi/Vivo), iOS, iPadOS, and Desktop with ZERO API keys.
+   */
+  const OxLocalSpeechAI = (() => {
+    /** @type {'idle'|'loading'|'starting'|'listening'|'processing'|'error'} */
+    let state = 'idle';
+    let sessionToken = 0;
+    /** @type {Worker|null} */
+    let worker = null;
+    /** @type {Promise<void>|null} */
+    let readyPromise = null;
+    let modelReady = false;
+    let loadedModelName = '';
+    /** @type {((pct: number, status: string) => void)|null} */
+    let progressListener = null;
+    let reqSeq = 0;
+    /** @type {Map<number, { resolve: (txt: string) => void, reject: (err: Error) => void, timer: ReturnType<typeof setTimeout> }>} */
+    const pendingJobs = new Map();
+
+    /** @type {MediaStream|null} */
+    let activeStream = null;
+    /** @type {AudioContext|null} */
+    let captureCtx = null;
+    /** @type {ScriptProcessorNode|null} */
+    let procNode = null;
+    /** @type {MediaStreamAudioSourceNode|null} */
+    let sourceNode = null;
+    /** @type {GainNode|null} */
+    let muteGainNode = null;
+    /** @type {ReturnType<typeof setTimeout>|null} */
+    let maxTimer = null;
+    /** @type {(() => void)|null} */
+    let activeFinishCapture = null;
+    /** @type {any} */
+    let activeOpts = null;
+
+    const isSupported = () => Boolean(
+      typeof navigator !== 'undefined' &&
+      navigator.mediaDevices &&
+      typeof navigator.mediaDevices.getUserMedia === 'function' &&
+      typeof window !== 'undefined' &&
+      window.isSecureContext &&
+      typeof Worker !== 'undefined' &&
+      typeof WebAssembly !== 'undefined' &&
+      (window.AudioContext || /** @type {{ webkitAudioContext?: typeof AudioContext }} */ (window).webkitAudioContext)
+    );
+
+    const setState = (next, cb = activeOpts) => {
+      state = next;
+      if (cb && typeof cb.onStateChange === 'function') {
+        try { cb.onStateChange(next); } catch (_) { }
+      }
+    };
+
+    const cleanupAudioCapture = () => {
+      if (maxTimer) { clearTimeout(maxTimer); maxTimer = null; }
+      activeFinishCapture = null;
+      if (procNode) {
+        try { procNode.onaudioprocess = null; procNode.disconnect(); } catch (_) { }
+        procNode = null;
+      }
+      if (sourceNode) {
+        try { sourceNode.disconnect(); } catch (_) { }
+        sourceNode = null;
+      }
+      if (muteGainNode) {
+        try { muteGainNode.disconnect(); } catch (_) { }
+        muteGainNode = null;
+      }
+      if (captureCtx) {
+        try { captureCtx.close(); } catch (_) { }
+        captureCtx = null;
+      }
+      if (activeStream) {
+        try { activeStream.getTracks().forEach(t => t.stop()); } catch (_) { }
+        activeStream = null;
+      }
+      releaseRecordAudioSession();
+    };
+
+    const resampleTo16k = (chunks, inputRate) => {
+      let totalLen = 0;
+      for (const c of chunks) totalLen += c.length;
+      if (!totalLen) return new Float32Array(0);
+      const merged = new Float32Array(totalLen);
+      let off = 0;
+      for (const c of chunks) {
+        merged.set(c, off);
+        off += c.length;
+      }
+      if (!inputRate || inputRate === 16000) return merged;
+      const ratio = inputRate / 16000;
+      const outLen = Math.max(1, Math.round(totalLen / ratio));
+      const out = new Float32Array(outLen);
+      for (let i = 0; i < outLen; i++) {
+        const pos = i * ratio;
+        const idx = Math.floor(pos);
+        const frac = pos - idx;
+        const a = merged[idx] || 0;
+        const b = merged[Math.min(totalLen - 1, idx + 1)] || a;
+        out[i] = a + (b - a) * frac;
+      }
+      return out;
+    };
+
+    const ensureWorker = (onProgress = null) => {
+      progressListener = typeof onProgress === 'function' ? onProgress : null;
+      if (modelReady && worker) return Promise.resolve();
+      if (readyPromise) return readyPromise;
+
+      readyPromise = new Promise((resolve, reject) => {
+        try {
+          if (!worker) {
+            worker = new Worker('./speech-worker.js', { type: 'module' });
+            worker.onmessage = (ev) => {
+              const msg = ev && ev.data ? ev.data : {};
+              if (msg.type === 'progress') {
+                if (progressListener) {
+                  try { progressListener(Number(msg.percent || 0), String(msg.status || '')); } catch (_) { }
+                }
+              } else if (msg.type === 'ready') {
+                modelReady = true;
+                loadedModelName = String(msg.model || '');
+                resolve();
+              } else if (msg.type === 'result') {
+                const job = pendingJobs.get(msg.id);
+                if (job) {
+                  pendingJobs.delete(msg.id);
+                  clearTimeout(job.timer);
+                  job.resolve(String(msg.text || ''));
+                }
+              } else if (msg.type === 'error') {
+                const err = new Error(String(msg.message || 'AI speech error'));
+                if (msg.id && pendingJobs.has(msg.id)) {
+                  const job = pendingJobs.get(msg.id);
+                  pendingJobs.delete(msg.id);
+                  clearTimeout(job.timer);
+                  job.reject(err);
+                } else if (!modelReady) {
+                  readyPromise = null;
+                  reject(err);
+                }
+              }
+            };
+            worker.onerror = () => {
+              const err = new Error('ไม่สามารถโหลดตัวถอดเสียง AI ได้');
+              readyPromise = null;
+              for (const [id, job] of pendingJobs.entries()) {
+                pendingJobs.delete(id);
+                clearTimeout(job.timer);
+                job.reject(err);
+              }
+              if (!modelReady) reject(err);
+            };
+          }
+          worker.postMessage({ type: 'load' });
+        } catch (err) {
+          readyPromise = null;
+          reject(err instanceof Error ? err : new Error('Worker init failed'));
+        }
+      });
+
+      return readyPromise;
+    };
+
+    const transcribeBuffer = async (audio16k) => {
+      await ensureWorker(null);
+      if (!worker) throw new Error('Speech AI worker unavailable');
+      const id = ++reqSeq;
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          if (pendingJobs.has(id)) {
+            pendingJobs.delete(id);
+            reject(new Error('ประมวลผลเสียงพูดนานเกินกำหนด กรุณาลองอีกครั้ง'));
+          }
+        }, 20000);
+        pendingJobs.set(id, { resolve, reject, timer });
+        const copy = audio16k instanceof Float32Array ? audio16k : new Float32Array(audio16k || []);
+        worker.postMessage({ type: 'transcribe', id, audio: copy }, [copy.buffer]);
+      });
+    };
+
+    const stop = (silent = false) => {
+      if (!silent && state === 'listening' && typeof activeFinishCapture === 'function') {
+        activeFinishCapture();
+        return;
+      }
+      sessionToken++;
+      progressListener = null;
+      const prevCb = activeOpts;
+      const wasActive = state !== 'idle';
+      activeOpts = null;
+      cleanupAudioCapture();
+      state = 'idle';
+      if (wasActive && prevCb && typeof prevCb.onStateChange === 'function') {
+        try { prevCb.onStateChange('idle'); } catch (_) { }
+      }
+    };
+
+    /**
+     * @param {{ targetEn?: string, onStatusText?: (txt: string) => void, onInterim?: (txt: string) => void, onFinal?: (alts: string[]) => void, onError?: (err: { code: string, message: string }) => void, onStateChange?: (st: 'idle'|'loading'|'starting'|'listening'|'processing'|'error') => void, onLevel?: (lvl: number) => void }} [opts]
+     */
+    const start = (opts = {}) => {
+      stop(true);
+      if (!isSupported()) {
+        setState('error', opts);
+        if (typeof opts.onError === 'function') {
+          opts.onError({ code: 'not-supported', message: SPEECH_REC_ERROR_TH['not-supported'] });
+        }
+        return false;
+      }
+
+      const token = ++sessionToken;
+      activeOpts = opts;
+      speakRequestSeq++;
+      if (typeof safeCancelSpeech === 'function') safeCancelSpeech();
+      if (typeof stopActiveAudioPlayback === 'function') stopActiveAudioPlayback();
+      if (typeof flushTileSpeechQueue === 'function') flushTileSpeechQueue(true);
+      ensureRecordAudioSession();
+      const emitStatus = (msg) => {
+        if (typeof opts.onStatusText === 'function') opts.onStatusText(msg);
+        else if (typeof opts.onInterim === 'function') opts.onInterim(msg);
+      };
+
+      (async () => {
+        try {
+          if (!modelReady) {
+            setState('loading', opts);
+            emitStatus('กำลังเตรียม AI รับเสียงบนเครื่อง (โหลดครั้งเดียว ใช้ได้ตลอด)...');
+            await ensureWorker((pct) => {
+              if (token !== sessionToken) return;
+              emitStatus(`กำลังโหลด AI รับเสียงบนเครื่อง ${pct}% (ครั้งเดียว ใช้ได้ตลอด)...`);
+            });
+          }
+          if (token !== sessionToken) return;
+
+          setState('starting', opts);
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+          });
+          if (token !== sessionToken) {
+            try { stream.getTracks().forEach(t => t.stop()); } catch (_) { }
+            return;
+          }
+          activeStream = stream;
+
+          const AudioCtx = window.AudioContext || /** @type {{ webkitAudioContext?: typeof AudioContext }} */ (window).webkitAudioContext;
+          let ctx;
+          try {
+            ctx = new AudioCtx({ sampleRate: 16000 });
+          } catch (_) {
+            ctx = new AudioCtx();
+          }
+          captureCtx = ctx;
+          if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+            await ctx.resume().catch(() => { });
+          }
+          if (token !== sessionToken) {
+            cleanupAudioCapture();
+            return;
+          }
+
+          const source = ctx.createMediaStreamSource(stream);
+          const proc = ctx.createScriptProcessor(4096, 1, 1);
+          const muteGain = ctx.createGain();
+          muteGain.gain.value = 0;
+          sourceNode = source;
+          procNode = proc;
+          muteGainNode = muteGain;
+
+          /** @type {Float32Array[]} */
+          const pcmChunks = [];
+          const sampleRate = ctx.sampleRate || 16000;
+          let heardVoice = false;
+          let silenceMs = 0;
+          let finishedCapture = false;
+          const startedAt = Date.now();
+
+          const finishCaptureAndTranscribe = async () => {
+            if (finishedCapture || token !== sessionToken) return;
+            finishedCapture = true;
+            activeFinishCapture = null;
+            if (typeof opts.onLevel === 'function') {
+              try { opts.onLevel(0); } catch (_) { }
+            }
+            cleanupAudioCapture();
+
+            const elapsedMs = Date.now() - startedAt;
+            const audio16k = resampleTo16k(pcmChunks, sampleRate);
+            if (!heardVoice || elapsedMs < 250 || audio16k.length < 4000) {
+              activeOpts = null;
+              setState('idle', opts);
+              if (typeof opts.onError === 'function') {
+                opts.onError({ code: 'no-speech', message: SPEECH_REC_ERROR_TH['no-speech'] });
+              }
+              return;
+            }
+
+            setState('processing', opts);
+            emitStatus('กำลังถอดเสียงพูดของคุณ...');
+            try {
+              const text = await transcribeBuffer(audio16k);
+              if (token !== sessionToken) return;
+              activeOpts = null;
+              setState('idle', opts);
+              if (text && typeof opts.onFinal === 'function') {
+                opts.onFinal([text]);
+              } else if (typeof opts.onError === 'function') {
+                opts.onError({ code: 'no-speech', message: SPEECH_REC_ERROR_TH['no-speech'] });
+              }
+            } catch (err) {
+              if (token !== sessionToken) return;
+              activeOpts = null;
+              setState('error', opts);
+              if (typeof opts.onError === 'function') {
+                opts.onError({
+                  code: 'network',
+                  message: err && err.message ? err.message : 'ไม่สามารถประมวลผลเสียงพูดได้ กรุณาลองอีกครั้ง'
+                });
+              }
+            }
+          };
+
+          activeFinishCapture = finishCaptureAndTranscribe;
+
+          proc.onaudioprocess = (ev) => {
+            if (finishedCapture || token !== sessionToken) return;
+            const ch = ev.inputBuffer.getChannelData(0);
+            pcmChunks.push(new Float32Array(ch));
+            let sumSq = 0;
+            for (let i = 0; i < ch.length; i++) sumSq += ch[i] * ch[i];
+            const rms = Math.sqrt(sumSq / ch.length);
+            if (typeof opts.onLevel === 'function') {
+              try { opts.onLevel(Math.min(1, rms * 5.2)); } catch (_) { }
+            }
+            const chunkMs = (ch.length / sampleRate) * 1000;
+            if (rms > 0.014) {
+              heardVoice = true;
+              silenceMs = 0;
+            } else if (heardVoice) {
+              silenceMs += chunkMs;
+              if (silenceMs >= 1350) {
+                finishCaptureAndTranscribe();
+              }
+            }
+          };
+
+          source.connect(proc);
+          proc.connect(muteGain);
+          muteGain.connect(ctx.destination);
+          setState('listening', opts);
+          emitStatus('กำลังฟัง... พูดได้เลย (AI บนเครื่อง)');
+
+          maxTimer = setTimeout(() => {
+            if (!finishedCapture && token === sessionToken) {
+              finishCaptureAndTranscribe();
+            }
+          }, 8500);
+        } catch (err) {
+          if (token !== sessionToken) return;
+          activeOpts = null;
+          cleanupAudioCapture();
+          const errName = String(/** @type {any} */ (err)?.name || '').toLowerCase();
+          const code = (errName === 'notallowederror' || errName === 'permissiondeniederror')
+            ? 'not-allowed'
+            : (navigator.onLine === false && !modelReady ? 'network' : 'audio-capture');
+          const msg = SPEECH_REC_ERROR_TH[code] || (err && err.message) || 'ไม่สามารถเปิดไมโครโฟนได้';
+          setState('error', opts);
+          if (typeof opts.onError === 'function') {
+            opts.onError({ code, message: msg });
+          }
+        }
+      })();
+      return true;
+    };
+
+    return {
+      isSupported,
+      isModelReady: () => modelReady,
+      getLoadedModel: () => loadedModelName,
+      preload: () => ensureWorker(null),
+      transcribeBuffer,
+      start,
+      stop,
+      getState: () => state
+    };
+  })();
+
+  /** Unified Dual-Engine Speech Controller: Native Web Speech (primary) + Auto-Fallback to On-Device AI (China ROM & unsupported devices) */
+  const OxSmartSpeech = (() => {
+    const isUsingLocalAI = () => {
+      if (speechEngineMode === 'local-ai') return OxLocalSpeechAI.isSupported();
+      if (speechEngineMode === 'native') return false;
+      if (!OxLocalSpeechAI.isSupported()) return false;
+      return localAiSticky || !getSpeechRecSupport().ok;
+    };
+
+    const getState = () => {
+      const localSt = OxLocalSpeechAI.getState();
+      if (localSt !== 'idle' && localSt !== 'error') return localSt;
+      return OxSpeechRec.getState();
+    };
+
+    const stop = (silent = false) => {
+      OxSpeechRec.stop(silent);
+      OxLocalSpeechAI.stop(silent);
+    };
+
+    const start = (opts = {}) => {
+      if (isUsingLocalAI()) {
+        OxSpeechRec.stop(true, { keepAudioSession: true });
+        return OxLocalSpeechAI.start(opts);
+      }
+
+      OxLocalSpeechAI.stop(true);
+      const nativeOpts = {
+        ...opts,
+        onError(err) {
+          const code = String(err?.code || '');
+          const canAutoSwitch = speechEngineMode === 'auto' &&
+            OxLocalSpeechAI.isSupported() &&
+            (code === 'aborted' || code === 'start-timeout' || code === 'not-supported' || code === 'service-not-allowed' || code === 'audio-capture');
+          if (canAutoSwitch) {
+            setLocalAiSticky(true);
+            if (typeof opts.onEngineSwitch === 'function') {
+              try { opts.onEngineSwitch('local-ai'); } catch (_) { }
+            }
+            showToast('สลับเป็นระบบ AI รับเสียงบนเครื่องอัตโนมัติ (รองรับ ROM จีนและทุกเบราว์เซอร์)');
+            OxLocalSpeechAI.start(opts);
+            return;
+          }
+          if (typeof opts.onError === 'function') {
+            opts.onError(err);
+          }
+        }
+      };
+      return OxSpeechRec.start(nativeOpts);
+    };
+
+    return {
+      start,
+      stop,
+      getState,
+      isUsingLocalAI
+    };
+  })();
+
+  function syncSpeechEngineUI() {
+    const group = $('more-speech-engine-group');
+    if (group) {
+      group.querySelectorAll('.comfort-seg-btn[data-speech-engine]').forEach(btn => {
+        if (!(btn instanceof HTMLElement)) return;
+        const active = btn.dataset.speechEngine === speechEngineMode;
+        btn.classList.toggle('is-active', active);
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+  }
+
+  function syncSpeakMeterAndPill(meterEl, pillEl, st = 'idle', lvl = 0) {
+    if (pillEl instanceof HTMLElement) {
+      pillEl.hidden = !OxSmartSpeech.isUsingLocalAI();
+    }
+    if (meterEl instanceof HTMLElement) {
+      const showMeter = st === 'listening' && OxSmartSpeech.isUsingLocalAI();
+      meterEl.hidden = !showMeter;
+      const fill = meterEl.querySelector('.speak-ai-meter-fill');
+      if (fill instanceof HTMLElement) {
+        fill.style.width = showMeter ? `${Math.min(100, Math.round(lvl * 100))}%` : '0%';
+      }
+    }
+  }
+
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') OxSpeechRec.stop(true);
+    if (document.visibilityState === 'hidden') {
+      OxSmartSpeech.stop(true);
+    }
   });
 
   function showScreen(name) {
-    OxSpeechRec.stop(true);
+    OxSmartSpeech.stop(true);
     const prevScreen = currentScreen;
     if (prevScreen && prevScreen !== name && !FOCUS_SCREENS.has(prevScreen)) {
       screenScrollMap[prevScreen] = window.scrollY || 0;
@@ -6184,7 +6688,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (btnQuizHome) {
         btnQuizHome.addEventListener('click', async () => {
-            OxSpeechRec.stop(true);
+            OxSmartSpeech.stop(true);
             if (quizSession && (quizSession.currentIndex < quizSession.indices.length && !quizSession.forceFinishBlitz)) {
                 if (quizSession.mode === 'blitz') quizSession.blitzPaused = true;
                 const ok = await confirmDialog({
@@ -6197,7 +6701,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
             }
-            OxSpeechRec.stop(true);
+            OxSmartSpeech.stop(true);
             stopBlitzTimers();
             quizSession = null;
             showScreen('quiz-hub');
@@ -6312,21 +6816,19 @@ document.addEventListener('DOMContentLoaded', () => {
         const name = String(v.name || '');
         const uri = String(v.voiceURI || '');
         const low = name.toLowerCase();
-        if (low.includes('google us english') && !failedVoiceUris.has(uri) && !failedVoiceUris.has(name)) {
-            return 1000;
-        }
         const wantLang = accent === 'UK' ? 'en-gb' : 'en-us';
         const otherLang = accent === 'UK' ? 'en-us' : 'en-gb';
-
         let score = 0;
         if (lang === wantLang) score += 220;
         else if (lang.startsWith(wantLang)) score += 200;
-        else if (lang === otherLang || lang.startsWith(otherLang)) score -= 40;
-        else score += 60; // en-AU, en-CA, en-IE
+        else if (lang === otherLang || lang.startsWith(otherLang)) score -= 80;
+        else score += 40; // en-AU, en-CA, en-IE
 
         if (failedVoiceUris.has(uri) || failedVoiceUris.has(name)) score -= 500;
 
-        if (low.includes('online (natural)') || low.includes('neural')) score += 130;
+        if (accent === 'US' && low.includes('google us english')) score += 260;
+        else if (accent === 'UK' && low.includes('google uk english')) score += 260;
+        else if (low.includes('online (natural)') || low.includes('neural')) score += 130;
         else if (low.includes('natural')) score += 115;
         else if (low.includes('google')) score += 100;
         else if (low.includes('(premium)') || low.includes('(enhanced)') || low.includes('siri')) {
@@ -6352,15 +6854,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function getRankedVoicesForAccent(accent = 'US') {
         const all = getAllSpeechVoices();
-        const googleUs = findGoogleUsVoice(all);
-        if (googleUs) {
-            return [{
-                voice: googleUs,
-                score: 1500,
-                badge: '★ Google',
-                lang: String(googleUs.lang || 'en-US').replace('_', '-')
-            }];
-        }
         const wantPrefix = accent === 'UK' ? 'en-gb' : 'en-us';
         const ranked = all
             .filter(v => String(v.lang || '').replace('_', '-').toLowerCase().startsWith('en'))
@@ -6382,13 +6875,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function pickBestVoiceForAccent(accent = 'US', preferLocal = false) {
         const all = getAllSpeechVoices();
-        const googleUs = findGoogleUsVoice(all);
-        if (googleUs) return googleUs;
         if (!preferLocal) {
             const savedUri = preferredVoiceUris[accent];
             if (savedUri) {
                 const matched = all.find(v => v.voiceURI === savedUri || v.name === savedUri);
-                if (matched) return matched;
+                if (matched && !failedVoiceUris.has(matched.voiceURI || '') && !failedVoiceUris.has(matched.name || '')) {
+                    return matched;
+                }
             }
         }
         const ranked = getRankedVoicesForAccent(accent);
@@ -6431,14 +6924,10 @@ document.addEventListener('DOMContentLoaded', () => {
      * @returns {{ voiceA: SpeechSynthesisVoice|null, voiceB: SpeechSynthesisVoice|null, pitchA: number, pitchB: number }}
      */
     function pickDialogueVoicePair(accent = preferredAccent) {
-        const googleUs = findGoogleUsVoice();
-        if (googleUs) {
-            return { voiceA: googleUs, voiceB: googleUs, pitchA: 1.04, pitchB: 0.92 };
-        }
         const ranked = getRankedVoicesForAccent(accent);
-        const voiceA = ranked[0]?.voice || null;
+        const voiceA = pickBestVoiceForAccent(accent, false) || ranked[0]?.voice || null;
         const distinct = voiceA
-            ? ranked.find((r, i) => i > 0 && r.voice && (r.voice.voiceURI !== voiceA.voiceURI || r.voice.name !== voiceA.name))
+            ? ranked.find((r) => r.voice && (r.voice.voiceURI !== voiceA.voiceURI || r.voice.name !== voiceA.name))
             : null;
         if (voiceA && distinct?.voice) {
             return { voiceA, voiceB: distinct.voice, pitchA: 1.0, pitchB: 1.0 };
@@ -6479,16 +6968,113 @@ document.addEventListener('DOMContentLoaded', () => {
         return `${base}/${targetAccent.toLowerCase()}/${encodeURIComponent(slug)}.mp3`;
     }
 
+    let webSpeechConsecutiveFails = 0;
+
+    function hasUsableEnglishWebSpeech(targetAccent = 'US') {
+        if (!window.speechSynthesis) return false;
+        if (webSpeechConsecutiveFails >= 2) return false;
+        const all = getAllSpeechVoices();
+        // China ROMs frequently report Chinese-only voices (all.length > 0) with zero English voices
+        if (all.length > 0 && getRankedVoicesForAccent(targetAccent).length === 0) {
+            return false;
+        }
+        return true;
+    }
+
+    function splitTextForOnlineTts(rawText, maxLen = 155) {
+        const clean = normalizeTextForSpeech(rawText) || String(rawText || '').trim();
+        if (!clean) return [];
+        if (clean.length <= maxLen) return [clean];
+        const parts = clean.split(/(?<=[.!?;,])\s+/).filter(Boolean);
+        /** @type {string[]} */
+        const chunks = [];
+        let buf = '';
+        const pushBuf = () => {
+            if (buf.trim()) chunks.push(buf.trim());
+            buf = '';
+        };
+        for (const p of parts) {
+            if (p.length <= maxLen) {
+                if ((buf + ' ' + p).trim().length <= maxLen) {
+                    buf = (buf ? buf + ' ' + p : p);
+                } else {
+                    pushBuf();
+                    buf = p;
+                }
+            } else {
+                pushBuf();
+                const words = p.split(/\s+/);
+                for (const w of words) {
+                    if ((buf + ' ' + w).trim().length <= maxLen) {
+                        buf = (buf ? buf + ' ' + w : w);
+                    } else {
+                        pushBuf();
+                        buf = w;
+                    }
+                }
+            }
+        }
+        pushBuf();
+        return chunks;
+    }
+
+    function buildOnlineTtsUrls(chunk, targetAccent = 'US') {
+        const q = encodeURIComponent(chunk);
+        const youdaoType = targetAccent === 'UK' ? 1 : 2;
+        const gTl = targetAccent === 'UK' ? 'en-GB' : 'en-US';
+        return [
+            `https://dict.youdao.com/dictvoice?audio=${q}&type=${youdaoType}`,
+            `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${gTl}&q=${q}`
+        ];
+    }
+
+    async function playOnlineTtsFallback(text, btn, rateOverride = null, targetAccent = 'US', reqSeq = speakRequestSeq, waitForEnd = false) {
+        const normalized = normalizeTextForSpeech(text) || String(text || '').trim();
+        if (!normalized || reqSeq !== speakRequestSeq || navigator.onLine === false) {
+            if (reqSeq === speakRequestSeq) clearSpeakingState();
+            return false;
+        }
+        if (!normalized.includes(' ') && normalized.length <= 26) {
+            const dictOk = await tryPlayDictionaryMp3(normalized, btn, rateOverride, targetAccent, reqSeq, waitForEnd);
+            if (dictOk) return true;
+        }
+        const chunks = splitTextForOnlineTts(normalized, 155);
+        if (!chunks.length) {
+            if (reqSeq === speakRequestSeq) clearSpeakingState();
+            return false;
+        }
+        let anyPlayed = false;
+        for (let ci = 0; ci < chunks.length; ci++) {
+            if (reqSeq !== speakRequestSeq) return anyPlayed;
+            const urls = buildOnlineTtsUrls(chunks[ci], targetAccent);
+            const mustWaitChunk = waitForEnd || ci < chunks.length - 1;
+            let chunkPlayed = false;
+            for (const url of urls) {
+                if (reqSeq !== speakRequestSeq) return anyPlayed;
+                chunkPlayed = await playAudioUrlWithGuard(url, btn, rateOverride, reqSeq, mustWaitChunk);
+                if (chunkPlayed) break;
+            }
+            if (!chunkPlayed) break;
+            anyPlayed = true;
+        }
+        if (!anyPlayed && reqSeq === speakRequestSeq) clearSpeakingState();
+        return anyPlayed;
+    }
+
     function speakViaWebSpeech(text, btn, rateOverride = null, langOverride = null, reqSeq = speakRequestSeq, _isRetry = false, _alreadyCancelled = false) {
         if (reqSeq !== speakRequestSeq) return;
-        if (!window.speechSynthesis) {
-            clearSpeakingState();
+        const targetAccent = resolveTargetAccent(langOverride);
+        if (!hasUsableEnglishWebSpeech(targetAccent)) {
+            if (navigator.onLine !== false) {
+                playOnlineTtsFallback(text, btn, rateOverride, targetAccent, reqSeq, false).catch(() => { });
+            } else {
+                clearSpeakingState();
+            }
             return;
         }
         ensurePlaybackAudioSession();
         stopActiveAudioPlayback();
         const didCancel = _alreadyCancelled ? true : safeCancelSpeech();
-        const targetAccent = resolveTargetAccent(langOverride);
         const langTag = targetAccent === 'UK' ? 'en-GB' : 'en-US';
         const utterance = new SpeechSynthesisUtterance(text);
         const exact = _isRetry ? null : pickBestVoiceForAccent(targetAccent);
@@ -6530,6 +7116,7 @@ document.addEventListener('DOMContentLoaded', () => {
         activeUtterancePool.add(utterance);
         utterance.onstart = () => {
             started = true;
+            webSpeechConsecutiveFails = 0;
             if (startWatchdog) {
                 clearTimeout(startWatchdog);
                 startWatchdog = null;
@@ -6553,6 +7140,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             cleanup();
+            if (!started && reqSeq === speakRequestSeq) {
+                webSpeechConsecutiveFails++;
+                if (navigator.onLine !== false) {
+                    playOnlineTtsFallback(text, btn, rateOverride, targetAccent, reqSeq, false).catch(() => { });
+                }
+            }
         };
 
         const dispatch = () => {
@@ -6578,8 +7171,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     try { window.speechSynthesis.cancel(); } catch (_) { }
                     cleanup();
+                    webSpeechConsecutiveFails++;
+                    if (navigator.onLine !== false) {
+                        playOnlineTtsFallback(text, btn, rateOverride, targetAccent, reqSeq, false).catch(() => { });
+                    }
                 }
-            }, 750);
+            }, isAndroidDevice ? 1250 : 800);
 
             try {
                 if (window.speechSynthesis) {
@@ -6639,7 +7236,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return audioUrl || null;
     }
 
-    async function playAudioUrlWithGuard(audioUrl, btn, rateOverride = null, reqSeq = speakRequestSeq) {
+    async function playAudioUrlWithGuard(audioUrl, btn, rateOverride = null, reqSeq = speakRequestSeq, waitForEnd = false) {
         if (!audioUrl || reqSeq !== speakRequestSeq) return false;
         ensurePlaybackAudioSession();
         let duckReleased = false;
@@ -6674,7 +7271,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const targetRate = (typeof rateOverride === 'number' && rateOverride >= 0.4 && rateOverride <= 2.0)
                 ? rateOverride
                 : speechRateScale;
-            const clampedRate = Math.min(1.15, Math.max(0.75, Number(targetRate.toFixed(2))));
+            const clampedRate = Math.min(1.3, Math.max(0.55, Number(targetRate.toFixed(2))));
             const applyRate = () => {
                 try { if (myTok === audioElToken) audio.playbackRate = clampedRate; } catch (_) { }
             };
@@ -6692,7 +7289,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     applyRate();
                     htmlAudioUnlocked = true;
                     htmlAudioNeedsReunlock = false;
-                    finish(true);
+                    if (!waitForEnd) finish(true);
                 };
                 audio.onended = () => {
                     clearGuardTimer();
@@ -6728,11 +7325,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     releaseDuck();
                     clearSpeakingState();
                     finish(false);
-                }, 2600);
+                }, 3800);
 
                 audio.src = audioUrl;
                 applyRate();
-                if (btn) setSpeakingState(btn, 3200);
+                if (btn) setSpeakingState(btn, 3600);
                 if (reqSeq !== speakRequestSeq || myTok !== audioElToken) {
                     clearGuardTimer();
                     releaseDuck();
@@ -6757,13 +7354,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    async function tryPlayDictionaryMp3(wordText, btn, rateOverride = null, accentOverride = null, reqSeq = speakRequestSeq) {
+    async function tryPlayDictionaryMp3(wordText, btn, rateOverride = null, accentOverride = null, reqSeq = speakRequestSeq, waitForEnd = false) {
         const clean = String(wordText || '').trim().toLowerCase();
         const targetAccent = accentOverride || preferredAccent;
         if (!clean || /\s/.test(clean) || clean.length > 26 || navigator.onLine === false) return false;
         const audioUrl = await fetchDictionaryAudioUrl(clean, targetAccent, 1100);
         if (!audioUrl || reqSeq !== speakRequestSeq) return false;
-        return playAudioUrlWithGuard(audioUrl, btn, rateOverride, reqSeq);
+        return playAudioUrlWithGuard(audioUrl, btn, rateOverride, reqSeq, waitForEnd);
     }
 
     /** Silently warm dictionary audio cache for upcoming card/lesson words when human MP3 is enabled. */
@@ -6812,9 +7409,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function dispatchImmediateTileSpeech(text, accent) {
-        if (!window.speechSynthesis || isSoundMuted) {
+        if (isSoundMuted) {
             wbTileSpeaking = false;
             wbTileSessionActive = false;
+            return;
+        }
+        const targetAccent = accent || resolveTargetAccent(null);
+        if (!hasUsableEnglishWebSpeech(targetAccent)) {
+            wbTileSpeaking = false;
+            wbTileSessionActive = false;
+            if (navigator.onLine !== false) {
+                playOnlineTtsFallback(text, null, null, targetAccent, ++speakRequestSeq, false).catch(() => { });
+            }
             return;
         }
         ensurePlaybackAudioSession();
@@ -6840,7 +7446,6 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const synth = window.speechSynthesis;
             if (synth.paused) synth.resume();
-            const targetAccent = accent || resolveTargetAccent(null);
             const langTag = targetAccent === 'UK' ? 'en-GB' : 'en-US';
             const preferredVoice = pickBestVoiceForAccent(targetAccent, false) || pickBestVoiceForAccent(targetAccent, true);
             const utterance = new SpeechSynthesisUtterance(text);
@@ -6871,9 +7476,18 @@ document.addEventListener('DOMContentLoaded', () => {
     function speakWordBankTile(text) {
         if (!text || isSoundMuted) return;
         const clean = String(text).replace(/^[\s"'(]+|[\s"')?!.,;:]+$/g, '').trim();
-        if (!clean || !window.speechSynthesis) return;
-        OxSpeechRec.stop(true);
+        if (!clean) return;
+        OxSmartSpeech.stop(true);
+        if (typeof OxLocalSpeechAI !== 'undefined') OxLocalSpeechAI.stop(true);
         wakeUpEngines(true);
+
+        const targetAccent = resolveTargetAccent(null);
+        if (!hasUsableEnglishWebSpeech(targetAccent)) {
+            if (navigator.onLine !== false) {
+                playOnlineTtsFallback(clean, null, null, targetAccent, ++speakRequestSeq, false).catch(() => { });
+            }
+            return;
+        }
 
         const synth = window.speechSynthesis;
         let hadActiveSpeech = false;
@@ -6892,7 +7506,6 @@ document.addEventListener('DOMContentLoaded', () => {
         // Invalidate pending async speakWordOverride fetches so old sentence audio never interrupts taps
         speakRequestSeq++;
 
-        const targetAccent = resolveTargetAccent(null);
         // iOS/iPadOS Safari requires synchronous speak() inside the user gesture; Chromium needs ~18ms after cancel()
         if (hadActiveSpeech && !isAppleTouchDevice) {
             wbTileStartDelayTimer = setTimeout(() => {
@@ -6914,11 +7527,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function speakSentenceAsync(text, btn = null, opts = {}) {
         const normalized = normalizeTextForSpeech(text);
         if (!normalized || (opts.isCancelled && opts.isCancelled())) return Promise.resolve(false);
-        OxSpeechRec.stop(true);
-        if (!window.speechSynthesis) {
-            clearSpeakingState();
-            return Promise.resolve(false);
-        }
+        OxSmartSpeech.stop(true);
+        if (typeof OxLocalSpeechAI !== 'undefined') OxLocalSpeechAI.stop(true);
 
         ensurePlaybackAudioSession();
         SoundFX.resumeIfNeeded();
@@ -6929,12 +7539,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const targetAccent = resolveTargetAccent(opts.accent || null);
         const langTag = targetAccent === 'UK' ? 'en-GB' : 'en-US';
-        const initialVoice = opts.voice || pickBestVoiceForAccent(targetAccent);
         const rawRate = (typeof opts.rate === 'number' && opts.rate >= 0.4 && opts.rate <= 2.0)
             ? opts.rate
             : (0.94 * speechRateScale);
         const safeRate = Math.min(1.6, Math.max(0.5, Number(rawRate.toFixed(2))));
         const safePitch = (typeof opts.pitch === 'number' && opts.pitch >= 0.5 && opts.pitch <= 1.8) ? opts.pitch : 1.0;
+
+        if (!hasUsableEnglishWebSpeech(targetAccent)) {
+            if (navigator.onLine !== false) {
+                return playOnlineTtsFallback(normalized, btn, safeRate, targetAccent, reqSeq, true);
+            }
+            clearSpeakingState();
+            return Promise.resolve(false);
+        }
+        const initialVoice = opts.voice || pickBestVoiceForAccent(targetAccent);
 
         return new Promise((resolve) => {
             let settled = false;
@@ -7021,6 +7639,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 utterance.onstart = () => {
                     started = true;
+                    webSpeechConsecutiveFails = 0;
                     if (startWatchdog) {
                         clearTimeout(startWatchdog);
                         startWatchdog = null;
@@ -7040,6 +7659,17 @@ document.addEventListener('DOMContentLoaded', () => {
                         } catch (_) { }
                         attemptSpeak(null, true, false);
                         return;
+                    }
+                    if (!started && !settled && reqSeq === speakRequestSeq && !(opts.isCancelled && opts.isCancelled())) {
+                        webSpeechConsecutiveFails++;
+                        if (navigator.onLine !== false) {
+                            if (startWatchdog) { clearTimeout(startWatchdog); startWatchdog = null; }
+                            if (currentUtterance) { activeUtterancePool.delete(currentUtterance); currentUtterance = null; }
+                            playOnlineTtsFallback(normalized, btn, safeRate, targetAccent, reqSeq, true)
+                                .then(ok => finish(ok))
+                                .catch(() => finish(false));
+                            return;
+                        }
                     }
                     finish(false);
                 };
@@ -7068,9 +7698,17 @@ document.addEventListener('DOMContentLoaded', () => {
                             attemptSpeak(null, true, false);
                         } else {
                             try { window.speechSynthesis.cancel(); } catch (_) { }
-                            finish(false);
+                            webSpeechConsecutiveFails++;
+                            if (navigator.onLine !== false) {
+                                if (currentUtterance) { activeUtterancePool.delete(currentUtterance); currentUtterance = null; }
+                                playOnlineTtsFallback(normalized, btn, safeRate, targetAccent, reqSeq, true)
+                                    .then(ok => finish(ok))
+                                    .catch(() => finish(false));
+                            } else {
+                                finish(false);
+                            }
                         }
-                    }, 850);
+                    }, isAndroidDevice ? 1250 : 850);
 
                     try {
                         if (window.speechSynthesis.paused) window.speechSynthesis.resume();
@@ -7102,7 +7740,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isSoundMuted && !isManual) return;
         const clean = String(text).trim();
         if (!clean) return;
-        OxSpeechRec.stop(true);
+        OxSmartSpeech.stop(true);
+        if (typeof OxLocalSpeechAI !== 'undefined') OxLocalSpeechAI.stop(true);
 
         const rateOverride = opts && typeof opts.rate === 'number' ? opts.rate : null;
         const langOverride = opts && typeof opts.lang === 'string' ? opts.lang : null;
@@ -7118,7 +7757,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const dictCacheKey = `${clean.toLowerCase()}|${targetAccent}`;
         const hasSyncAudioUrl = Boolean(preferHumanAudio && !clean.includes(' ') && navigator.onLine !== false && typeof audioUrlCache.get(dictCacheKey) === 'string' && audioUrlCache.get(dictCacheKey));
-        if (preferHumanAudio && !hasSyncAudioUrl && navigator.onLine !== false && !clean.includes(' ')) {
+        if ((preferHumanAudio || !hasUsableEnglishWebSpeech(targetAccent)) && !hasSyncAudioUrl && navigator.onLine !== false) {
             unlockHtmlAudioSync();
         }
 
@@ -7199,7 +7838,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     function renderQuizQuestion() {
-        OxSpeechRec.stop(true);
+        OxSmartSpeech.stop(true);
         if (!quizSession) return;
         const isBlitzFinished = quizSession.mode === 'blitz' && quizSession.forceFinishBlitz;
         if (isBlitzFinished || quizSession.currentIndex >= quizSession.indices.length) {
@@ -7491,7 +8130,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const micBtn = /** @type {HTMLButtonElement|null} */ ($('btn-quiz-mic'));
             const micLabel = $('quiz-mic-label');
             const transcriptEl = $('quiz-speak-transcript');
+            const meterEl = /** @type {HTMLElement|null} */ ($('quiz-speak-meter'));
+            const enginePillEl = /** @type {HTMLElement|null} */ ($('quiz-speak-engine-pill'));
             const skipBtn = /** @type {HTMLButtonElement|null} */ ($('btn-quiz-speak-skip'));
+            syncSpeakMeterAndPill(meterEl, enginePillEl, 'idle', 0);
 
             const dispTokens = String(speakTarget.en || correctWord.word).trim().split(/\s+/).filter(Boolean);
             if (tokensEl) {
@@ -7526,10 +8168,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (skipBtn) {
                 skipBtn.onclick = () => {
                     if (!quizSession || quizAnswered || quizSession.speakResolved) return;
-                    OxSpeechRec.stop(true);
+                    OxSmartSpeech.stop(true);
+                    syncSpeakMeterAndPill(meterEl, enginePillEl, 'idle', 0);
                     quizSession.speakResolved = true;
                     if (micBtn) {
-                        micBtn.classList.remove('is-starting', 'is-listening');
+                        micBtn.classList.remove('is-starting', 'is-loading', 'is-listening', 'is-processing');
                         micBtn.setAttribute('aria-pressed', 'false');
                         micBtn.disabled = true;
                     }
@@ -7543,15 +8186,31 @@ document.addEventListener('DOMContentLoaded', () => {
                 const qIdxSnap = quizSession.currentIndex;
                 micBtn.onclick = () => {
                     if (!quizSession || quizSession !== sessionSnap || quizSession.currentIndex !== qIdxSnap || quizAnswered || sessionSnap.speakResolved) return;
-                    if (OxSpeechRec.getState() === 'listening' || OxSpeechRec.getState() === 'starting') {
-                        OxSpeechRec.stop(false);
+                    const curSt = OxSmartSpeech.getState();
+                    if (curSt === 'listening' || curSt === 'starting' || curSt === 'loading' || curSt === 'processing') {
+                        OxSmartSpeech.stop(curSt !== 'listening');
                         return;
                     }
-                    OxSpeechRec.start({
+                    OxSmartSpeech.start({
                         targetEn: speakTarget.en,
+                        onEngineSwitch() {
+                            syncSpeakMeterAndPill(meterEl, enginePillEl, 'idle', 0);
+                        },
                         onStateChange(st) {
                             if (quizSession !== sessionSnap || quizSession.currentIndex !== qIdxSnap) return;
                             syncMicButtonState(micBtn, micLabel, st, 'แตะเพื่อพูด', Boolean(sessionSnap.speakResolved));
+                            syncSpeakMeterAndPill(meterEl, enginePillEl, st, 0);
+                        },
+                        onLevel(lvl) {
+                            if (quizSession !== sessionSnap || quizSession.currentIndex !== qIdxSnap) return;
+                            syncSpeakMeterAndPill(meterEl, enginePillEl, 'listening', lvl);
+                        },
+                        onStatusText(statusTxt) {
+                            if (quizSession !== sessionSnap || quizSession.currentIndex !== qIdxSnap || quizAnswered || sessionSnap.speakResolved) return;
+                            if (transcriptEl) {
+                                transcriptEl.classList.remove('is-pass', 'is-retry', 'is-error');
+                                transcriptEl.textContent = statusTxt;
+                            }
                         },
                         onInterim(interimText) {
                             if (quizSession !== sessionSnap || quizSession.currentIndex !== qIdxSnap || quizAnswered || sessionSnap.speakResolved) return;
@@ -7615,8 +8274,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         },
                         onError({ code, message, consecutiveAborts }) {
                             if (quizSession !== sessionSnap || quizSession.currentIndex !== qIdxSnap || quizAnswered || sessionSnap.speakResolved) return;
-                            micBtn.classList.remove('is-starting', 'is-listening');
+                            micBtn.classList.remove('is-starting', 'is-loading', 'is-listening', 'is-processing');
                             micBtn.setAttribute('aria-pressed', 'false');
+                            syncSpeakMeterAndPill(meterEl, enginePillEl, 'idle', 0);
                             if (micLabel) micLabel.textContent = 'แตะเพื่อพูด';
                             const isFatalMic = code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' || code === 'not-supported' || code === 'start-timeout' || (code === 'aborted' && (consecutiveAborts || 0) >= 2);
                             if (isFatalMic) {
@@ -15255,8 +15915,8 @@ document.addEventListener('DOMContentLoaded', () => {
     isAvailable: isSpeechRecAvailable,
     getUnavailableReason: () => getSpeechRecSupport().message,
     evaluate: evaluateSpokenSentence,
-    stop: () => OxSpeechRec.stop(true),
-    getState: () => OxSpeechRec.getState()
+    stop: () => OxSmartSpeech.stop(true),
+    getState: () => OxSmartSpeech.getState()
   };
 
   function gradeLessonTextAnswer(userText, expectedVariants, isThai = false, allowTypo = false) {
@@ -16585,7 +17245,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let lessonTransitionTimer = 0;
   function transitionToNextLessonStep() {
     if (!activeLesson || activeLesson._isTransitioning) return;
-    OxSpeechRec.stop(true);
+    OxSmartSpeech.stop(true);
     activeLesson._isTransitioning = true;
     safeCancelSpeech();
     stopActiveAudioPlayback();
@@ -17204,11 +17864,13 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
         <div class="lesson-speak-stage">
           <div class="speak-mic-stage">
+            <span class="speak-engine-pill" hidden>AI บนเครื่อง</span>
             <button type="button" class="lesson-mic-btn${step.passed ? ' is-passed' : ''}" aria-pressed="false" ${step.passed ? 'disabled' : ''}>
               <span class="mic-pulse-ring" aria-hidden="true"></span>
               <span class="mic-btn-ico" aria-hidden="true">${oxIcon('mic', 22)}</span>
               <span class="mic-btn-label">${step.passed ? 'พูดผ่านแล้ว ✓' : 'แตะเพื่อพูด (กด Space)'}</span>
             </button>
+            <div class="speak-ai-meter" hidden aria-hidden="true"><span class="speak-ai-meter-fill"></span></div>
             <div class="speak-live-transcript${transcriptCls}" aria-live="polite">${initialTranscript}</div>
             <div class="speak-retry-hint"${step.attempts > 0 && !step.passed && leftAtt > 0 ? '' : ' hidden'}>${step.attempts > 0 && !step.passed && leftAtt > 0 ? `เกือบได้แล้ว! ความแม่นยำ ${step.lastEval?.accuracy ?? 0}% — ลองพูดอีกครั้งนะ (เหลือ ${leftAtt} ครั้ง)` : ''}</div>
           </div>
@@ -17220,8 +17882,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const micBtn = /** @type {HTMLButtonElement|null} */ (body.querySelector('.lesson-mic-btn'));
       const micLabel = body.querySelector('.mic-btn-label');
       const transcriptEl = body.querySelector('.speak-live-transcript');
+      const meterEl = /** @type {HTMLElement|null} */ (body.querySelector('.speak-ai-meter'));
+      const enginePillEl = /** @type {HTMLElement|null} */ (body.querySelector('.speak-engine-pill'));
       const retryHintEl = /** @type {HTMLElement|null} */ (body.querySelector('.speak-retry-hint'));
       const tokenEls = body.querySelectorAll('.speak-word-tok');
+      syncSpeakMeterAndPill(meterEl, enginePillEl, 'idle', 0);
 
       spkBtn?.addEventListener('click', () => speakWordOverride(step.targetEn, true, spkBtn));
       slowBtn?.addEventListener('click', () => speakWordOverride(step.targetEn, true, slowBtn, { rate: 0.62 }));
@@ -17236,15 +17901,31 @@ document.addEventListener('DOMContentLoaded', () => {
         const lessonSnap = activeLesson;
         micBtn.addEventListener('click', () => {
           if (!activeLesson || activeLesson !== lessonSnap || activeLesson.queue[activeLesson.index] !== step || activeLesson.awaitingNext || step.passed) return;
-          if (OxSpeechRec.getState() === 'listening' || OxSpeechRec.getState() === 'starting') {
-            OxSpeechRec.stop(false);
+          const curSt = OxSmartSpeech.getState();
+          if (curSt === 'listening' || curSt === 'starting' || curSt === 'loading' || curSt === 'processing') {
+            OxSmartSpeech.stop(curSt !== 'listening');
             return;
           }
-          OxSpeechRec.start({
+          OxSmartSpeech.start({
             targetEn: step.targetEn,
+            onEngineSwitch() {
+              syncSpeakMeterAndPill(meterEl, enginePillEl, 'idle', 0);
+            },
             onStateChange(st) {
               if (!activeLesson || activeLesson !== lessonSnap || activeLesson.queue[activeLesson.index] !== step) return;
               syncMicButtonState(micBtn, micLabel, st, 'แตะเพื่อพูด (กด Space)', Boolean(step.passed));
+              syncSpeakMeterAndPill(meterEl, enginePillEl, st, 0);
+            },
+            onLevel(lvl) {
+              if (!activeLesson || activeLesson !== lessonSnap || activeLesson.queue[activeLesson.index] !== step) return;
+              syncSpeakMeterAndPill(meterEl, enginePillEl, 'listening', lvl);
+            },
+            onStatusText(statusTxt) {
+              if (!activeLesson || activeLesson !== lessonSnap || activeLesson.queue[activeLesson.index] !== step || activeLesson.awaitingNext) return;
+              if (transcriptEl) {
+                transcriptEl.classList.remove('is-pass', 'is-retry', 'is-error');
+                transcriptEl.textContent = statusTxt;
+              }
             },
             onInterim(interimText) {
               if (!activeLesson || activeLesson !== lessonSnap || activeLesson.queue[activeLesson.index] !== step || activeLesson.awaitingNext) return;
@@ -17325,8 +18006,9 @@ document.addEventListener('DOMContentLoaded', () => {
             },
             onError({ code, message, consecutiveAborts }) {
               if (!activeLesson || activeLesson !== lessonSnap || activeLesson.queue[activeLesson.index] !== step || activeLesson.awaitingNext) return;
-              micBtn.classList.remove('is-starting', 'is-listening');
+              micBtn.classList.remove('is-starting', 'is-loading', 'is-listening', 'is-processing');
               micBtn.setAttribute('aria-pressed', 'false');
+              syncSpeakMeterAndPill(meterEl, enginePillEl, 'idle', 0);
               if (micLabel && !step.passed) micLabel.textContent = 'แตะเพื่อพูด (กด Space)';
               const isFatalMic = code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' || code === 'not-supported' || code === 'start-timeout' || (code === 'aborted' && (consecutiveAborts || 0) >= 2);
               if (isFatalMic) {
@@ -17787,7 +18469,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function swapSpeakingStepToReading(step) {
     if (!activeLesson || !step) return;
-    OxSpeechRec.stop(true);
+    OxSmartSpeech.stop(true);
     if (activeLesson.queue[activeLesson.index] !== step) return;
     for (let q = activeLesson.index + 1; q < activeLesson.queue.length; q++) {
       const fut = activeLesson.queue[q];
@@ -17803,7 +18485,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!activeLesson || activeLesson.awaitingNext) return;
     const step = activeLesson.queue[activeLesson.index];
     if (!step || step.isIntro) return;
-    OxSpeechRec.stop(true);
+    OxSmartSpeech.stop(true);
 
     // "ตอนนี้ไม่สะดวกพูด": swap speaking exercise to reading exercise without penalty!
     if (isSkip && step.type === 'speak_repeat') {
@@ -18079,7 +18761,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function finishActiveLesson() {
     if (!activeLesson || activeLesson.completed) return;
-    OxSpeechRec.stop(true);
+    OxSmartSpeech.stop(true);
     activeLesson.completed = true;
     const { stage, unit } = activeLesson;
     const lessonMode = activeLesson.mode || 'normal';
@@ -18375,7 +19057,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const lessonExitModal = $('lesson-exit-modal');
   function openLessonExitConfirm() {
-    OxSpeechRec.stop(true);
+    OxSmartSpeech.stop(true);
     if (!lessonExitModal) {
       SoundFX.popClose();
       activeLesson = null;
@@ -18397,7 +19079,7 @@ document.addEventListener('DOMContentLoaded', () => {
     SoundFX.tick();
   });
   $('btn-lesson-exit-confirm')?.addEventListener('click', () => {
-    OxSpeechRec.stop(true);
+    OxSmartSpeech.stop(true);
     closeLessonExitConfirm();
     flushTileSpeechQueue(true);
     SoundFX.popClose();
@@ -18409,7 +19091,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   $('btn-lesson-exit')?.addEventListener('click', () => {
-    OxSpeechRec.stop(true);
+    OxSmartSpeech.stop(true);
     if (activeLesson && !activeLesson.completed && activeLesson.answeredUnique > 0) {
       openLessonExitConfirm();
       return;
@@ -19384,19 +20066,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const sel = /** @type {HTMLSelectElement|null} */ ($(selId));
       if (!sel) return;
       const ranked = getRankedVoicesForAccent(accent);
-      const isGoogleLocked = ranked.length === 1 && /google us english/i.test(String(ranked[0]?.voice?.name || ''));
-      if (isGoogleLocked) {
-        const item = ranked[0];
-        const uri = item.voice.voiceURI || item.voice.name;
-        const shortName = item.voice.name.replace(/^Microsoft\s+/i, '');
-        sel.innerHTML = `<option value="${escapeHtml(uri)}">${escapeHtml(`${shortName} [${item.lang}] · ${item.badge}`)}</option>`;
-        sel.value = uri;
-        return;
-      }
       const best = ranked[0];
       const autoLabel = best
         ? `อัตโนมัติ (แนะนำ: ${best.voice.name.replace(/^Microsoft\s+/i, '').slice(0, 34)} · ${best.badge})`
-        : 'อัตโนมัติ (ตามค่าเริ่มต้นของอุปกรณ์)';
+        : 'อัตโนมัติ (ใช้เสียงออนไลน์สำรองอัตโนมัติ)';
       const curVal = preferredVoiceUris[accent] || '';
       const opts = [`<option value="">${escapeHtml(autoLabel)}</option>`];
       ranked.forEach(item => {
@@ -19413,16 +20086,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const hintEl = $('prof-voice-hint');
     if (hintEl) {
-      const hasGoogleUs = Boolean(findGoogleUsVoice());
-      if (hasGoogleUs) {
-        hintEl.textContent = '✓ ใช้เสียง Google US English เป็นเสียงหลักเพื่อความชัดเจนและฟังง่ายที่สุด (มีเสียงสำรองอัตโนมัติบนอุปกรณ์ที่ไม่มี Google Voice)';
+      const rankedUs = getRankedVoicesForAccent('US');
+      const rankedUk = getRankedVoicesForAccent('UK');
+      if (rankedUs.length === 0 && rankedUk.length === 0) {
+        hintEl.textContent = '🌐 ไม่พบเสียงภาษาอังกฤษในเครื่อง — ระบบใช้เสียงเจ้าของภาษาออนไลน์สำรองให้อัตโนมัติ (รองรับทั้ง ROM จีนและอุปกรณ์ทั่วไป)';
       } else {
-        const bestUs = getRankedVoicesForAccent('US')[0];
-        const bestUk = getRankedVoicesForAccent('UK')[0];
+        const bestUs = rankedUs[0];
+        const bestUk = rankedUk[0];
         const hasHighQuality = (bestUs && bestUs.score >= 290) || (bestUk && bestUk.score >= 290);
         hintEl.textContent = hasHighQuality
-          ? '✓ พบเสียง Neural / Natural คุณภาพสูงบนอุปกรณ์นี้แล้ว (ใช้งานอัตโนมัติ)'
-          : 'ใช้เสียงในเครื่องเป็นตัวสำรอง — หากใช้ Chrome หรือ Edge จะมีเสียง Google US English ที่ฟังชัดเจนยิ่งขึ้น';
+          ? '✓ พบเสียง Neural / Google คุณภาพสูงแยกสำเนียง US และ UK บนอุปกรณ์นี้แล้ว (พร้อมเสียงออนไลน์สำรองอัตโนมัติ)'
+          : '✓ ใช้เสียงในเครื่องที่เหมาะกับแต่ละสำเนียง (พร้อมเสียงออนไลน์สำรองอัตโนมัติหากเสียงในเครื่องไม่ทำงาน)';
       }
     }
   }
@@ -19523,6 +20197,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setSwitch('more-human-audio-btn', preferHumanAudio);
 
     syncSpeechRateUI();
+    syncSpeechEngineUI();
     populateVoicePickerOptions();
 
     const themePills = $('more-theme-pills');
@@ -20056,6 +20731,22 @@ document.addEventListener('DOMContentLoaded', () => {
     SoundFX.tick();
     showToast(`ความเร็วเสียงพูด: ${applied}x`);
   });
+  $('more-speech-engine-group')?.addEventListener('click', (e) => {
+    if (!(e.target instanceof Element)) return;
+    const btn = e.target.closest('.comfort-seg-btn[data-speech-engine]');
+    if (!(btn instanceof HTMLElement)) return;
+    const nextEngine = btn.dataset.speechEngine || 'auto';
+    setSpeechEngineMode(nextEngine);
+    syncSpeechEngineUI();
+    SoundFX.tick();
+    /** @type {Record<string, string>} */
+    const labels = {
+      auto: 'อัตโนมัติ (สลับเป็น AI บนเครื่องเมื่อไมค์ระบบไม่รองรับ)',
+      native: 'ไมค์ระบบของเบราว์เซอร์',
+      'local-ai': 'AI รับเสียงบนเครื่อง (รองรับ ROM จีนและทุกอุปกรณ์)'
+    };
+    showToast(`ระบบรับเสียงพูด: ${labels[nextEngine] || nextEngine}`);
+  });
   $('btn-test-speech-rate')?.addEventListener('click', (e) => {
     const btn = /** @type {Element|null} */ (e.currentTarget instanceof Element ? e.currentTarget : null);
     speakSentenceAsync('Oxford three thousand helps you speak naturally every day.', btn, { rate: speechRateScale });
@@ -20120,7 +20811,7 @@ document.addEventListener('DOMContentLoaded', () => {
       audioUrlCache.clear();
       if ('caches' in window) {
         const keys = await caches.keys();
-        await Promise.all(keys.map(k => caches.delete(k)));
+        await Promise.all(keys.filter(k => k !== 'transformers-cache').map(k => caches.delete(k)));
       }
       if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
         navigator.serviceWorker.getRegistrations()
@@ -20692,6 +21383,20 @@ document.addEventListener('DOMContentLoaded', () => {
     getLearnState: () => JSON.parse(JSON.stringify(learnState)),
     startLessonStage: (stageId, opts) => startLessonByStageId(stageId, opts),
     getDialoguePoolStats: () => Object.fromEntries(Object.entries(OX_DIALOGUES_BY_TOPIC).map(([k, v]) => [k, v.length])),
+    getSpeechDiagnostics: () => ({
+      engineMode: speechEngineMode,
+      localAiSticky,
+      usingLocalAI: OxSmartSpeech.isUsingLocalAI(),
+      localAiSupported: OxLocalSpeechAI.isSupported(),
+      localAiReady: OxLocalSpeechAI.isModelReady(),
+      localAiModel: OxLocalSpeechAI.getLoadedModel(),
+      webSpeechFails: webSpeechConsecutiveFails,
+      hasUsableUs: hasUsableEnglishWebSpeech('US'),
+      hasUsableUk: hasUsableEnglishWebSpeech('UK'),
+      onlineTtsSampleUs: buildOnlineTtsUrls('hello world', 'US'),
+      onlineTtsSampleUk: buildOnlineTtsUrls('hello world', 'UK')
+    }),
+    transcribeTestAudio: (pcmFloat32) => OxLocalSpeechAI.transcribeBuffer(pcmFloat32),
     getFreshnessStats: () => {
       ensureLearnFreshnessSynced();
       return {
