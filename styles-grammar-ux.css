@@ -1,0 +1,3484 @@
+/* =========================================================
+ * Oxflashcards — Grammar Academy 2.0, Real Exam, Speaking &
+ * Mobile-First Ergonomics Stylesheet (styles-grammar-ux.css)
+ * Modular stylesheet to keep styles.css < 512 KB permanently.
+ * Follows: ox-ux-ui, ox-motion, ox-optimization tokens.
+ * ========================================================= */
+
+/* =========================================================
+ * 0. Global Modal Stacking & Header Ergonomics Fix
+ * Ensures modals always render above #mobile-bottom-nav (z:90)
+ * and close button stays top-right on mobile.
+ * ========================================================= */
+.modal-overlay {
+    z-index: 260;
+    padding: 12px;
+}
+
+.ga-exam-modal-panel .wi-header,
+.ga-peek-panel .wi-header {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    width: 100%;
+    margin-bottom: 12px;
+}
+
+.wi-header > div:first-child {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.wi-header .dict-clear-btn {
+    flex: 0 0 auto;
+    min-width: 38px;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    touch-action: manipulation;
+}
+
+/* =========================================================
+ * MODULE A: Grammar Drill Summary, Stats & Review List
+ * ========================================================= */
+.ga-sum-hero {
+    text-align: center;
+    padding: 6px 0 12px;
+}
+
+.ga-sum-pct-num {
+    font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.1rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--text-main);
+}
+
+.ga-sum-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 16px 0 18px;
+}
+
+.ga-sum-stat-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 12px 10px;
+    border-radius: 14px;
+    background: var(--surface-2, rgba(255, 255, 255, 0.72));
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+}
+
+body.dark-theme .ga-sum-stat-card {
+    background: rgba(15, 23, 42, 0.56);
+    border-color: rgba(148, 163, 184, 0.18);
+}
+
+.ga-sum-stat-card strong {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+.ga-sum-stat-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.ga-sum-breakdown {
+    margin-top: 16px;
+    text-align: left;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--surface-2, rgba(248, 250, 252, 0.78));
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+}
+
+body.dark-theme .ga-sum-breakdown {
+    background: rgba(15, 23, 42, 0.56);
+    border-color: rgba(148, 163, 184, 0.18);
+}
+
+.ga-sum-breakdown-head {
+    font-weight: 800;
+    font-size: 0.92rem;
+    margin-bottom: 10px;
+    color: var(--text-main);
+}
+
+.ga-sum-breakdown-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ga-sum-bd-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ga-sum-bd-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.ga-sum-bd-track {
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.22);
+    overflow: hidden;
+}
+
+.ga-sum-bd-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #3b82f6, #10b981);
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ga-sum-review-item {
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--surface-1, rgba(255, 255, 255, 0.86));
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.22));
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+body.dark-theme .ga-sum-review-item {
+    background: rgba(30, 41, 59, 0.72);
+    border-color: rgba(148, 163, 184, 0.2);
+}
+
+.ga-sum-review-item.is-wrong {
+    border-left: 3.5px solid #ef4444;
+}
+
+.ga-sum-review-item.is-ok {
+    border-left: 3.5px solid #10b981;
+}
+
+.ga-sum-rev-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.ga-sum-rev-q {
+    font-weight: 700;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    color: var(--text-main);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ga-sum-rev-spk {
+    flex: 0 0 auto;
+    min-width: 34px;
+    min-height: 34px;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.25));
+    background: var(--surface-2, rgba(248, 250, 252, 0.9));
+    color: var(--text-main);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ga-sum-rev-ans {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #059669;
+    line-height: 1.5;
+}
+
+body.dark-theme .ga-sum-rev-ans {
+    color: #34d399;
+}
+
+.ga-sum-rev-exp {
+    font-size: 0.85rem;
+    line-height: var(--lh-thai, 1.68);
+    color: var(--text-muted);
+}
+
+/* =========================================================
+ * MODULE B: Grammar Real Exam Mode (Modal, Exam Room, Report)
+ * ========================================================= */
+.ga-exam-launch-btn {
+    border-color: rgba(99, 102, 241, 0.34) !important;
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(37, 99, 235, 0.08)) !important;
+    color: #4338ca !important;
+    font-weight: 700 !important;
+}
+
+body.dark-theme .ga-exam-launch-btn {
+    border-color: rgba(129, 140, 248, 0.38) !important;
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.24), rgba(37, 99, 235, 0.18)) !important;
+    color: #c7d2fe !important;
+}
+
+/* Exam Setup Modal (Flex column so header & CTA footer are ALWAYS reachable) */
+.ga-exam-modal-panel {
+    width: min(580px, calc(100vw - 20px));
+    max-width: 580px;
+    max-height: calc(100dvh - 24px);
+    display: flex;
+    flex-direction: column;
+    padding: 18px 18px 14px;
+    border-radius: 22px;
+    overflow: hidden;
+    text-align: left;
+}
+
+.ga-exam-modal-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-right: 2px;
+}
+
+.ga-exam-bank-badge {
+    padding: 10px 13px;
+    border-radius: 13px;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(99, 102, 241, 0.1));
+    border: 1px solid rgba(59, 130, 246, 0.24);
+    font-size: 0.83rem;
+    font-weight: 600;
+    line-height: 1.58;
+    color: var(--text-main);
+    margin-bottom: 10px;
+}
+
+body.dark-theme .ga-exam-bank-badge {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.22), rgba(99, 102, 241, 0.2));
+    border-color: rgba(96, 165, 250, 0.3);
+}
+
+.ga-exam-modal-desc {
+    margin: 0 0 14px;
+    font-size: 0.85rem;
+    line-height: 1.62;
+    color: var(--text-muted);
+}
+
+.ga-exam-setup-group {
+    margin-bottom: 14px;
+}
+
+.ga-exam-setup-label {
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+}
+
+.ga-exam-preset-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.ga-exam-preset-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    text-align: left;
+    padding: 11px 13px;
+    min-height: 56px;
+    border-radius: 14px;
+    border: 1.5px solid var(--border-subtle, rgba(148, 163, 184, 0.28));
+    background: var(--surface-2, rgba(255, 255, 255, 0.84));
+    color: var(--text-main);
+    font-family: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: border-color 0.16s ease, background 0.16s ease, transform 0.14s ease;
+}
+
+body.dark-theme .ga-exam-preset-btn {
+    background: rgba(30, 41, 59, 0.72);
+    border-color: rgba(148, 163, 184, 0.24);
+}
+
+.ga-exam-preset-btn strong {
+    font-size: 0.86rem;
+    font-weight: 800;
+    line-height: 1.35;
+    color: var(--text-main);
+}
+
+.ga-exam-preset-btn span {
+    font-size: 0.76rem;
+    line-height: 1.45;
+    color: var(--text-muted);
+}
+
+.ga-exam-preset-btn.active {
+    border-color: #2563eb;
+    background: rgba(37, 99, 235, 0.1);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+}
+
+body.dark-theme .ga-exam-preset-btn.active {
+    border-color: #60a5fa;
+    background: rgba(37, 99, 235, 0.24);
+    box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.22);
+}
+
+.ga-exam-preset-btn:active {
+    transform: translateY(1px);
+}
+
+.ga-exam-timed-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface-2, rgba(248, 250, 252, 0.8));
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.22));
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--text-main);
+    cursor: pointer;
+}
+
+body.dark-theme .ga-exam-timed-toggle {
+    background: rgba(15, 23, 42, 0.56);
+    border-color: rgba(148, 163, 184, 0.2);
+}
+
+.ga-exam-timed-toggle input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #2563eb;
+    flex: 0 0 auto;
+}
+
+.ga-exam-history-wrap {
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface-2, rgba(248, 250, 252, 0.72));
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+}
+
+.ga-exam-history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.ga-exam-history-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.8rem;
+}
+
+.ga-exam-hist-title { font-weight: 700; color: var(--text-main); }
+.ga-exam-hist-meta { color: var(--text-muted); font-size: 0.75rem; }
+.ga-exam-hist-score { font-weight: 800; color: #2563eb; }
+body.dark-theme .ga-exam-hist-score { color: #60a5fa; }
+
+.ga-exam-modal-foot {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 12px;
+    margin-top: 8px;
+    border-top: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+}
+
+.ga-exam-modal-foot .btn {
+    min-height: 44px;
+    padding: 10px 18px;
+    font-weight: 700;
+}
+
+/* Exam Timer Pill */
+.ga-exam-timer {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    background: rgba(37, 99, 235, 0.1);
+    color: #1d4ed8;
+    border: 1px solid rgba(37, 99, 235, 0.22);
+    white-space: nowrap;
+}
+
+body.dark-theme .ga-exam-timer {
+    background: rgba(37, 99, 235, 0.22);
+    color: #93c5fd;
+    border-color: rgba(96, 165, 250, 0.3);
+}
+
+.ga-exam-timer.is-low,
+.ga-exam-timer.is-urgent {
+    background: rgba(239, 68, 68, 0.14);
+    color: #dc2626;
+    border-color: rgba(239, 68, 68, 0.34);
+}
+
+/* Exam Question Navigator (1..30) */
+.ga-exam-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto 12px;
+    padding: 10px 12px;
+    border-radius: 16px;
+    background: var(--surface-1, rgba(255, 255, 255, 0.78));
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+}
+
+body.dark-theme .ga-exam-nav {
+    background: rgba(15, 23, 42, 0.65);
+    border-color: rgba(148, 163, 184, 0.18);
+}
+
+.ga-exam-nav-btn {
+    position: relative;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 6px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border-subtle, rgba(148, 163, 184, 0.28));
+    background: var(--surface-2, rgba(248, 250, 252, 0.92));
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+    transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+}
+
+body.dark-theme .ga-exam-nav-btn {
+    background: rgba(30, 41, 59, 0.8);
+    border-color: rgba(148, 163, 184, 0.25);
+}
+
+.ga-exam-nav-btn.is-answered {
+    background: rgba(16, 185, 129, 0.14);
+    border-color: rgba(16, 185, 129, 0.48);
+    color: #047857;
+}
+
+body.dark-theme .ga-exam-nav-btn.is-answered {
+    background: rgba(16, 185, 129, 0.22);
+    color: #6ee7b7;
+}
+
+.ga-exam-nav-btn.is-current {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+}
+
+.ga-exam-nav-btn.is-flagged::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #f59e0b;
+}
+
+/* Exam Meta Pills, Passage Box & Error ID Segments */
+.ga-exam-meta-pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.ga-exam-style-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    background: rgba(99, 102, 241, 0.12);
+    color: #4338ca;
+    border: 1px solid rgba(99, 102, 241, 0.24);
+}
+
+body.dark-theme .ga-exam-style-pill {
+    background: rgba(99, 102, 241, 0.24);
+    color: #c7d2fe;
+}
+
+.ga-exam-passage-box {
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--surface-2, rgba(248, 250, 252, 0.88));
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.25));
+    border-left: 3.5px solid #6366f1;
+    margin-bottom: 14px;
+}
+
+body.dark-theme .ga-exam-passage-box {
+    background: rgba(15, 23, 42, 0.62);
+    border-color: rgba(148, 163, 184, 0.2);
+    border-left-color: #818cf8;
+}
+
+.ga-exam-passage-title {
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: #4338ca;
+    margin-bottom: 6px;
+}
+
+body.dark-theme .ga-exam-passage-title { color: #a5b4fc; }
+
+.ga-exam-passage-body {
+    font-size: 0.94rem;
+    line-height: 1.72;
+    color: var(--text-main);
+}
+
+.ga-exam-source-sentence {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(37, 99, 235, 0.06);
+    border: 1px dashed rgba(37, 99, 235, 0.28);
+    font-size: 0.96rem;
+    font-weight: 600;
+    line-height: 1.6;
+    margin-bottom: 12px;
+}
+
+.ga-exam-err-sentence {
+    line-height: 2.15;
+    font-size: 1rem;
+}
+
+.ga-err-plain {
+    color: var(--text-main);
+}
+
+.ga-err-seg {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    padding: 3px 8px;
+    margin: 2px 3px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(37, 99, 235, 0.3);
+    background: rgba(37, 99, 235, 0.07);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+body.dark-theme .ga-err-seg {
+    background: rgba(59, 130, 246, 0.16);
+    border-color: rgba(96, 165, 250, 0.36);
+}
+
+.ga-err-seg-lbl {
+    font-size: 0.72rem;
+    font-weight: 900;
+    color: #2563eb;
+    padding: 1px 5px;
+    border-radius: 6px;
+    background: rgba(37, 99, 235, 0.14);
+}
+
+body.dark-theme .ga-err-seg-lbl {
+    color: #93c5fd;
+    background: rgba(59, 130, 246, 0.28);
+}
+
+.ga-err-seg-text {
+    text-decoration: underline;
+    text-decoration-thickness: 1.8px;
+    text-underline-offset: 3px;
+}
+
+.ga-err-seg.is-selected {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+}
+
+.ga-err-seg.is-selected .ga-err-seg-lbl {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+
+/* Exam Bottom Actions Bar — ALWAYS respect HTML [hidden] attribute */
+.ga-exam-actions-bar[hidden],
+.ga-exam-nav[hidden],
+.ga-exam-timer[hidden] {
+    display: none !important;
+}
+
+.ga-exam-actions-bar:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+}
+
+.ga-exam-actions-bar .btn {
+    min-height: 44px;
+    padding: 9px 14px;
+    font-weight: 700;
+}
+
+.ga-exam-flag-btn[aria-pressed="true"],
+.ga-exam-flag-btn.is-flagged {
+    border-color: rgba(245, 158, 11, 0.6) !important;
+    background: rgba(245, 158, 11, 0.16) !important;
+    color: #b45309 !important;
+}
+
+body.dark-theme .ga-exam-flag-btn[aria-pressed="true"],
+body.dark-theme .ga-exam-flag-btn.is-flagged {
+    color: #fcd34d !important;
+}
+
+.ga-exam-submit-btn {
+    background: linear-gradient(135deg, #059669, #10b981) !important;
+    border-color: transparent !important;
+    color: #ffffff !important;
+}
+
+/* Exam Report */
+.ga-exam-grade-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    background: rgba(37, 99, 235, 0.12);
+    color: #1d4ed8;
+    margin-bottom: 8px;
+}
+
+body.dark-theme .ga-exam-grade-badge {
+    background: rgba(59, 130, 246, 0.24);
+    color: #93c5fd;
+}
+
+.ga-exam-part-box,
+.ga-exam-weak-box {
+    margin-top: 16px;
+    text-align: left;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--surface-2, rgba(248, 250, 252, 0.8));
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+}
+
+body.dark-theme .ga-exam-part-box,
+body.dark-theme .ga-exam-weak-box {
+    background: rgba(15, 23, 42, 0.56);
+    border-color: rgba(148, 163, 184, 0.18);
+}
+
+.ga-exam-part-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.ga-exam-part-card {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface-1, rgba(255, 255, 255, 0.84));
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+}
+
+body.dark-theme .ga-exam-part-card {
+    background: rgba(30, 41, 59, 0.72);
+}
+
+.ga-exam-part-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+.ga-exam-part-track {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.22);
+    overflow: hidden;
+}
+
+.ga-exam-part-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #3b82f6, #10b981);
+}
+
+.ga-exam-weak-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.ga-exam-weak-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    min-height: 38px;
+    border-radius: 999px;
+    border: 1px solid rgba(239, 68, 68, 0.34);
+    background: rgba(239, 68, 68, 0.08);
+    color: #b91c1c;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+body.dark-theme .ga-exam-weak-chip {
+    background: rgba(239, 68, 68, 0.18);
+    color: #fca5a5;
+}
+
+.ga-exam-review-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.ga-exam-review-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.ga-exam-rev-badge {
+    display: inline-flex;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    background: rgba(148, 163, 184, 0.18);
+    color: var(--text-muted);
+}
+
+.ga-exam-rev-context {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    font-style: italic;
+}
+
+.ga-exam-rev-user {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #dc2626;
+}
+
+body.dark-theme .ga-exam-rev-user { color: #f87171; }
+
+.ga-exam-perfect-note {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(16, 185, 129, 0.12);
+    color: #047857;
+    font-weight: 700;
+    font-size: 0.88rem;
+}
+
+body.dark-theme .ga-exam-perfect-note { color: #6ee7b7; }
+
+/* =========================================================
+ * MODULE C: Grammar Study 2.0 (Concept, Steps, Compare,
+ * Checklist, Dialogue Chat, Quick Check, Drill Segments, Feedback)
+ * ========================================================= */
+.ga-concept-card {
+    padding: 18px 20px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.07), rgba(14, 165, 233, 0.05));
+    border: 1px solid rgba(37, 99, 235, 0.18);
+}
+
+body.dark-theme .ga-concept-card {
+    background: linear-gradient(135deg, rgba(30, 58, 138, 0.34), rgba(15, 23, 42, 0.65));
+    border-color: rgba(96, 165, 250, 0.24);
+}
+
+.ga-concept-body {
+    margin: 0;
+    font-size: clamp(0.94rem, 0.9rem + 0.2vw, 1.04rem);
+    line-height: var(--lh-thai, 1.72);
+    color: var(--text-main);
+}
+
+/* Step-by-Step Card — list-style: none eliminates duplicate "1. 1" numbers! */
+.ga-steps-card {
+    padding: 16px 18px;
+    border-radius: 18px;
+    background: var(--surface-1, rgba(255, 255, 255, 0.82));
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.22));
+}
+
+body.dark-theme .ga-steps-card {
+    background: rgba(30, 41, 59, 0.68);
+    border-color: rgba(148, 163, 184, 0.2);
+}
+
+.ga-steps-list {
+    list-style: none !important;
+    margin: 0;
+    padding: 0 !important;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ga-step-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--surface-2, rgba(248, 250, 252, 0.86));
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.18));
+}
+
+body.dark-theme .ga-step-item {
+    background: rgba(15, 23, 42, 0.52);
+    border-color: rgba(148, 163, 184, 0.16);
+}
+
+.ga-step-num {
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+    color: #ffffff;
+    font-size: 0.82rem;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2px;
+}
+
+.ga-step-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ga-step-title {
+    font-size: 0.96rem;
+    font-weight: 800;
+    line-height: 1.48;
+    color: var(--text-main);
+}
+
+.ga-step-detail {
+    font-size: 0.89rem;
+    line-height: var(--lh-thai, 1.68);
+    color: var(--text-muted);
+}
+
+.ga-step-mini-ex {
+    margin-top: 4px;
+    padding: 7px 11px;
+    border-radius: 10px;
+    background: rgba(37, 99, 235, 0.08);
+    border-left: 3px solid #3b82f6;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--text-main);
+}
+
+body.dark-theme .ga-step-mini-ex {
+    background: rgba(59, 130, 246, 0.16);
+}
+
+/* Compare Box */
+.ga-compare-box {
+    padding: 16px 18px;
+    border-radius: 18px;
+    background: var(--surface-1, rgba(255, 255, 255, 0.82));
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.22));
+}
+
+body.dark-theme .ga-compare-box {
+    background: rgba(30, 41, 59, 0.68);
+    border-color: rgba(148, 163, 184, 0.2);
+}
+
+.ga-compare-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.ga-compare-col {
+    padding: 14px;
+    border-radius: 14px;
+    background: var(--surface-2, rgba(248, 250, 252, 0.88));
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+body.dark-theme .ga-compare-col {
+    background: rgba(15, 23, 42, 0.56);
+    border-color: rgba(148, 163, 184, 0.18);
+}
+
+.ga-compare-head {
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: #2563eb;
+}
+
+body.dark-theme .ga-compare-head { color: #60a5fa; }
+
+.ga-compare-desc {
+    font-size: 0.88rem;
+    line-height: var(--lh-thai, 1.68);
+    color: var(--text-main);
+}
+
+.ga-compare-ex {
+    margin-top: 4px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(37, 99, 235, 0.07);
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--text-main);
+}
+
+/* Checklist Card */
+.ga-checklist-card {
+    padding: 16px 18px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(5, 150, 105, 0.04));
+    border: 1px solid rgba(16, 185, 129, 0.26);
+}
+
+body.dark-theme .ga-checklist-card {
+    background: linear-gradient(135deg, rgba(6, 78, 59, 0.34), rgba(15, 23, 42, 0.62));
+    border-color: rgba(52, 211, 153, 0.28);
+}
+
+.ga-checklist-items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.ga-checklist-items li {
+    position: relative;
+    padding-left: 24px;
+    font-size: 0.92rem;
+    line-height: var(--lh-thai, 1.68);
+    color: var(--text-main);
+}
+
+.ga-checklist-items li::before {
+    content: '✓';
+    position: absolute;
+    left: 0;
+    top: 1px;
+    font-weight: 900;
+    color: #059669;
+}
+
+body.dark-theme .ga-checklist-items li::before { color: #34d399; }
+
+/* Real Dialogue Chat Card (.ga-dlg-*) */
+.ga-dlg-card {
+    padding: 18px;
+    border-radius: 20px;
+    background: var(--surface-1, rgba(255, 255, 255, 0.86));
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.22));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+body.dark-theme .ga-dlg-card {
+    background: rgba(30, 41, 59, 0.72);
+    border-color: rgba(148, 163, 184, 0.2);
+}
+
+.ga-dlg-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.ga-dlg-scene-wrap {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    flex: 1 1 220px;
+    min-width: 0;
+}
+
+.ga-dlg-emoji {
+    font-size: 1.5rem;
+    line-height: 1.2;
+    flex: 0 0 auto;
+}
+
+.ga-dlg-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--text-main);
+    line-height: 1.38;
+}
+
+.ga-dlg-scene-text {
+    margin: 3px 0 0;
+    font-size: 0.84rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+}
+
+.ga-dlg-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.ga-dlg-play-btn {
+    min-height: 38px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.ga-dlg-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.ga-dlg-legend-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    background: rgba(37, 99, 235, 0.1);
+    color: #1d4ed8;
+}
+
+body.dark-theme .ga-dlg-legend-chip {
+    background: rgba(59, 130, 246, 0.2);
+    color: #93c5fd;
+}
+
+.ga-dlg-stream {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ga-dlg-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+}
+
+.ga-dlg-row.is-right {
+    flex-direction: row-reverse;
+}
+
+.ga-dlg-avatar {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2563eb, #0ea5e9);
+    color: #ffffff;
+    font-size: 0.84rem;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2px;
+}
+
+.ga-dlg-row.is-right .ga-dlg-avatar {
+    background: linear-gradient(135deg, #7c3aed, #6366f1);
+}
+
+.ga-dlg-bubble {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 88%;
+    padding: 11px 14px;
+    border-radius: 16px;
+    border-top-left-radius: 4px;
+    background: var(--surface-2, rgba(241, 245, 249, 0.9));
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ga-dlg-row.is-right .ga-dlg-bubble {
+    border-top-left-radius: 16px;
+    border-top-right-radius: 4px;
+    background: rgba(37, 99, 235, 0.08);
+    border-color: rgba(37, 99, 235, 0.18);
+}
+
+body.dark-theme .ga-dlg-bubble {
+    background: rgba(15, 23, 42, 0.64);
+    border-color: rgba(148, 163, 184, 0.18);
+}
+
+body.dark-theme .ga-dlg-row.is-right .ga-dlg-bubble {
+    background: rgba(30, 58, 138, 0.34);
+    border-color: rgba(96, 165, 250, 0.26);
+}
+
+.ga-dlg-row.is-speaking .ga-dlg-bubble {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+}
+
+.ga-dlg-speaker-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.ga-dlg-speaker-meta strong {
+    color: var(--text-main);
+    font-weight: 800;
+}
+
+.ga-dlg-en {
+    font-size: 0.96rem;
+    font-weight: 600;
+    line-height: 1.62;
+    color: var(--text-main);
+    overflow-wrap: anywhere;
+}
+
+/* Soft pastel highlight instead of harsh browser default neon yellow <mark> */
+.ga-dlg-hl,
+.ga-dlg-en mark {
+    background: rgba(37, 99, 235, 0.14);
+    color: #1d4ed8;
+    padding: 1px 5px;
+    border-radius: 6px;
+    font-weight: 800;
+}
+
+body.dark-theme .ga-dlg-hl,
+body.dark-theme .ga-dlg-en mark {
+    background: rgba(96, 165, 250, 0.24);
+    color: #bfdbfe;
+}
+
+.ga-dlg-th {
+    font-size: 0.86rem;
+    line-height: 1.58;
+    color: var(--text-muted);
+}
+
+.ga-dlg-card.hide-th .ga-dlg-th {
+    filter: blur(5px);
+    user-select: none;
+    cursor: pointer;
+    transition: filter 0.18s ease;
+}
+
+.ga-dlg-card.hide-th .ga-dlg-th.is-peeked {
+    filter: none;
+}
+
+.ga-dlg-speak {
+    align-self: flex-start;
+    margin-top: 2px;
+    min-width: 36px;
+    min-height: 34px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(37, 99, 235, 0.22);
+    background: rgba(255, 255, 255, 0.82);
+    color: #2563eb;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+}
+
+body.dark-theme .ga-dlg-speak {
+    background: rgba(30, 41, 59, 0.84);
+    color: #93c5fd;
+    border-color: rgba(96, 165, 250, 0.28);
+}
+
+.ga-dlg-takeaways {
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(245, 158, 11, 0.08);
+    border: 1px solid rgba(245, 158, 11, 0.24);
+    font-size: 0.86rem;
+    line-height: 1.62;
+}
+
+.ga-dlg-takeaway-head {
+    font-weight: 800;
+    margin-bottom: 6px;
+    color: #b45309;
+}
+
+body.dark-theme .ga-dlg-takeaway-head { color: #fcd34d; }
+
+/* Quick Check Section (.ga-qc-*) */
+.ga-qc-section {
+    padding: 18px;
+    border-radius: 20px;
+    background: var(--surface-1, rgba(255, 255, 255, 0.86));
+    border: 1px solid rgba(37, 99, 235, 0.2);
+}
+
+body.dark-theme .ga-qc-section {
+    background: rgba(30, 41, 59, 0.72);
+    border-color: rgba(96, 165, 250, 0.24);
+}
+
+.ga-qc-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.ga-qc-header .ga-section-title {
+    margin: 0;
+}
+
+.ga-qc-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.ga-qc-card {
+    padding: 14px;
+    border-radius: 16px;
+    background: var(--surface-2, rgba(248, 250, 252, 0.9));
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.22));
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+body.dark-theme .ga-qc-card {
+    background: rgba(15, 23, 42, 0.58);
+    border-color: rgba(148, 163, 184, 0.18);
+}
+
+.ga-qc-num {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    background: rgba(37, 99, 235, 0.12);
+    color: #1d4ed8;
+}
+
+body.dark-theme .ga-qc-num {
+    background: rgba(59, 130, 246, 0.24);
+    color: #93c5fd;
+}
+
+.ga-qc-prompt {
+    font-size: 0.86rem;
+    font-weight: 600;
+    line-height: 1.58;
+    color: var(--text-muted);
+}
+
+.ga-qc-sent {
+    font-size: 0.96rem;
+    font-weight: 700;
+    line-height: 1.6;
+    color: var(--text-main);
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface-1, rgba(255, 255, 255, 0.9));
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.18));
+}
+
+body.dark-theme .ga-qc-sent {
+    background: rgba(30, 41, 59, 0.76);
+}
+
+.ga-qc-opts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.ga-qc-opt {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border-subtle, rgba(148, 163, 184, 0.3));
+    background: var(--surface-1, rgba(255, 255, 255, 0.94));
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+
+body.dark-theme .ga-qc-opt {
+    background: rgba(30, 41, 59, 0.84);
+    border-color: rgba(148, 163, 184, 0.26);
+}
+
+.ga-qc-opt:active { transform: translateY(1px); }
+
+.ga-qc-opt.is-correct {
+    border-color: #10b981 !important;
+    background: rgba(16, 185, 129, 0.14) !important;
+    color: #047857 !important;
+}
+
+body.dark-theme .ga-qc-opt.is-correct {
+    color: #6ee7b7 !important;
+}
+
+.ga-qc-opt.is-wrong {
+    border-color: #ef4444 !important;
+    background: rgba(239, 68, 68, 0.12) !important;
+    color: #b91c1c !important;
+}
+
+body.dark-theme .ga-qc-opt.is-wrong {
+    color: #fca5a5 !important;
+}
+
+.ga-qc-fb {
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 0.84rem;
+    line-height: 1.62;
+    font-weight: 600;
+    background: rgba(37, 99, 235, 0.08);
+    color: var(--text-main);
+}
+
+.ga-qc-fb.is-ok {
+    background: rgba(16, 185, 129, 0.12);
+    color: #047857;
+}
+
+body.dark-theme .ga-qc-fb.is-ok { color: #6ee7b7; }
+
+.ga-qc-fb.is-bad {
+    background: rgba(239, 68, 68, 0.1);
+    color: #b91c1c;
+}
+
+body.dark-theme .ga-qc-fb.is-bad { color: #fca5a5; }
+
+/* Drill Progress Segments & Feedback Dock */
+.ga-drill-segments {
+    display: flex;
+    gap: 3px;
+    margin-top: 5px;
+    width: 100%;
+}
+
+.ga-drill-seg {
+    flex: 1 1 0;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.24);
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.ga-drill-seg.is-current { background: #3b82f6; }
+.ga-drill-seg.is-ok { background: #10b981; }
+.ga-drill-seg.is-wrong { background: #ef4444; }
+
+.ga-fb-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+}
+
+.ga-fb-title-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.ga-fb-badge {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 0.85rem;
+    flex: 0 0 auto;
+}
+
+.ga-drill-feedback.is-ok .ga-fb-badge {
+    background: #10b981;
+    color: #ffffff;
+}
+
+.ga-drill-feedback.is-wrong .ga-fb-badge {
+    background: #ef4444;
+    color: #ffffff;
+}
+
+.ga-fb-combo-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    background: rgba(245, 158, 11, 0.16);
+    color: #b45309;
+}
+
+body.dark-theme .ga-fb-combo-pill { color: #fcd34d; }
+
+.ga-fb-ans-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0;
+    font-size: 0.9rem;
+}
+
+.ga-fb-ans-label {
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.ga-fb-ans-val {
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+.ga-fb-speak {
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.28));
+    background: var(--surface-1, rgba(255, 255, 255, 0.85));
+    color: #2563eb;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+/* Quick-Peek Formula Drawer / Modal */
+.ga-peek-panel {
+    width: min(620px, calc(100vw - 20px));
+    max-width: 620px;
+    max-height: calc(100dvh - 24px);
+    display: flex;
+    flex-direction: column;
+    padding: 18px 18px 14px;
+    border-radius: 22px;
+    overflow: hidden;
+    text-align: left;
+}
+
+.ga-peek-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-right: 2px;
+}
+
+.ga-peek-foot {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 12px;
+    margin-top: 8px;
+    border-top: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+}
+
+.ga-peek-foot .btn {
+    min-height: 44px;
+    padding: 10px 18px;
+}
+
+/* Micro-motion helpers (GPU compositor only: transform & opacity) */
+@keyframes gaStageIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes gaShake {
+    0%, 100% { transform: translateX(0); }
+    22% { transform: translateX(-6px); }
+    48% { transform: translateX(6px); }
+    74% { transform: translateX(-3px); }
+}
+.ga-stage-in,
+.ga-view-enter,
+.ga-reveal-down {
+    animation: gaStageIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ga-shake {
+    animation: gaShake 0.34s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* =========================================================
+ * MODULE D: Speaking Practice Mode (Learn & Quiz Mic Stage)
+ * Restored from truncated section so Speaking Mode stays pristine
+ * ========================================================= */
+.quiz-speaking-box,
+.lesson-speak-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+}
+
+.quiz-speak-prompt-card {
+    width: 100%;
+    padding: 18px 20px;
+    border-radius: 18px;
+    background: var(--surface-1, rgba(255, 255, 255, 0.86));
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.22));
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+body.dark-theme .quiz-speak-prompt-card {
+    background: rgba(30, 41, 59, 0.72);
+    border-color: rgba(148, 163, 184, 0.2);
+}
+
+.quiz-speak-tokens,
+.speak-target-sentence {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    font-size: clamp(1.1rem, 1rem + 0.6vw, 1.4rem);
+    font-weight: 800;
+    line-height: 1.5;
+}
+
+.speak-word-tok {
+    padding: 4px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.24));
+    background: var(--surface-2, rgba(248, 250, 252, 0.9));
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+body.dark-theme .speak-word-tok {
+    background: rgba(15, 23, 42, 0.65);
+    border-color: rgba(148, 163, 184, 0.22);
+}
+
+.speak-word-tok.is-match {
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(16, 185, 129, 0.5);
+    color: #047857;
+}
+body.dark-theme .speak-word-tok.is-match { color: #6ee7b7; }
+
+.speak-word-tok.is-near {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: rgba(245, 158, 11, 0.5);
+    color: #b45309;
+}
+body.dark-theme .speak-word-tok.is-near { color: #fcd34d; }
+
+.speak-word-tok.is-miss {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.48);
+    color: #b91c1c;
+}
+body.dark-theme .speak-word-tok.is-miss { color: #fca5a5; }
+
+.quiz-speak-trans,
+.speak-target-th {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+}
+
+.quiz-speak-audio-row,
+.quiz-speak-secondary-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.speak-mic-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 8px 0;
+}
+
+.lesson-mic-btn,
+.quiz-mic-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-width: 210px;
+    min-height: 54px;
+    padding: 12px 24px;
+    border-radius: 999px;
+    border: none;
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.98rem;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+    box-shadow: 0 8px 22px rgba(37, 99, 235, 0.28);
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+}
+
+.lesson-mic-btn:active,
+.quiz-mic-btn:active {
+    transform: translateY(2px) scale(0.98);
+}
+
+.lesson-mic-btn.is-listening,
+.quiz-mic-btn.is-listening {
+    background: linear-gradient(135deg, #ef4444, #f97316);
+    box-shadow: 0 8px 24px rgba(239, 68, 68, 0.34);
+}
+
+.lesson-mic-btn.is-passed,
+.quiz-mic-btn.is-passed {
+    background: linear-gradient(135deg, #059669, #10b981);
+    box-shadow: 0 8px 20px rgba(16, 185, 129, 0.28);
+}
+
+.mic-pulse-ring {
+    position: absolute;
+    inset: -6px;
+    border-radius: 999px;
+    border: 2.5px solid rgba(239, 68, 68, 0.55);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.lesson-mic-btn.is-listening .mic-pulse-ring,
+.quiz-mic-btn.is-listening .mic-pulse-ring {
+    animation: oxMicPulse 1.3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes oxMicPulse {
+    0% { opacity: 0.8; transform: scale(0.98); }
+    100% { opacity: 0; transform: scale(1.16); }
+}
+
+body.is-hidden-tab .mic-pulse-ring {
+    animation: none !important;
+}
+
+.mic-btn-ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.speak-live-transcript {
+    width: 100%;
+    max-width: 480px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--surface-2, rgba(248, 250, 252, 0.85));
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.22));
+    text-align: center;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+}
+
+body.dark-theme .speak-live-transcript {
+    background: rgba(15, 23, 42, 0.6);
+    border-color: rgba(148, 163, 184, 0.2);
+}
+
+.speak-live-transcript.is-pass {
+    border-color: rgba(16, 185, 129, 0.45);
+    color: #047857;
+    font-weight: 700;
+}
+
+body.dark-theme .speak-live-transcript.is-pass { color: #6ee7b7; }
+
+.speak-live-transcript.is-retry {
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #b45309;
+}
+
+body.dark-theme .speak-live-transcript.is-retry { color: #fcd34d; }
+
+.speak-acc-pill {
+    display: inline-flex;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    background: rgba(37, 99, 235, 0.14);
+    color: #1d4ed8;
+    margin-left: 6px;
+}
+
+.speak-retry-hint {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #b45309;
+    text-align: center;
+}
+
+body.dark-theme .speak-retry-hint { color: #fcd34d; }
+
+
+/* =========================================================
+ * MODULE E: Phases 1-4 Zero-Scroll Fit & Easy-to-Use UX
+ * ========================================================= */
+/* =========================================================
+ * Phases 1-4: Zero-Scroll Fit & Easy-to-Use Ergonomics
+ * ========================================================= */
+
+/* ---------- Phase 1A: Quiz Hub Compact Fit & Sticky Start Dock ---------- */
+#quiz-hub-screen .quiz-hub-panel {
+    gap: 12px;
+    padding: 18px 20px;
+}
+
+#quiz-hub-screen .hub-page-header h2 {
+    margin: 2px 0;
+    font-size: 1.4rem;
+}
+
+#quiz-hub-screen .hub-page-header p {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.4;
+}
+
+.qh-config-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    align-items: end;
+    width: 100%;
+    min-width: 0;
+}
+
+.qh-config-grid #qh-cefr-row {
+    grid-column: 1 / -1;
+}
+
+.qh-config-grid .qh-scope-note {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+.qh-sticky-dock {
+    width: 100%;
+    margin-top: 2px;
+}
+
+#btn-qh-start {
+    min-height: 48px;
+    font-size: 0.96rem;
+    touch-action: manipulation;
+}
+
+#btn-qh-start.summary-cta-3d.btn-primary {
+    box-shadow: 0 4px 0 #1d4ed8, 0 8px 20px rgba(37, 99, 235, 0.22);
+}
+
+#btn-qh-start.summary-cta-3d.btn-primary:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #1d4ed8, 0 4px 10px rgba(37, 99, 235, 0.18);
+}
+
+@media (min-width: 1080px) {
+    #quiz-hub-screen .quiz-hub-panel {
+        max-width: 760px;
+        padding: 16px 20px;
+        gap: 10px;
+    }
+
+    #quiz-hub-screen .quiz-mode-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    #quiz-hub-screen .quiz-mode-card {
+        padding: 10px 10px 9px;
+        gap: 3px;
+        border-radius: 14px;
+        min-height: 82px;
+    }
+
+    #quiz-hub-screen .quiz-mode-card .qmc-icon {
+        font-size: 1.2rem;
+    }
+
+    #quiz-hub-screen .quiz-mode-card strong {
+        font-size: 0.86rem;
+        line-height: 1.25;
+    }
+
+    #quiz-hub-screen .quiz-mode-card small {
+        font-size: 0.72rem;
+        line-height: 1.25;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    #quiz-hub-screen .qh-records-strip {
+        padding: 7px 12px;
+        gap: 6px 14px;
+        font-size: 0.78rem;
+    }
+
+    #quiz-hub-screen .hub-form-row {
+        gap: 5px;
+    }
+
+    #quiz-hub-screen .hub-label {
+        font-size: 0.8rem;
+    }
+
+    #quiz-hub-screen .glass-select {
+        padding: 8px 12px;
+        min-height: 40px;
+    }
+}
+
+@media (max-width: 1079px) {
+    .qh-config-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    #quiz-hub-screen .quiz-hub-panel {
+        padding: 12px 12px 10px !important;
+        gap: 8px !important;
+    }
+
+    #quiz-hub-screen .hub-page-header p {
+        display: none;
+    }
+
+    #quiz-hub-screen .quiz-mode-grid {
+        gap: 6px;
+    }
+
+    #quiz-hub-screen .quiz-mode-card {
+        padding: 8px 9px;
+        gap: 2px;
+    }
+
+    #quiz-hub-screen .qh-records-strip {
+        padding: 6px 10px;
+        gap: 4px 10px;
+        font-size: 0.74rem;
+    }
+
+    #quiz-hub-screen .qh-sticky-dock {
+        position: sticky;
+        bottom: calc(64px + env(safe-area-inset-bottom));
+        z-index: 22;
+        padding: 8px 0 4px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, var(--surface-1) 28%);
+    }
+
+    body.dark-theme #quiz-hub-screen .qh-sticky-dock {
+        background: linear-gradient(180deg, rgba(15, 23, 42, 0) 0%, var(--surface-1) 28%);
+    }
+
+    #btn-qh-start {
+        min-height: 48px !important;
+        padding: 11px 16px !important;
+        font-size: 0.94rem !important;
+    }
+}
+
+@media (max-width: 960px) and (max-height: 700px) {
+    #quiz-hub-screen .quiz-mode-card small {
+        display: none;
+    }
+
+    #quiz-hub-screen .quiz-mode-card {
+        padding: 7px 8px;
+        min-height: 52px;
+    }
+
+    #quiz-hub-screen .qh-records-strip {
+        display: none;
+    }
+}
+
+/* ---------- Phase 1B: Practice Setup (#welcome-screen) Zero-Scroll Fit ---------- */
+#welcome-screen .practice-panel {
+    gap: 11px;
+    padding: 16px 18px;
+}
+
+#btn-start {
+    min-height: 48px !important;
+    touch-action: manipulation;
+}
+
+@media (min-width: 1080px) {
+    html:has(#welcome-screen.active),
+    body:has(#welcome-screen.active),
+    html:has(#quiz-hub-screen.active),
+    body:has(#quiz-hub-screen.active) {
+        overflow-x: hidden;
+    }
+
+    body:has(#welcome-screen.active) .app-shell,
+    body:has(#quiz-hub-screen.active) .app-shell {
+        padding-top: 12px;
+        padding-bottom: 12px;
+    }
+
+    body:has(#welcome-screen.active) .right-rail,
+    body:has(#quiz-hub-screen.active) .right-rail {
+        max-height: calc(100dvh - 24px);
+        overflow-y: auto;
+        scrollbar-width: none;
+    }
+
+    body:has(#welcome-screen.active) .app-center-col,
+    body:has(#quiz-hub-screen.active) .app-center-col {
+        padding-top: 4px;
+        padding-bottom: 4px;
+    }
+}
+
+@media (max-width: 960px) {
+    #welcome-screen .practice-panel {
+        padding: 12px 12px !important;
+        gap: 8px !important;
+    }
+
+    #welcome-screen .welcome-actions {
+        position: sticky;
+        bottom: calc(64px + env(safe-area-inset-bottom));
+        z-index: 18;
+        padding: 6px 0 2px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, var(--surface-1) 30%);
+    }
+
+    body.dark-theme #welcome-screen .welcome-actions {
+        background: linear-gradient(180deg, rgba(15, 23, 42, 0) 0%, var(--surface-1) 30%);
+    }
+
+    #btn-start {
+        min-height: 46px !important;
+        padding: 10px 14px !important;
+    }
+}
+
+@media (max-width: 960px) and (max-height: 700px) {
+    #welcome-screen .practice-hero-sub,
+    #welcome-screen .selector-hint {
+        display: none;
+    }
+
+    #welcome-screen .practice-panel {
+        gap: 6px !important;
+        padding: 10px 11px !important;
+    }
+
+    #welcome-screen .practice-config-box {
+        padding: 9px 10px;
+        gap: 6px;
+    }
+}
+
+/* ---------- Phase 1C: Desktop 100dvh Zero-Scroll Focus Stage (#app-screen, #quiz-screen, Grammar Drill) ---------- */
+@media (min-width: 1080px) {
+    html:has(#app-screen.active),
+    body:has(#app-screen.active),
+    html:has(#quiz-screen.active),
+    body:has(#quiz-screen.active),
+    html:has(#grammar-academy-screen.active #grammar-drill-view:not([hidden])),
+    body:has(#grammar-academy-screen.active #grammar-drill-view:not([hidden])) {
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        overflow: hidden !important;
+    }
+
+    body.in-focus-session:has(#app-screen.active) .app-shell,
+    body.in-focus-session:has(#quiz-screen.active) .app-shell,
+    body.in-focus-session:has(#grammar-academy-screen.active #grammar-drill-view:not([hidden])) .app-shell {
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        padding: 0 !important;
+    }
+
+    body.in-focus-session:has(#app-screen.active) .app-center-col,
+    body.in-focus-session:has(#quiz-screen.active) .app-center-col,
+    body.in-focus-session:has(#grammar-academy-screen.active #grammar-drill-view:not([hidden])) .app-center-col {
+        height: 100% !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        padding: 10px 18px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+    }
+
+    #app-screen.active,
+    #quiz-screen.active {
+        flex: 1 1 0;
+        min-height: 0 !important;
+        height: 100% !important;
+        width: 100%;
+        display: flex !important;
+        flex-direction: column;
+        overflow: hidden !important;
+    }
+
+    #app-screen .app-container,
+    #quiz-screen .app-container {
+        flex: 1 1 0;
+        min-height: 0;
+        height: 100%;
+        padding: 0 !important;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        overflow: hidden;
+    }
+
+    #app-screen main,
+    #quiz-screen main {
+        flex: 1 1 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        overflow: hidden;
+    }
+
+    #app-screen .main-panel {
+        flex: 1 1 0;
+        min-height: 0;
+        padding: 16px 22px !important;
+        gap: 12px !important;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    #app-screen .flashcard-container {
+        flex: 1 1 0;
+        min-height: 260px;
+        max-height: 470px;
+        height: auto !important;
+    }
+
+    #app-screen .flashcard {
+        height: 100% !important;
+    }
+
+    #app-screen .card-front,
+    #app-screen .card-back {
+        height: 100% !important;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    #app-screen .stats-panel {
+        flex: 0 0 auto;
+        padding: 10px 16px !important;
+    }
+
+    #quiz-screen .quiz-panel {
+        flex: 1 1 0;
+        min-height: 0;
+        padding: 16px 22px !important;
+        gap: 10px !important;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    #quiz-screen .quiz-panel.is-answered {
+        gap: 8px !important;
+    }
+
+    #quiz-screen .quiz-panel.is-answered .quiz-word-box {
+        padding: 10px 14px;
+    }
+
+    #quiz-screen .quiz-feedback-bar {
+        padding: 10px 14px;
+        margin-top: 4px;
+    }
+
+    #grammar-academy-screen.active:has(#grammar-drill-view:not([hidden])) {
+        flex: 1 1 0;
+        min-height: 0 !important;
+        height: 100% !important;
+        width: 100%;
+        overflow: hidden !important;
+    }
+
+    #grammar-drill-view:not([hidden]) {
+        height: 100% !important;
+        min-height: 0 !important;
+        padding: 10px clamp(16px, 2.5vw, 40px) 14px !important;
+        display: flex !important;
+        flex-direction: column;
+        overflow: hidden !important;
+    }
+
+    #grammar-drill-view .ga-drill-workspace {
+        flex: 1 1 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    #grammar-drill-view .ga-drill-stage {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    #grammar-drill-view .ga-drill-actions {
+        flex: 0 0 auto;
+        padding-top: 8px;
+    }
+}
+
+/* Ergonomic >= 44px Quiz & Flashcard Controls Everywhere */
+#btn-quiz-next,
+.quiz-next-btn {
+    min-height: 44px !important;
+    height: auto !important;
+    flex-shrink: 0 !important;
+    padding: 10px 18px !important;
+    line-height: 1.25 !important;
+    touch-action: manipulation;
+}
+
+#btn-known,
+#btn-unknown,
+#btn-advance {
+    min-height: 46px !important;
+    touch-action: manipulation;
+}
+
+#btn-ga-drill-check,
+#btn-ga-drill-next,
+#btn-ga-start-drill {
+    min-height: 46px !important;
+    touch-action: manipulation;
+}
+
+/* ---------- Phase 2A: Grammar Study 3 Tabs + Sticky Bottom Drill Dock ---------- */
+.ga-study-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px;
+    border-radius: 15px;
+    background: var(--surface-3);
+    border: 1px solid var(--border-subtle);
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    box-sizing: border-box;
+}
+
+.ga-study-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.ga-study-tab {
+    flex: 1 0 auto;
+    min-height: 44px;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform var(--dur-instant, 90ms) ease, color var(--dur-fast, 160ms) ease, background-color var(--dur-fast, 160ms) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .ga-study-tab:hover {
+        color: var(--text-main);
+    }
+}
+
+.ga-study-tab.is-active {
+    background: var(--surface-1);
+    color: var(--primary);
+    box-shadow: var(--shadow-sm);
+}
+
+body.dark-theme .ga-study-tab.is-active {
+    background: var(--surface-1);
+    color: #60a5fa;
+    border: 1px solid var(--border-strong);
+}
+
+.ga-study-tab:focus-visible {
+    outline: 2.5px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.ga-study-section.is-tab-hidden,
+.ga-study-main-col [data-ga-tab].is-tab-hidden {
+    display: none !important;
+}
+
+.ga-study-tab-next-bar {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 6px;
+}
+
+.ga-study-tab-next-btn {
+    min-height: 44px;
+    padding: 8px 16px;
+    border-radius: 12px;
+    font-weight: 700;
+    touch-action: manipulation;
+}
+
+#grammar-study-view .ga-study-container {
+    padding-bottom: 18px !important;
+}
+
+#grammar-study-view .ga-study-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 26;
+    margin: 18px 0 0 !important;
+    width: 100% !important;
+    padding: 12px clamp(14px, 2vw, 24px) max(12px, env(safe-area-inset-bottom)) !important;
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08);
+    flex-wrap: nowrap;
+}
+
+body.dark-theme #grammar-study-view .ga-study-footer {
+    background: rgba(15, 23, 42, 0.94);
+    border-color: var(--border-strong);
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.36);
+}
+
+@media (max-width: 640px) {
+    #grammar-study-view .ga-study-footer {
+        padding: 10px 10px max(10px, env(safe-area-inset-bottom)) !important;
+        gap: 8px;
+    }
+
+    #grammar-study-view .ga-nav-lesson-btn {
+        min-height: 44px;
+        padding: 8px 10px;
+        font-size: 0.8rem;
+        white-space: nowrap;
+    }
+
+    #grammar-study-view .ga-study-cta-btn {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 10px 12px;
+        font-size: 0.86rem;
+    }
+}
+
+/* ---------- Phase 2B: Grammar Hub Compact Hero Above the Fold ---------- */
+#grammar-hub-view.ga-hub-panel {
+    gap: 12px;
+    padding: 16px 18px;
+}
+
+#grammar-hub-view .ga-hero {
+    padding: 14px 16px;
+    gap: 12px;
+}
+
+#grammar-hub-view .ga-hero-text h2 {
+    font-size: clamp(1.16rem, 1rem + 0.6vw, 1.48rem);
+    margin: 2px 0;
+}
+
+#grammar-hub-view .ga-hero-text p {
+    font-size: 0.84rem;
+    margin: 0;
+}
+
+#grammar-hub-view .ga-hero-ring-wrap {
+    width: 66px;
+    height: 66px;
+}
+
+@media (max-width: 960px) {
+    #grammar-hub-view.ga-hub-panel {
+        padding: 12px 12px !important;
+        gap: 10px !important;
+    }
+
+    #grammar-hub-view .ga-hero {
+        padding: 12px !important;
+        gap: 10px !important;
+    }
+
+    #grammar-hub-view .ga-hero-text p,
+    #grammar-hub-view .ga-hero-telemetry {
+        display: none;
+    }
+
+    #grammar-hub-view .ga-hero-cta-btn {
+        min-height: 46px;
+    }
+}
+
+/* ---------- Phase 2C: Dictionary Sticky Search Bar & Collapsible Filter Drawer ---------- */
+.dict-sticky-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 18;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    margin: 0 -4px;
+    border-radius: 16px;
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-sm);
+}
+
+body.dark-theme .dict-sticky-toolbar {
+    background: rgba(15, 23, 42, 0.94);
+    border-color: var(--border-subtle);
+}
+
+.dict-sticky-toolbar .dict-search-wrap {
+    min-height: 44px;
+}
+
+.dict-sticky-toolbar .dict-search-input {
+    min-height: 36px;
+    font-size: 0.94rem;
+}
+
+.dict-sticky-toolbar .dict-search-input:focus {
+    outline: none;
+    box-shadow: none;
+}
+
+.dict-sticky-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.dict-sticky-row .cefr-pills {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.dict-filter-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    flex-shrink: 0;
+    transition: transform var(--dur-instant, 90ms) ease, background-color var(--dur-fast, 160ms) ease;
+}
+
+.dict-filter-toggle-btn[aria-expanded="true"] {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+}
+
+.dict-filter-toggle-btn[aria-expanded="true"] .dict-filter-caret {
+    transform: rotate(180deg);
+}
+
+.dict-filter-caret {
+    display: inline-block;
+    transition: transform var(--dur-fast, 160ms) ease;
+}
+
+.dict-filter-badge {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.dict-filter-toggle-btn[aria-expanded="true"] .dict-filter-badge {
+    background: rgba(255, 255, 255, 0.24);
+}
+
+.dict-filter-drawer {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border-subtle);
+}
+
+.dict-filter-drawer.is-open {
+    display: flex;
+}
+
+#dictionary-screen .dict-panel.is-searching #dict-wotd-card,
+#dictionary-screen .dict-panel.is-searching #dict-mastery-card {
+    display: none !important;
+}
+
+@media (max-width: 960px) {
+    #dictionary-screen .dict-panel {
+        padding: 12px 12px !important;
+        gap: 10px !important;
+    }
+
+    .dict-sticky-toolbar {
+        top: 0;
+        padding: 8px 10px;
+        margin: 0;
+    }
+
+    .dict-filter-toggle-btn {
+        min-height: 44px;
+        padding: 8px 14px;
+    }
+
+    #dictionary-screen .dict-mastery-card {
+        padding: 10px 12px;
+    }
+
+    #dictionary-screen .dict-wotd-card {
+        padding: 10px 12px;
+    }
+}
+
+/* ---------- Phase 3A: Learn Path Floating Jump-to-Current Pill ---------- */
+.learn-float-jump-btn {
+    position: fixed;
+    right: 22px;
+    bottom: 24px;
+    z-index: 38;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    background: linear-gradient(135deg, var(--primary), #2563eb);
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 800;
+    box-shadow: 0 8px 24px rgba(37, 99, 235, 0.34);
+    cursor: pointer;
+    touch-action: manipulation;
+    animation: oxSummaryReveal var(--dur-base, 260ms) var(--ease-out, ease) both;
+}
+
+.learn-float-jump-btn[hidden] {
+    display: none !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .learn-float-jump-btn:hover {
+        transform: translateY(-2px);
+    }
+}
+
+.learn-float-jump-btn:active {
+    transform: translateY(2px);
+}
+
+@media (max-width: 960px) {
+    .learn-float-jump-btn {
+        right: 14px;
+        bottom: calc(74px + env(safe-area-inset-bottom));
+        padding: 9px 14px;
+        font-size: 0.82rem;
+    }
+}
+
+/* ---------- Phase 3B: Dashboard Single-Scroll Fix & Desktop 2-Col Bento ---------- */
+#history-screen .history-panel,
+#history-screen .dash-panel {
+    max-height: none !important;
+    overflow: visible !important;
+}
+
+#history-screen .word-list.tall {
+    max-height: 60vh;
+}
+
+@media (min-width: 1080px) {
+    #history-screen #dash-overview .dash-grid,
+    #history-screen #dash-quiz-overview .dash-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+    }
+}
+
+/* ---------- Phase 3C: More Quick Category Nav & Desktop 2-Col Bento (Profile & More) ---------- */
+.more-quick-nav {
+    position: sticky;
+    top: 4px;
+    z-index: 16;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 15px;
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-sm);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.more-quick-nav::-webkit-scrollbar {
+    display: none;
+}
+
+.more-quick-pill {
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 7px 12px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform var(--dur-instant, 90ms) ease, color var(--dur-fast, 160ms) ease, background-color var(--dur-fast, 160ms) ease;
+}
+
+.more-quick-pill.is-active {
+    background: var(--primary);
+    color: #fff;
+}
+
+@media (max-width: 960px) {
+    .more-quick-pill {
+        min-height: 44px;
+        padding: 8px 13px;
+    }
+}
+
+@media (min-width: 1080px) {
+    #more-screen .more-layout {
+        max-width: 960px;
+    }
+
+    #more-screen .more-main-col {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        align-items: start;
+    }
+
+    #more-screen .more-page-header,
+    #more-screen .more-quick-nav,
+    #more-screen #more-sec-data {
+        grid-column: 1 / -1;
+    }
+
+    #profile-screen .profile-panel {
+        max-width: 920px;
+    }
+}
+
+/* Unified In-App & OS Reduced Motion (Phase C) */
+
+
+/* =========================================================
+ * MODULE F: Mobile-First Grammar Academy Ergonomics Overhaul
+ * Fixes ALL mobile cramping, 128px 2-col cards, overflowing
+ * options/selects, bloated 146px topbar, redundant 200px TOC,
+ * tiny 15px exam nav, and blocked modal buttons.
+ * ========================================================= */
+
+/* Guarantee working tab visibility across ALL viewports */
+#ga-study-content .is-tab-hidden,
+.ga-study-section.is-tab-hidden {
+    display: none !important;
+}
+
+/* Tablet & Mobile Study Layout (<= 960px) */
+@media (max-width: 960px) {
+    /* Hide redundant 11 jump pills on mobile/tablet — 3 Study Tabs replace them cleanly */
+    .ga-study-toc-rail .ga-toc-rail-title,
+    .ga-study-toc-rail .ga-study-jumps {
+        display: none !important;
+    }
+
+    .ga-study-toc-rail {
+        margin: 0 !important;
+    }
+
+    .ga-study-toc-rail .ga-study-tools-bar {
+        padding: 8px 10px !important;
+        border-radius: 14px;
+        gap: 6px !important;
+    }
+
+    .ga-study-toc-rail .ga-study-audio-controls {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 6px !important;
+        width: 100%;
+    }
+    .ga-study-toc-rail .ga-study-audio-controls::-webkit-scrollbar {
+        display: none;
+    }
+
+    .ga-study-toc-rail .ga-tool-btn {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        min-height: 36px;
+        padding: 6px 12px !important;
+        font-size: 0.8rem !important;
+    }
+
+    /* Single-row sleek Study 3-Tab Pill Strip */
+    .ga-study-tabs {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 6px !important;
+        padding: 5px !important;
+        margin: 8px 0 4px !important;
+        border-radius: 14px;
+        background: var(--surface-2, rgba(241, 245, 249, 0.92));
+        border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.22));
+    }
+    .ga-study-tabs::-webkit-scrollbar {
+        display: none;
+    }
+
+    body.dark-theme .ga-study-tabs {
+        background: rgba(15, 23, 42, 0.72);
+        border-color: rgba(148, 163, 184, 0.2);
+    }
+
+    .ga-study-tab {
+        flex: 0 0 auto !important;
+        white-space: nowrap !important;
+        min-height: 38px !important;
+        padding: 7px 13px !important;
+        font-size: 0.82rem !important;
+        border-radius: 10px !important;
+    }
+
+    .ga-compare-grid,
+    .ga-qc-grid,
+    .ga-exam-part-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* Mobile Phones (<= 680px) — Hub, Study, Drill, Exam & Modals */
+@media (max-width: 680px) {
+    /* 1. Reclaim horizontal screen width: stop nested 120px padding waste */
+    #grammar-academy-screen {
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+    }
+
+    #grammar-hub-view {
+        padding: 12px 10px 24px !important;
+        border-radius: 18px !important;
+    }
+
+    .ga-topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px !important;
+    }
+
+    .ga-overall-wrap {
+        flex: 1 1 auto;
+        min-width: 140px;
+    }
+
+    /* Compact, breathable Hero Card (fits above the fold nicely) */
+    .ga-hero {
+        padding: 14px 12px !important;
+        gap: 12px !important;
+        border-radius: 16px !important;
+        margin-bottom: 12px !important;
+    }
+
+    .ga-hero-text h2 {
+        font-size: 1.18rem !important;
+        line-height: 1.32 !important;
+        margin: 2px 0 4px !important;
+    }
+
+    .ga-hero-text p {
+        font-size: 0.84rem !important;
+        line-height: 1.5 !important;
+    }
+
+    .ga-hero-cta-btn {
+        width: 100%;
+        justify-content: center;
+        min-height: 46px !important;
+        padding: 11px 16px !important;
+        font-size: 0.94rem !important;
+    }
+
+    /* Fix <select id="ga-mixed-scope"> overflow + crisp 2-col quick action buttons */
+    .ga-hero-bento {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        padding: 10px !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    .ga-mixed-control {
+        display: contents !important;
+    }
+
+    .ga-mixed-select,
+    #ga-mixed-scope {
+        grid-column: 1 / -1 !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        min-height: 42px !important;
+        box-sizing: border-box !important;
+        font-size: 0.84rem !important;
+    }
+
+    #btn-ga-mixed-quiz,
+    #btn-ga-open-exam-modal {
+        width: 100% !important;
+        min-height: 44px !important;
+        padding: 9px 10px !important;
+        font-size: 0.83rem !important;
+        justify-content: center !important;
+        white-space: nowrap !important;
+    }
+
+    #btn-ga-weak-drill {
+        grid-column: 1 / -1 !important;
+        width: 100% !important;
+        min-height: 42px !important;
+        justify-content: center !important;
+    }
+
+    /* Compact horizontal Telemetry bar */
+    .ga-hero-telemetry {
+        padding: 10px 12px !important;
+        gap: 12px !important;
+        border-radius: 14px !important;
+    }
+
+    .ga-hero-ring-wrap {
+        width: 60px !important;
+        height: 60px !important;
+        flex: 0 0 auto;
+    }
+
+    .ga-hero-ring {
+        width: 60px !important;
+        height: 60px !important;
+    }
+
+    .ga-hero-stats {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px !important;
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    /* Single-row horizontal swipeable Phase Tabs (no 3-row clutter) */
+    .ga-phase-tabs {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        scroll-snap-type: x proximity;
+        gap: 7px !important;
+        padding: 2px 2px 6px !important;
+        margin-bottom: 8px !important;
+    }
+    .ga-phase-tabs::-webkit-scrollbar {
+        display: none;
+    }
+
+    .ga-phase-tab {
+        flex: 0 0 auto !important;
+        white-space: nowrap !important;
+        min-height: 38px !important;
+        padding: 7px 13px !important;
+        font-size: 0.8rem !important;
+        scroll-snap-align: start;
+    }
+
+    .ga-toolbar {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 8px !important;
+        margin-bottom: 12px !important;
+    }
+
+    .ga-filter-bar {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .ga-filter-bar::-webkit-scrollbar { display: none; }
+
+    .ga-filter-bar .cefr-pill {
+        flex: 1 0 auto;
+        min-height: 36px;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .ga-search-input {
+        flex: 0 0 auto !important;
+        width: 100% !important;
+        height: 44px !important;
+        min-height: 44px !important;
+        max-height: 44px !important;
+        border-radius: 14px !important;
+        font-size: 0.88rem !important;
+    }
+
+    /* Phase Block & 1-Column Full-Width Breathable Lesson Cards! */
+    .ga-phase-block {
+        padding: 12px 10px !important;
+        border-radius: 16px !important;
+        margin-bottom: 12px !important;
+    }
+
+    .ga-phase-head {
+        gap: 8px !important;
+        margin-bottom: 10px !important;
+    }
+
+    .ga-phase-head h3 {
+        font-size: 1rem !important;
+        line-height: 1.38 !important;
+    }
+
+    .ga-phase-head p {
+        font-size: 0.83rem !important;
+        line-height: 1.52 !important;
+    }
+
+    .ga-lessons-grid,
+    .ga-phase-grid-wrap > .ga-lessons-grid {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+    }
+
+    .ga-lesson-card {
+        padding: 14px 14px !important;
+        border-radius: 15px !important;
+        gap: 8px !important;
+        min-width: 0 !important;
+    }
+
+    .ga-lesson-top {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 6px !important;
+        width: 100% !important;
+    }
+
+    .ga-lesson-num {
+        flex: 0 0 auto !important;
+        white-space: nowrap !important;
+        padding: 4px 10px !important;
+        font-size: 0.78rem !important;
+    }
+
+    .ga-lesson-cefr {
+        flex: 0 0 auto !important;
+        white-space: nowrap !important;
+        padding: 3px 8px !important;
+        font-size: 0.75rem !important;
+    }
+
+    .ga-next-badge,
+    .ga-lesson-state {
+        margin-left: auto !important;
+        flex: 0 1 auto !important;
+        white-space: nowrap !important;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 48%;
+        font-size: 0.75rem !important;
+    }
+
+    .ga-lesson-title {
+        font-size: 0.98rem !important;
+        line-height: 1.42 !important;
+        margin: 2px 0 !important;
+        overflow-wrap: anywhere;
+    }
+
+    .ga-lesson-desc {
+        font-size: 0.85rem !important;
+        line-height: 1.55 !important;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .ga-lesson-foot {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 10px !important;
+        padding-top: 9px !important;
+        margin-top: 2px !important;
+    }
+
+    .ga-lesson-tags {
+        font-size: 0.78rem !important;
+        line-height: 1.4 !important;
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+
+    .ga-lesson-go {
+        flex: 0 0 auto !important;
+        white-space: nowrap !important;
+        font-size: 0.84rem !important;
+        font-weight: 800 !important;
+    }
+
+    /* 2. Study View Mobile — Compact Single-Row Topbar (~54px vs old 146px!) */
+    .ga-focus-topbar {
+        padding: 8px 10px 6px !important;
+    }
+
+    .ga-focus-topbar-inner {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 6px !important;
+    }
+
+    #btn-ga-study-back {
+        min-height: 38px !important;
+        padding: 6px 10px !important;
+        font-size: 0.8rem !important;
+        white-space: nowrap !important;
+        flex: 0 0 auto !important;
+    }
+
+    .ga-topbar-right {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
+    }
+
+    #ga-study-status {
+        display: none !important;
+    }
+
+    #ga-study-level {
+        font-size: 0.75rem !important;
+        padding: 4px 9px !important;
+        white-space: nowrap !important;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+    }
+
+    #btn-ga-study-top-drill {
+        min-height: 38px !important;
+        padding: 6px 12px !important;
+        font-size: 0.8rem !important;
+        white-space: nowrap !important;
+        flex: 0 0 auto !important;
+    }
+
+    .ga-study-container {
+        padding: 10px 10px 16px !important;
+    }
+
+    .ga-study-header h2 {
+        font-size: 1.2rem !important;
+        line-height: 1.35 !important;
+    }
+
+    .ga-study-content,
+    .ga-study-main-col {
+        gap: 14px !important;
+    }
+
+    .ga-study-summary,
+    .ga-concept-card,
+    .ga-steps-card,
+    .ga-compare-box,
+    .ga-checklist-card,
+    .ga-dlg-card,
+    .ga-qc-section,
+    .ga-formula-card,
+    .ga-example-item,
+    .ga-mistake-item {
+        padding: 13px 12px !important;
+        border-radius: 15px !important;
+    }
+
+    .ga-formulas-grid {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+    }
+
+    .ga-step-item {
+        padding: 11px 11px !important;
+        gap: 10px !important;
+    }
+
+    .ga-dlg-bubble {
+        max-width: calc(100% - 42px) !important;
+        padding: 10px 12px !important;
+    }
+
+    .ga-dlg-avatar {
+        width: 30px !important;
+        height: 30px !important;
+        font-size: 0.78rem !important;
+    }
+
+    /* Static unobstructed footer on mobile (sticky topbar already has ✍️ ทำโจทย์ always reachable!) */
+    .ga-study-footer {
+        position: static !important;
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+        padding: 14px 0 calc(8px + env(safe-area-inset-bottom)) !important;
+        margin: 10px 0 0 !important;
+        background: transparent !important;
+        border-top: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.22)) !important;
+        box-shadow: none !important;
+    }
+
+    body.dark-theme .ga-study-footer {
+        background: transparent !important;
+    }
+
+    .ga-study-cta-btn {
+        order: -1;
+        width: 100% !important;
+        min-height: 46px !important;
+        justify-content: center !important;
+        font-size: 0.9rem !important;
+    }
+
+    .ga-nav-lesson-btn {
+        flex: 1 1 calc(50% - 6px) !important;
+        min-height: 40px !important;
+        justify-content: center !important;
+        font-size: 0.82rem !important;
+    }
+
+    /* 3. Drill & Real Exam Room Mobile — 1-Column Options (ZERO overflow!) */
+    .ga-drill-topbar {
+        padding: 8px 10px !important;
+        gap: 7px !important;
+        flex-wrap: nowrap !important;
+    }
+
+    .ga-drill-topbar .btn {
+        min-height: 38px !important;
+        padding: 6px 10px !important;
+        font-size: 0.8rem !important;
+        white-space: nowrap !important;
+    }
+
+    .ga-drill-workspace {
+        padding: 10px 10px calc(16px + env(safe-area-inset-bottom)) !important;
+        gap: 10px !important;
+    }
+
+    /* Horizontal swipeable Exam Navigator (38x38px tappable pills!) */
+    .ga-exam-nav:not([hidden]) {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding: 8px 10px !important;
+        gap: 6px !important;
+        margin: 0 0 6px !important;
+        border-radius: 14px !important;
+    }
+    .ga-exam-nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .ga-exam-nav-btn {
+        flex: 0 0 auto !important;
+        min-width: 38px !important;
+        height: 38px !important;
+        font-size: 0.84rem !important;
+    }
+
+    .ga-drill-stage {
+        padding: 15px 13px !important;
+        border-radius: 18px !important;
+    }
+
+    .ga-drill-prompt {
+        font-size: 0.94rem !important;
+        line-height: 1.55 !important;
+    }
+
+    .ga-drill-sentence {
+        padding: 13px 12px !important;
+        font-size: 1rem !important;
+        line-height: 1.65 !important;
+        margin-bottom: 14px !important;
+    }
+
+    /* Switch 2-col options to 1 spacious column on mobile -> kills friendliness/Establishing overflow */
+    .ga-options-grid {
+        grid-template-columns: 1fr !important;
+        gap: 9px !important;
+    }
+
+    .ga-opt-btn {
+        width: 100% !important;
+        min-width: 0 !important;
+        min-height: 50px !important;
+        padding: 11px 13px !important;
+        font-size: 0.94rem !important;
+        overflow-wrap: anywhere !important;
+        word-break: break-word;
+    }
+
+    .ga-opt-text {
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
+        overflow-wrap: anywhere !important;
+    }
+
+    .ga-drill-actions {
+        width: 100% !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 8px !important;
+    }
+
+    #btn-ga-drill-check,
+    #btn-ga-drill-next {
+        width: 100% !important;
+        min-height: 48px !important;
+        font-size: 0.96rem !important;
+        font-weight: 800 !important;
+        justify-content: center !important;
+    }
+
+    /* Clean 2-row Exam Room Mobile Actions Dock (only when NOT hidden!) */
+    .ga-exam-actions-bar:not([hidden]) {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 7px !important;
+        width: 100% !important;
+    }
+
+    .ga-exam-actions-bar .btn {
+        width: 100% !important;
+        min-height: 44px !important;
+        padding: 8px 6px !important;
+        font-size: 0.8rem !important;
+        justify-content: center !important;
+        white-space: nowrap !important;
+    }
+
+    #btn-ga-exam-submit {
+        grid-column: 1 / -1 !important;
+        min-height: 46px !important;
+        font-size: 0.92rem !important;
+    }
+
+    /* 4. Modals on Mobile (Exam Setup & Peek Formula — always centered!) */
+    .ga-peek-overlay,
+    #grammar-exam-modal {
+        justify-content: center !important;
+        align-items: center !important;
+        padding: 8px !important;
+    }
+
+    .ga-exam-modal-panel,
+    .ga-peek-panel {
+        width: calc(100vw - 16px) !important;
+        max-width: calc(100vw - 16px) !important;
+        max-height: calc(100dvh - 20px) !important;
+        padding: 14px 13px 12px !important;
+        border-radius: 18px !important;
+    }
+
+    .ga-exam-preset-grid {
+        grid-template-columns: 1fr !important;
+        gap: 7px !important;
+    }
+
+    .ga-exam-modal-foot {
+        display: grid !important;
+        grid-template-columns: 1fr 1.65fr !important;
+        gap: 8px !important;
+    }
+
+    .ga-exam-modal-foot .btn,
+    .ga-peek-foot .btn {
+        width: 100% !important;
+        justify-content: center !important;
+        min-height: 46px !important;
+    }
+
+    .ga-sum-stats-grid {
+        gap: 7px !important;
+    }
+
+    .ga-sum-stat-card {
+        padding: 10px 6px !important;
+    }
+}
+
+/* Compact Phones (<= 420px, e.g., iPhone SE 375px) */
+@media (max-width: 420px) {
+    .ga-qc-opts {
+        grid-template-columns: 1fr !important;
+    }
+
+    .ga-hero-bento {
+        gap: 6px !important;
+    }
+
+    #btn-ga-mixed-quiz,
+    #btn-ga-open-exam-modal {
+        font-size: 0.78rem !important;
+        padding: 8px 6px !important;
+    }
+
+    .ga-exam-actions-bar .btn {
+        font-size: 0.75rem !important;
+    }
+}
+
+/* Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+    .ga-stage-in,
+    .ga-view-enter,
+    .ga-reveal-down,
+    .ga-shake,
+    .mic-pulse-ring {
+        animation: none !important;
+    }
+}

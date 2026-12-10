@@ -23543,4 +23543,7 @@ body.dark-theme .ga-sum-review {
 }
 .ga-sum-review-list {
     display: flex;
-... [truncated for diff preview]
+    flex-direction: column;
+    gap: 10px;
+}
+/* Extended Grammar, Speaking & Easy-UX modules live in styles-grammar-ux.css */

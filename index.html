@@ -229,6 +229,7 @@
         }
     </style>
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles-grammar-ux.css">
 
     <!-- Google Analytics 4 (Measurement ID synced with Firebase config) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-36GSY6NCFC"></script>
@@ -2142,82 +2143,6 @@
                         <div id="ga-drill-summary" class="ga-drill-summary" hidden></div>
                     </div>
                 </div>
-
-                <!-- Quick-Peek Formula Slide-Over Drawer -->
-                <div id="grammar-peek-modal" class="modal-overlay ga-peek-overlay" aria-hidden="true">
-                    <div class="glass-panel modal-panel ga-peek-panel" role="dialog" aria-modal="true" aria-labelledby="ga-peek-title">
-                        <div class="wi-header ga-peek-head">
-                            <div>
-                                <span class="hub-page-eyebrow">สรุปสูตรประจำบท · กด F เปิด-ปิด</span>
-                                <h3 id="ga-peek-title" style="margin:2px 0 0;">สูตร & กฎสำคัญ</h3>
-                            </div>
-                            <button type="button" id="btn-ga-peek-close" class="dict-clear-btn" aria-label="ปิดหน้าต่างสูตร"><svg class="ox-icon" width="15" height="15" aria-hidden="true" focusable="false"><use href="#ox-ico-close"></use></svg></button>
-                        </div>
-                        <div id="ga-peek-body" class="ga-peek-body"></div>
-                        <div class="ga-peek-foot">
-                            <button type="button" id="btn-ga-peek-done" class="btn btn-primary glass-btn btn-sm">กลับไปทำโจทย์ต่อ</button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Grammar Real Exam Setup Modal -->
-                <div id="grammar-exam-modal" class="modal-overlay" aria-hidden="true">
-                    <div class="glass-panel modal-panel ga-exam-modal-panel" role="dialog" aria-modal="true" aria-labelledby="ga-exam-modal-title">
-                        <div class="wi-header">
-                            <div>
-                                <span class="hub-page-eyebrow">Grammar Real Exam · คลังข้อสอบจริง 111 ข้อ</span>
-                                <h3 id="ga-exam-modal-title" style="margin:2px 0 0;">ตั้งค่าการสอบ Grammar</h3>
-                            </div>
-                            <button type="button" id="btn-ga-exam-modal-close" class="dict-clear-btn" aria-label="ปิดหน้าต่างตั้งค่าสอบ">✕</button>
-                        </div>
-                        <div class="ga-exam-bank-badge">✨ ข้อสอบจริง 4 พาร์ต (เติมคำ · จับผิด A/B/C/D · บทความ · โครงสร้างประโยค) ครอบคลุมครบ 37 บท ไม่ซ้ำแบบฝึกหัดในบทเรียน</div>
-                        <p class="ga-exam-modal-desc">ไม่มีเฉลยระหว่างทำ ปิดการดูสูตร กดย้อนแก้คำตอบหรือปักธงได้ และตรวจผลละเอียดทุกข้อหลังส่งข้อสอบ</p>
-
-                        <div class="ga-exam-setup-group">
-                            <div class="ga-exam-setup-label">เลือกชุดข้อสอบ</div>
-                            <div class="ga-exam-preset-grid" id="ga-exam-preset-grid">
-                                <button type="button" class="ga-exam-preset-btn active" data-exam-scope="all30">
-                                    <strong>📝 ข้อสอบใหญ่ Grammar (แนะนำ)</strong>
-                                    <span>30 ข้อ · 25 นาที · คละจากครบ 37 บท (A0–C1)</span>
-                                </button>
-                                <button type="button" class="ga-exam-preset-btn" data-exam-scope="all15">
-                                    <strong>⚡ สอบวัดระดับด่วน</strong>
-                                    <span>15 ข้อ · 12 นาที · สุ่มคละทั้ง 3 เฟส ครบ 4 พาร์ต</span>
-                                </button>
-                                <button type="button" class="ga-exam-preset-btn" data-exam-scope="phase1">
-                                    <strong>🌱 สอบจบ Phase 1 (พื้นฐาน)</strong>
-                                    <span>20 ข้อ · 15 นาที · บทที่ 1–12 (A0–A2)</span>
-                                </button>
-                                <button type="button" class="ga-exam-preset-btn" data-exam-scope="phase2">
-                                    <strong>⚡ สอบจบ Phase 2 (12 Tenses & กริยา)</strong>
-                                    <span>20 ข้อ · 18 นาที · บทที่ 13–23 (A1–B2)</span>
-                                </button>
-                                <button type="button" class="ga-exam-preset-btn" data-exam-scope="phase3">
-                                    <strong>🎓 สอบจบ Phase 3 (กลาง–สูง)</strong>
-                                    <span>20 ข้อ · 20 นาที · บทที่ 24–37 (B1–C1)</span>
-                                </button>
-                                <button type="button" class="ga-exam-preset-btn" data-exam-scope="error_id">
-                                    <strong>🔍 สอบจับผิด A/B/C/D (Error ID)</strong>
-                                    <span>15 ข้อ · 12 นาที · แนวข้อสอบ CU-TEP / A-Level</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="ga-exam-setup-group">
-                            <label class="ga-exam-timed-toggle">
-                                <input type="checkbox" id="ga-exam-timed-checkbox" checked>
-                                <span>⏱ จับเวลาถอยหลังตามเกณฑ์มาตรฐาน (หมดเวลาส่งอัตโนมัติ)</span>
-                            </label>
-                        </div>
-
-                        <div id="ga-exam-history-wrap" class="ga-exam-history-wrap" hidden></div>
-
-                        <div class="ga-exam-modal-foot">
-                            <button type="button" id="btn-ga-exam-modal-cancel" class="btn glass-btn">ยกเลิก</button>
-                            <button type="button" id="btn-ga-exam-start" class="btn btn-primary glass-btn">🚀 เริ่มทำข้อสอบ</button>
-                        </div>
-                    </div>
-                </div>
             </section>
 
             <!-- ===================== Dictionary Screen (คลังคำศัพท์) ===================== -->
@@ -3238,6 +3163,84 @@
                 <button type="button" id="wi-btn-known" class="btn btn-success glass-btn btn-sm">✓ จำได้แล้ว</button>
                 <button type="button" id="wi-btn-review" class="btn btn-danger glass-btn btn-sm">↻ ต้องทบทวน</button>
                 <button type="button" id="wi-btn-practice" class="btn btn-primary glass-btn btn-sm">▶ ฝึกชุดคำนี้</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick-Peek Formula Slide-Over Drawer (Root-level to stay above mobile nav) -->
+    <div id="grammar-peek-modal" class="modal-overlay ga-peek-overlay" aria-hidden="true">
+        <div class="glass-panel modal-panel ga-peek-panel" role="dialog" aria-modal="true" aria-labelledby="ga-peek-title">
+            <div class="wi-header ga-peek-head">
+                <div>
+                    <span class="hub-page-eyebrow">สรุปสูตรประจำบท · กด F เปิด-ปิด</span>
+                    <h3 id="ga-peek-title" style="margin:2px 0 0;">สูตร & กฎสำคัญ</h3>
+                </div>
+                <button type="button" id="btn-ga-peek-close" class="dict-clear-btn" aria-label="ปิดหน้าต่างสูตร"><svg class="ox-icon" width="15" height="15" aria-hidden="true" focusable="false"><use href="#ox-ico-close"></use></svg></button>
+            </div>
+            <div id="ga-peek-body" class="ga-peek-body"></div>
+            <div class="ga-peek-foot">
+                <button type="button" id="btn-ga-peek-done" class="btn btn-primary glass-btn btn-sm">กลับไปทำโจทย์ต่อ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Grammar Real Exam Setup Modal (Root-level to stay above mobile nav) -->
+    <div id="grammar-exam-modal" class="modal-overlay" aria-hidden="true">
+        <div class="glass-panel modal-panel ga-exam-modal-panel" role="dialog" aria-modal="true" aria-labelledby="ga-exam-modal-title">
+            <div class="wi-header">
+                <div>
+                    <span class="hub-page-eyebrow">Grammar Real Exam · คลังข้อสอบจริง 111 ข้อ</span>
+                    <h3 id="ga-exam-modal-title" style="margin:2px 0 0;">ตั้งค่าการสอบ Grammar</h3>
+                </div>
+                <button type="button" id="btn-ga-exam-modal-close" class="dict-clear-btn" aria-label="ปิดหน้าต่างตั้งค่าสอบ">✕</button>
+            </div>
+            <div class="ga-exam-modal-scroll">
+                <div class="ga-exam-bank-badge">✨ ข้อสอบจริง 4 พาร์ต (เติมคำ · จับผิด A/B/C/D · บทความ · โครงสร้างประโยค) ครอบคลุมครบ 37 บท ไม่ซ้ำแบบฝึกหัดในบทเรียน</div>
+                <p class="ga-exam-modal-desc">ไม่มีเฉลยระหว่างทำ ปิดการดูสูตร กดย้อนแก้คำตอบหรือปักธงได้ และตรวจผลละเอียดทุกข้อหลังส่งข้อสอบ</p>
+
+                <div class="ga-exam-setup-group">
+                    <div class="ga-exam-setup-label">เลือกชุดข้อสอบ</div>
+                    <div class="ga-exam-preset-grid" id="ga-exam-preset-grid">
+                        <button type="button" class="ga-exam-preset-btn active" data-exam-scope="all30">
+                            <strong>📝 ข้อสอบใหญ่ Grammar (แนะนำ)</strong>
+                            <span>30 ข้อ · 25 นาที · คละจากครบ 37 บท (A0–C1)</span>
+                        </button>
+                        <button type="button" class="ga-exam-preset-btn" data-exam-scope="all15">
+                            <strong>⚡ สอบวัดระดับด่วน</strong>
+                            <span>15 ข้อ · 12 นาที · สุ่มคละทั้ง 3 เฟส ครบ 4 พาร์ต</span>
+                        </button>
+                        <button type="button" class="ga-exam-preset-btn" data-exam-scope="phase1">
+                            <strong>🌱 สอบจบ Phase 1 (พื้นฐาน)</strong>
+                            <span>20 ข้อ · 15 นาที · บทที่ 1–12 (A0–A2)</span>
+                        </button>
+                        <button type="button" class="ga-exam-preset-btn" data-exam-scope="phase2">
+                            <strong>⚡ สอบจบ Phase 2 (12 Tenses & กริยา)</strong>
+                            <span>20 ข้อ · 18 นาที · บทที่ 13–23 (A1–B2)</span>
+                        </button>
+                        <button type="button" class="ga-exam-preset-btn" data-exam-scope="phase3">
+                            <strong>🎓 สอบจบ Phase 3 (กลาง–สูง)</strong>
+                            <span>20 ข้อ · 20 นาที · บทที่ 24–37 (B1–C1)</span>
+                        </button>
+                        <button type="button" class="ga-exam-preset-btn" data-exam-scope="error_id">
+                            <strong>🔍 สอบจับผิด A/B/C/D (Error ID)</strong>
+                            <span>15 ข้อ · 12 นาที · แนวข้อสอบ CU-TEP / A-Level</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="ga-exam-setup-group">
+                    <label class="ga-exam-timed-toggle">
+                        <input type="checkbox" id="ga-exam-timed-checkbox" checked>
+                        <span>⏱ จับเวลาถอยหลังตามเกณฑ์มาตรฐาน (หมดเวลาส่งอัตโนมัติ)</span>
+                    </label>
+                </div>
+
+                <div id="ga-exam-history-wrap" class="ga-exam-history-wrap" hidden></div>
+            </div>
+
+            <div class="ga-exam-modal-foot">
+                <button type="button" id="btn-ga-exam-modal-cancel" class="btn glass-btn">ยกเลิก</button>
+                <button type="button" id="btn-ga-exam-start" class="btn btn-primary glass-btn">🚀 เริ่มทำข้อสอบ</button>
             </div>
         </div>
     </div>

@@ -22132,6 +22132,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
+    const scroller = modal.querySelector('.ga-exam-modal-scroll');
+    if (scroller) scroller.scrollTop = 0;
   }
 
   function closeGrammarPeekModal() {
@@ -22595,6 +22597,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!(btn instanceof HTMLElement)) return;
         SoundFX.tick();
         applyGrammarStudyTab(btn.dataset.gaStudyTab || 'core', false);
+        try {
+          btn.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
+        } catch (_) { }
       });
       contentEl.querySelectorAll('[data-ga-switch-tab]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -24382,6 +24387,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
+    const scroller = modal.querySelector('.ga-exam-modal-scroll');
+    if (scroller) scroller.scrollTop = 0;
   }
 
   function closeGrammarExamModal() {
