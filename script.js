@@ -2964,6 +2964,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if ((prevScreen === 'summary' || prevScreen === 'quiz-summary') && name !== prevScreen) {
       if (typeof cleanupSummaryScreens === 'function') cleanupSummaryScreens();
     }
+    if (prevScreen === 'learn' && name !== 'learn') {
+      const fltJump = $('btn-learn-float-jump');
+      if (fltJump) fltJump.hidden = true;
+    }
     if (prevScreen === 'grammar-academy' && name !== 'grammar-academy') {
       if (typeof clearGrammarExamTimer === 'function') clearGrammarExamTimer();
       if (typeof stopGrammarPlayAll === 'function') stopGrammarPlayAll();
@@ -13243,6 +13247,12 @@ document.addEventListener('DOMContentLoaded', () => {
         else showToast('คุณเรียนครบทุกด่านในระดับนี้แล้ว!');
     });
 
+    $('btn-learn-float-jump')?.addEventListener('click', () => {
+        if (!OxGuard.lock('learn-float-jump', 260)) return;
+        SoundFX.nav();
+        $('btn-learn-jump-current')?.click();
+    });
+
     learnActiveUnitPill?.addEventListener('click', () => {
         if (!learnActiveUnitId || !learnUnitsContainer) return;
         const unitEl = learnUnitsContainer.querySelector(`.unit-block[data-unit-id="${CSS.escape(learnActiveUnitId)}"]`);
@@ -19099,6 +19109,10 @@ document.addEventListener('DOMContentLoaded', () => {
      * ========================================================= */
   const dictSearchInput = /** @type {HTMLInputElement|null} */ ($('dict-search-input'));
   const dictClearBtn = $('dict-clear-btn');
+  const dictFilterToggleBtn = $('btn-dict-filter-toggle');
+  const dictFilterDrawer = $('dict-filter-drawer');
+  const dictFilterBadge = $('dict-filter-badge');
+  const dictPanelEl = document.querySelector('#dictionary-screen .dict-panel');
   const dictTopicSelect = /** @type {HTMLSelectElement|null} */ ($('dict-topic-select'));
   const dictPosSelect = /** @type {HTMLSelectElement|null} */ ($('dict-pos-select'));
   const dictSortSelect = /** @type {HTMLSelectElement|null} */ ($('dict-sort-select'));
@@ -19107,7 +19121,39 @@ document.addEventListener('DOMContentLoaded', () => {
   const dictCountLabel = $('dict-count-label');
   const btnDictLoadMore = $('btn-dict-load-more');
   const btnDictPracticeFiltered = /** @type {HTMLButtonElement|null} */ ($('btn-dict-practice-filtered'));
-  let dictFilterState = { q: '', cefr: 'all', topic: 'all', pos: 'all', status: 'all', sort: 'smart', letter: 'all', limit: 50 };
+  const DICT_PAGE_SIZE = 30;
+  let dictFilterState = { q: '', cefr: 'all', topic: 'all', pos: 'all', status: 'all', sort: 'smart', letter: 'all', limit: DICT_PAGE_SIZE };
+
+  function updateDictFilterBadge() {
+    if (!dictFilterBadge) return;
+    let activeCount = 0;
+    if (dictFilterState.topic !== 'all') activeCount++;
+    if (dictFilterState.pos !== 'all') activeCount++;
+    if (dictFilterState.status !== 'all') activeCount++;
+    if (dictFilterState.letter !== 'all') activeCount++;
+    if (dictFilterState.sort !== 'smart') activeCount++;
+    dictFilterBadge.textContent = String(activeCount);
+    dictFilterBadge.hidden = activeCount === 0;
+  }
+
+  dictFilterToggleBtn?.addEventListener('click', () => {
+    if (!dictFilterDrawer) return;
+    const nextOpen = !dictFilterDrawer.classList.contains('is-open');
+    dictFilterDrawer.classList.toggle('is-open', nextOpen);
+    dictFilterToggleBtn.setAttribute('aria-expanded', String(nextOpen));
+    SoundFX.drawer(nextOpen);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (currentScreen !== 'dictionary') return;
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target instanceof HTMLElement && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
+    if (dictSearchInput) {
+      e.preventDefault();
+      dictSearchInput.focus();
+      dictSearchInput.select();
+    }
+  });
 
   function populateTopicSelect(selectEl) {
     if (!selectEl) return;
@@ -19349,10 +19395,14 @@ document.addEventListener('DOMContentLoaded', () => {
    */
   function renderDictionary(resetLimit = true, opts = {}) {
     if (!dictWordList) return;
-    if (resetLimit) dictFilterState.limit = 50;
+    if (resetLimit) dictFilterState.limit = DICT_PAGE_SIZE;
     if (!opts.skipSummary) {
       updateDictionaryMasteryUI();
       renderWordOfTheDay();
+    }
+    updateDictFilterBadge();
+    if (dictPanelEl) {
+      dictPanelEl.classList.toggle('is-searching', dictFilterState.q.trim().length > 0);
     }
 
     const matches = getFilteredDictMatches();
@@ -19364,7 +19414,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const visible = matches.slice(0, dictFilterState.limit);
-    dictWordList.innerHTML = visible.length
+    const tpl = document.createElement('template');
+    tpl.innerHTML = visible.length
       ? visible.map(m => {
         const k = keyOf(wordsData[m.idx]);
         return wordListItem(k, wordStatus[k] || 'unseen', dictFilterState.q.trim());
@@ -19376,9 +19427,16 @@ document.addEventListener('DOMContentLoaded', () => {
         subtitle: 'ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง CEFR / หมวดหมู่ดูนะ',
         extraClass: 'empty-state'
       });
+    const frag = document.createDocumentFragment();
+    frag.appendChild(tpl.content);
+    dictWordList.replaceChildren(frag);
 
     if (btnDictLoadMore) {
-      btnDictLoadMore.hidden = matches.length <= dictFilterState.limit;
+      const rem = matches.length - dictFilterState.limit;
+      btnDictLoadMore.hidden = rem <= 0;
+      if (rem > 0) {
+        btnDictLoadMore.textContent = `โหลดคำศัพท์เพิ่มเติม (+${Math.min(DICT_PAGE_SIZE, rem)} จากที่เหลือ ${rem.toLocaleString()} คำ)`;
+      }
     }
   }
 
@@ -19438,7 +19496,8 @@ document.addEventListener('DOMContentLoaded', () => {
     renderDictionary(true, { skipSummary: true });
   });
   btnDictLoadMore?.addEventListener('click', () => {
-    dictFilterState.limit += 50;
+    SoundFX.tick();
+    dictFilterState.limit += DICT_PAGE_SIZE;
     renderDictionary(false, { skipSummary: true });
   });
   btnDictPracticeFiltered?.addEventListener('click', async () => {
@@ -19701,7 +19760,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const _initGaPrefs = loadGrammarPrefs();
   let gaState = {
     filter: 'all',
-    phaseFilter: 'all',
+    phaseFilter: 'phase1',
+    phaseTouched: false,
+    studyTab: 'core',
     subView: 'hub',
     collapsedPhases: new Set(),
     search: '',
@@ -19713,6 +19774,19 @@ document.addEventListener('DOMContentLoaded', () => {
     examTimerId: null,
     examSelectedScope: 'all30'
   };
+
+  $('more-quick-nav')?.addEventListener('click', (e) => {
+    if (!(e.target instanceof Element)) return;
+    const pill = e.target.closest('[data-more-target]');
+    if (!(pill instanceof HTMLElement)) return;
+    const targetId = pill.dataset.moreTarget;
+    const sec = targetId ? $(targetId) : null;
+    $('more-quick-nav')?.querySelectorAll('.more-quick-pill').forEach((p) => p.classList.toggle('is-active', p === pill));
+    SoundFX.tick();
+    if (sec) {
+      sec.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    }
+  });
 
   function refreshQuizHubSpecialRecords() {
     const blitzScoreEl = $('qh-blitz-best-score');
@@ -20869,6 +20943,28 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (learnHost._offscreenObserver) {
       learnHost._offscreenObserver.disconnect();
+    }
+    if (learnHost._floatJumpObserver) {
+      learnHost._floatJumpObserver.disconnect();
+    }
+
+    const fltJumpBtn = $('btn-learn-float-jump');
+    const curNodeEl = learnUnitsContainer.querySelector('.path-node-btn.is-current');
+    if (fltJumpBtn) {
+      if (curNodeEl) {
+        const fjObs = new IntersectionObserver((entries) => {
+          if (currentScreen !== 'learn') {
+            fltJumpBtn.hidden = true;
+            return;
+          }
+          const visible = entries.some((en) => en.isIntersecting);
+          fltJumpBtn.hidden = visible;
+        }, { rootMargin: '-40px 0px -40px 0px', threshold: 0.05 });
+        fjObs.observe(curNodeEl);
+        learnHost._floatJumpObserver = fjObs;
+      } else {
+        fltJumpBtn.hidden = true;
+      }
     }
 
     const offObs = new IntersectionObserver((entries) => {
@@ -22141,6 +22237,10 @@ document.addEventListener('DOMContentLoaded', () => {
       weakBtn.textContent = `🔥 ซ่อมข้อที่เคยพลาด (${missedCnt})`;
     }
 
+    if (!gaState.phaseTouched && nextPending && nextPending.phase) {
+      gaState.phaseFilter = nextPending.phase;
+    }
+
     const tabsWrap = $('ga-phase-tabs');
     if (tabsWrap && phases.length) {
       const allTab = tabsWrap.querySelector('[data-ga-phase="all"]');
@@ -22150,6 +22250,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (tabBtn && Array.isArray(ph.lessonRange)) {
           const shortTitle = ph.number === 1 ? 'พื้นฐาน' : (ph.number === 2 ? 'Tenses & กริยา' : 'กลาง–สูง');
           tabBtn.textContent = `Phase ${ph.number} · ${shortTitle} (${ph.lessonRange[0]}–${ph.lessonRange[1]})`;
+        }
+      });
+      tabsWrap.querySelectorAll('.ga-phase-tab').forEach(t => {
+        if (t instanceof HTMLElement) {
+          t.classList.toggle('active', (t.dataset.gaPhase || 'all') === gaState.phaseFilter);
         }
       });
     }
@@ -22166,7 +22271,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let cardAnimIdx = 0;
     container.innerHTML = phases.map(ph => {
       const phaseKey = `phase${ph.number}`;
-      if (gaState.phaseFilter !== 'all' && gaState.phaseFilter !== phaseKey) return '';
+      if (!qSearch && gaState.phaseFilter !== 'all' && gaState.phaseFilter !== phaseKey) return '';
       const [startNum, endNum] = ph.lessonRange || [1, 10];
       const cardsHtml = [];
       let phaseLiveCount = 0;
@@ -22389,6 +22494,12 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="ga-study-header">
             <span class="hub-page-eyebrow">${escapeHtml(lesson.titleEn)}</span>
             <h2>บทที่ ${lesson.num}: ${escapeHtml(lesson.titleTh)}</h2>
+            <div class="ga-study-tabs" id="ga-study-tabs" role="tablist" aria-label="หมวดเนื้อหาบทเรียน">
+              <button type="button" class="ga-study-tab is-active" role="tab" aria-selected="true" data-ga-study-tab="core">📘 เข้าใจ & สูตร</button>
+              <button type="button" class="ga-study-tab" role="tab" aria-selected="false" data-ga-study-tab="traps">⚠️ เทียบ & กับดักไทย</button>
+              ${hasDialogue ? `<button type="button" class="ga-study-tab" role="tab" aria-selected="false" data-ga-study-tab="dialogue">💬 บทสนทนาจริง</button>` : ''}
+              <button type="button" class="ga-study-tab" role="tab" aria-selected="false" data-ga-study-tab="all">📑 ดูทั้งหมด</button>
+            </div>
           </div>
           <aside class="ga-study-toc-rail" aria-label="สารบัญและตัวช่วยอ่าน">
             <div class="ga-study-tools-bar">
@@ -22405,20 +22516,103 @@ document.addEventListener('DOMContentLoaded', () => {
           </aside>
           <div class="ga-study-main-col">
             ${buildGrammarPeekHtml(lesson, true)}
-            <section class="ga-study-section" id="ga-sec-examples">
+            <div class="ga-study-tab-next-bar" data-ga-tab="core">
+              <button type="button" class="btn glass-btn ga-study-tab-next-btn" data-ga-switch-tab="traps">ถัดไป: เทียบ & กับดักไทย →</button>
+            </div>
+            <section class="ga-study-section" id="ga-sec-examples" data-ga-tab="traps">
               <div class="ga-section-title">🔊 ตัวอย่างประโยคจริง (กดปุ่มลำโพงเพื่อฟังทั้งประโยค หรือแตะที่คำเพื่อฟังรายคำ)</div>
               <div class="ga-examples-list ${gaState.hideStudyTrans ? 'is-trans-hidden' : ''}">${examplesHtml}</div>
             </section>
             ${dialogueHtml}
-            <section class="ga-study-section" id="ga-sec-mistakes">
+            <section class="ga-study-section" id="ga-sec-mistakes" data-ga-tab="traps">
               <div class="ga-section-title">⚠️ จุดที่คนไทยมักใช้ผิด</div>
               <div class="ga-mistakes-list">${mistakesHtml}</div>
             </section>
             ${checklistHtml}
             ${quickCheckHtml}
+            ${hasDialogue ? `<div class="ga-study-tab-next-bar" data-ga-tab="traps"><button type="button" class="btn glass-btn ga-study-tab-next-btn" data-ga-switch-tab="dialogue">ถัดไป: บทสนทนาจริง →</button></div>` : ''}
           </div>
         </div>
       `;
+
+      // Tag peek & auxiliary sections cleanly to 3 study tabs ('core' | 'traps' | 'dialogue')
+      const TAB_BY_SEC_ID = {
+        'ga-sec-concept': 'core',
+        'ga-sec-steps': 'core',
+        'ga-sec-formulas': 'core',
+        'ga-sec-visual': 'core',
+        'ga-sec-tables': 'core',
+        'ga-sec-compare': 'traps',
+        'ga-sec-examples': 'traps',
+        'ga-sec-mistakes': 'traps',
+        'ga-sec-checklist': 'traps',
+        'ga-sec-quickcheck': 'traps',
+        'ga-sec-dialogue': 'dialogue'
+      };
+      const mainColEl = contentEl.querySelector('.ga-study-main-col');
+      if (mainColEl) {
+        Array.from(mainColEl.children).forEach((child) => {
+          if (!(child instanceof HTMLElement)) return;
+          if (!child.dataset.gaTab) {
+            child.dataset.gaTab = TAB_BY_SEC_ID[child.id] || 'core';
+          }
+        });
+      }
+      gaState.studyTab = 'core';
+      const applyGrammarStudyTab = (tabId, scrollTop = false) => {
+        const activeTab = tabId || 'core';
+        gaState.studyTab = activeTab;
+        contentEl.querySelectorAll('.ga-study-tab[data-ga-study-tab]').forEach((tb) => {
+          if (!(tb instanceof HTMLElement)) return;
+          const on = tb.dataset.gaStudyTab === activeTab;
+          tb.classList.toggle('is-active', on);
+          tb.setAttribute('aria-selected', String(on));
+        });
+        if (mainColEl) {
+          Array.from(mainColEl.children).forEach((child) => {
+            if (!(child instanceof HTMLElement)) return;
+            const belongs = child.dataset.gaTab || 'core';
+            const show = activeTab === 'all'
+              ? !child.classList.contains('ga-study-tab-next-bar')
+              : belongs === activeTab;
+            child.classList.toggle('is-tab-hidden', !show);
+          });
+        }
+        if (scrollTop) {
+          const studyHeader = contentEl.querySelector('.ga-study-header');
+          if (studyHeader) {
+            studyHeader.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+          } else {
+            window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+          }
+        }
+      };
+      applyGrammarStudyTab('core', false);
+
+      contentEl.querySelector('#ga-study-tabs')?.addEventListener('click', (e) => {
+        if (!(e.target instanceof Element)) return;
+        const btn = e.target.closest('[data-ga-study-tab]');
+        if (!(btn instanceof HTMLElement)) return;
+        SoundFX.tick();
+        applyGrammarStudyTab(btn.dataset.gaStudyTab || 'core', false);
+      });
+      contentEl.querySelectorAll('[data-ga-switch-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!(btn instanceof HTMLElement)) return;
+          SoundFX.tick();
+          applyGrammarStudyTab(btn.dataset.gaSwitchTab || 'traps', true);
+        });
+      });
+      contentEl.querySelectorAll('.ga-jump-pill[data-ga-jump]').forEach((jb) => {
+        jb.addEventListener('click', () => {
+          if (!(jb instanceof HTMLElement)) return;
+          const targetId = String(jb.dataset.gaJump || '').replace(/^#/, '');
+          const targetTab = TAB_BY_SEC_ID[targetId];
+          if (targetTab && gaState.studyTab !== 'all' && gaState.studyTab !== targetTab) {
+            applyGrammarStudyTab(targetTab, false);
+          }
+        }, true);
+      });
 
       wireHintButtons(contentEl);
       wireGrammarTableEnhancements(contentEl);
@@ -24251,6 +24445,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!(e.target instanceof Element)) return;
       const tab = e.target.closest('[data-ga-phase]');
       if (!(tab instanceof HTMLElement)) return;
+      gaState.phaseTouched = true;
       gaState.phaseFilter = tab.dataset.gaPhase || 'all';
       $('ga-phase-tabs').querySelectorAll('.ga-phase-tab').forEach(t => t.classList.toggle('active', t === tab));
       SoundFX.tick();

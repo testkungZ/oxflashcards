@@ -637,6 +637,10 @@
                     </div>
                 </div>
                 <div class="learn-units-container" id="learn-units-container"></div>
+                <button type="button" id="btn-learn-float-jump" class="learn-float-jump-btn" hidden aria-label="กลับไปยังด่านปัจจุบัน">
+                    <svg class="ox-icon" width="15" height="15" aria-hidden="true" focusable="false"><use href="#ox-ico-play"></use></svg>
+                    <span>กลับด่านปัจจุบัน</span>
+                </button>
                 <div id="learn-node-popover" class="learn-node-popover palette-green" hidden role="dialog" aria-modal="false" aria-labelledby="node-pop-title">
                     <div class="node-pop-caret" aria-hidden="true"></div>
                     <button type="button" class="node-pop-close" id="btn-node-pop-close" aria-label="ปิดหน้าต่างด่าน"><svg class="ox-icon" width="15" height="15" aria-hidden="true" focusable="false"><use href="#ox-ico-close"></use></svg></button>
@@ -1952,34 +1956,39 @@
                         </div>
                     </div>
 
-                    <div class="hub-form-row" id="qh-cefr-row">
-                        <label class="hub-label">ระดับ CEFR</label>
-                        <div class="cefr-pills" id="qh-cefr-selector">
-                            <button type="button" class="cefr-pill active" data-qh-cefr="all">ทุกระดับ</button>
-                            <button type="button" class="cefr-pill" data-qh-cefr="A1">A1</button>
-                            <button type="button" class="cefr-pill" data-qh-cefr="A2">A2</button>
-                            <button type="button" class="cefr-pill" data-qh-cefr="B1">B1</button>
-                            <button type="button" class="cefr-pill" data-qh-cefr="B2">B2</button>
+                    <div class="qh-config-grid">
+                        <div class="hub-form-row" id="qh-cefr-row">
+                            <label class="hub-label">ระดับ CEFR</label>
+                            <div class="cefr-pills" id="qh-cefr-selector">
+                                <button type="button" class="cefr-pill active" data-qh-cefr="all">ทุกระดับ</button>
+                                <button type="button" class="cefr-pill" data-qh-cefr="A1">A1</button>
+                                <button type="button" class="cefr-pill" data-qh-cefr="A2">A2</button>
+                                <button type="button" class="cefr-pill" data-qh-cefr="B1">B1</button>
+                                <button type="button" class="cefr-pill" data-qh-cefr="B2">B2</button>
+                            </div>
+                        </div>
+
+                        <div class="hub-form-row" id="qh-topic-row">
+                            <label class="hub-label" for="qh-topic-select">หัวข้อคำศัพท์ (Topic)</label>
+                            <select id="qh-topic-select" class="glass-select"></select>
+                        </div>
+
+                        <p id="qh-confusables-scope-note" class="qh-scope-note" hidden></p>
+
+                        <div class="hub-form-row" id="qh-count-row">
+                            <div class="slider-header">
+                                <label class="hub-label" for="qh-count-slider">จำนวนข้อสอบ</label>
+                                <span class="count-badge"><span id="qh-count-display">10</span> ข้อ</span>
+                            </div>
+                            <input id="qh-count-slider" class="range" type="range" min="5" max="30" step="5" value="10">
                         </div>
                     </div>
 
-                    <div class="hub-form-row" id="qh-topic-row">
-                        <label class="hub-label" for="qh-topic-select">หัวข้อคำศัพท์ (Topic)</label>
-                        <select id="qh-topic-select" class="glass-select"></select>
+                    <div class="qh-sticky-dock">
+                        <button type="button" id="btn-qh-start" class="btn btn-primary glass-btn btn-full summary-cta-3d">
+                            เริ่มทำแบบทดสอบเลย
+                        </button>
                     </div>
-                    <p id="qh-confusables-scope-note" class="qh-scope-note" hidden></p>
-
-                    <div class="hub-form-row" id="qh-count-row">
-                        <div class="slider-header">
-                            <label class="hub-label" for="qh-count-slider">จำนวนข้อสอบ</label>
-                            <span class="count-badge"><span id="qh-count-display">10</span> ข้อ</span>
-                        </div>
-                        <input id="qh-count-slider" class="range" type="range" min="5" max="30" step="5" value="10">
-                    </div>
-
-                    <button type="button" id="btn-qh-start" class="btn btn-primary glass-btn btn-full">
-                        เริ่มทำแบบทดสอบเลย
-                    </button>
                 </div>
             </section>
 
@@ -2271,52 +2280,62 @@
                         <p class="wotd-tip" id="wotd-tip"></p>
                     </div>
 
-                    <div class="dict-search-wrap">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                        <input type="text" id="dict-search-input" class="dict-search-input" placeholder="ค้นหาคำศัพท์, คำแปลไทย, คำคล้าย/ตรงข้าม, หรือรูปผัน...">
-                        <button type="button" id="dict-clear-btn" class="dict-clear-btn" hidden aria-label="ล้างคำค้นหา"><svg class="ox-icon" width="15" height="15" aria-hidden="true" focusable="false"><use href="#ox-ico-close"></use></svg></button>
-                    </div>
-
-                    <div class="dict-filter-bar">
-                        <div class="cefr-pills" id="dict-cefr-filters">
-                            <button type="button" class="cefr-pill active" data-dict-cefr="all">ทุกระดับ</button>
-                            <button type="button" class="cefr-pill" data-dict-cefr="A1">A1</button>
-                            <button type="button" class="cefr-pill" data-dict-cefr="A2">A2</button>
-                            <button type="button" class="cefr-pill" data-dict-cefr="B1">B1</button>
-                            <button type="button" class="cefr-pill" data-dict-cefr="B2">B2</button>
+                    <div class="dict-sticky-toolbar" id="dict-sticky-toolbar">
+                        <div class="dict-search-wrap">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                            <input type="text" id="dict-search-input" class="dict-search-input" placeholder="ค้นหาคำศัพท์, คำแปลไทย, คำคล้าย หรือรูปผัน... (กด /)">
+                            <button type="button" id="dict-clear-btn" class="dict-clear-btn" hidden aria-label="ล้างคำค้นหา"><svg class="ox-icon" width="15" height="15" aria-hidden="true" focusable="false"><use href="#ox-ico-close"></use></svg></button>
                         </div>
-                        <div class="dict-select-row">
-                            <select id="dict-topic-select" class="glass-select compact" aria-label="กรองตามหัวข้อ"></select>
-                            <select id="dict-pos-select" class="glass-select compact" aria-label="กรองตามชนิดของคำ">
-                                <option value="all">ทุกชนิดคำ (POS)</option>
-                                <option value="noun">คำนาม (Noun)</option>
-                                <option value="verb">คำกริยา (Verb)</option>
-                                <option value="adjective">คำคุณศัพท์ (Adj)</option>
-                                <option value="adverb">คำกริยาวิเศษณ์ (Adv)</option>
-                                <option value="preposition">คำบุพบท (Prep)</option>
-                                <option value="pronoun">คำสรรพนาม (Pron)</option>
-                                <option value="conjunction">คำสันธาน (Conj)</option>
-                            </select>
-                            <select id="dict-sort-select" class="glass-select compact" aria-label="เรียงลำดับคำศัพท์">
-                                <option value="smart">เรียง: แนะนำ / คะแนนตรง</option>
-                                <option value="az">เรียง: A → Z</option>
-                                <option value="za">เรียง: Z → A</option>
-                                <option value="cefr-asc">เรียง: ง่ายไปยาก (A1→B2)</option>
-                                <option value="review-first">เรียง: ต้องทบทวนก่อน</option>
-                                <option value="rich-first">เรียง: คำที่มีเคล็ดลับครบ</option>
-                            </select>
+
+                        <div class="dict-sticky-row">
+                            <div class="cefr-pills" id="dict-cefr-filters">
+                                <button type="button" class="cefr-pill active" data-dict-cefr="all">ทุกระดับ</button>
+                                <button type="button" class="cefr-pill" data-dict-cefr="A1">A1</button>
+                                <button type="button" class="cefr-pill" data-dict-cefr="A2">A2</button>
+                                <button type="button" class="cefr-pill" data-dict-cefr="B1">B1</button>
+                                <button type="button" class="cefr-pill" data-dict-cefr="B2">B2</button>
+                            </div>
+                            <button type="button" id="btn-dict-filter-toggle" class="dict-filter-toggle-btn" aria-expanded="false" aria-controls="dict-filter-drawer">
+                                <span>ตัวกรอง</span>
+                                <span id="dict-filter-badge" class="dict-filter-badge" hidden>0</span>
+                                <span class="dict-filter-caret" aria-hidden="true">▾</span>
+                            </button>
+                        </div>
+
+                        <div class="dict-filter-drawer" id="dict-filter-drawer">
+                            <div class="dict-select-row">
+                                <select id="dict-topic-select" class="glass-select compact" aria-label="กรองตามหัวข้อ"></select>
+                                <select id="dict-pos-select" class="glass-select compact" aria-label="กรองตามชนิดของคำ">
+                                    <option value="all">ทุกชนิดคำ (POS)</option>
+                                    <option value="noun">คำนาม (Noun)</option>
+                                    <option value="verb">คำกริยา (Verb)</option>
+                                    <option value="adjective">คำคุณศัพท์ (Adj)</option>
+                                    <option value="adverb">คำกริยาวิเศษณ์ (Adv)</option>
+                                    <option value="preposition">คำบุพบท (Prep)</option>
+                                    <option value="pronoun">คำสรรพนาม (Pron)</option>
+                                    <option value="conjunction">คำสันธาน (Conj)</option>
+                                </select>
+                                <select id="dict-sort-select" class="glass-select compact" aria-label="เรียงลำดับคำศัพท์">
+                                    <option value="smart">เรียง: แนะนำ / คะแนนตรง</option>
+                                    <option value="az">เรียง: A → Z</option>
+                                    <option value="za">เรียง: Z → A</option>
+                                    <option value="cefr-asc">เรียง: ง่ายไปยาก (A1→B2)</option>
+                                    <option value="review-first">เรียง: ต้องทบทวนก่อน</option>
+                                    <option value="rich-first">เรียง: คำที่มีเคล็ดลับครบ</option>
+                                </select>
+                            </div>
+
+                            <div class="dict-status-chips" id="dict-status-filters">
+                                <button type="button" class="chip active" data-dict-status="all">ทั้งหมด</button>
+                                <button type="button" class="chip" data-dict-status="known">จำได้แล้ว</button>
+                                <button type="button" class="chip" data-dict-status="review">ต้องทบทวน</button>
+                                <button type="button" class="chip" data-dict-status="unseen">ยังไม่เคยเรียน</button>
+                                <button type="button" class="chip" data-dict-status="starred">ติดดาว</button>
+                            </div>
+
+                            <div class="dict-az-bar" id="dict-az-bar" aria-label="กรองตามตัวอักษร A ถึง Z"></div>
                         </div>
                     </div>
-
-                    <div class="dict-status-chips" id="dict-status-filters">
-                        <button type="button" class="chip active" data-dict-status="all">ทั้งหมด</button>
-                        <button type="button" class="chip" data-dict-status="known">จำได้แล้ว</button>
-                        <button type="button" class="chip" data-dict-status="review">ต้องทบทวน</button>
-                        <button type="button" class="chip" data-dict-status="unseen">ยังไม่เคยเรียน</button>
-                        <button type="button" class="chip" data-dict-status="starred">ติดดาว</button>
-                    </div>
-
-                    <div class="dict-az-bar" id="dict-az-bar" aria-label="กรองตามตัวอักษร A ถึง Z"></div>
 
                     <ul class="word-list dict-word-list" id="dict-word-list"></ul>
                     <button type="button" id="btn-dict-load-more" class="btn glass-btn btn-full" hidden>โหลดคำศัพท์เพิ่มเติม</button>
@@ -2487,6 +2506,14 @@
                                 <p class="more-page-sub">ปรับเสียงพูด ธีมหน้าจอ เป้าหมายรายวัน และจัดการข้อมูลการเรียน</p>
                             </div>
                         </div>
+
+                        <nav class="more-quick-nav" id="more-quick-nav" aria-label="ทางลัดหมวดตั้งค่า">
+                            <button type="button" class="more-quick-pill is-active" data-more-target="more-sec-audio">🔊 เสียง</button>
+                            <button type="button" class="more-quick-pill" data-more-target="more-sec-appearance">🎨 หน้าจอ</button>
+                            <button type="button" class="more-quick-pill" data-more-target="more-sec-comfort">👁️ สบายตา</button>
+                            <button type="button" class="more-quick-pill" data-more-target="more-sec-account">☁️ บัญชี</button>
+                            <button type="button" class="more-quick-pill" data-more-target="more-sec-data">💾 ข้อมูล</button>
+                        </nav>
 
                         <!-- Section 1: Audio & Pronunciation -->
                         <div class="glass-panel more-card" id="more-sec-audio">
