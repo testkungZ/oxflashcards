@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Oxflashcards | ฝึกคำศัพท์ภาษาอังกฤษ Oxford 3000</title>
     <meta name="description"
         content="Oxflashcards เว็บฝึกคำศัพท์ภาษาอังกฤษ Oxford 3000 ฟรี มีบทเรียนไต่ระดับ Flashcard ทบทวนอัจฉริยะ (SRS) แบบทดสอบ และคลังคำศัพท์พร้อมเสียงอ่าน">
@@ -230,6 +230,7 @@
     </style>
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="styles-grammar-ux.css">
+    <link rel="stylesheet" href="styles-polish.css">
 
     <!-- Google Analytics 4 (Measurement ID synced with Firebase config) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-36GSY6NCFC"></script>
@@ -245,7 +246,7 @@
     <!-- Smart Boot Splash (3-stage motion choreography, dismisses immediately when app is ready) -->
     <div id="ox-boot-splash" role="status" aria-live="polite" aria-label="กำลังโหลด">
         <div class="ox-bs-stage" aria-hidden="true">
-            <svg class="ox-bs-svg" width="128" height="128" viewBox="0 0 180 180" focusable="false">
+            <svg class="ox-bs-svg" width="128" height="128" viewBox="0 0 180 180" aria-hidden="true" focusable="false">
                 <defs>
                     <linearGradient id="oxbs-body" x1="20%" y1="5%" x2="85%" y2="95%">
                         <stop offset="0%" stop-color="#4ade80"/>
@@ -559,6 +560,7 @@
                     <button type="button" id="sidebar-theme-btn" class="glass-btn-icon small theme-toggle-btn" title="สลับโหมดมืด/สว่าง" aria-label="สลับโหมดมืด/สว่าง">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
                     </button>
+                    <button type="button" id="sidebar-shortcuts-btn" class="glass-btn-icon small ox-desktop-only-btn" title="คีย์ลัดแป้นพิมพ์ (?)" aria-label="เปิดคู่มือคีย์ลัดแป้นพิมพ์">?</button>
                 </div>
             </div>
         </aside>
@@ -636,6 +638,13 @@
                             <span id="learn-active-unit-text">ส่วนที่ 1 · หน่วยที่ 1</span>
                         </button>
                     </div>
+                </div>
+                <div class="ox-next-action-strip" id="ox-next-action-strip" hidden role="region" aria-label="แนะนำขั้นตอนถัดไป">
+                    <button type="button" class="ox-next-action-btn" id="btn-ox-next-action">
+                        <span class="ox-next-action-badge" id="ox-next-action-badge">ทำต่อจากตรงนี้</span>
+                        <span class="ox-next-action-text" id="ox-next-action-text">พร้อมทบทวนคำศัพท์</span>
+                        <span class="ox-next-action-cta" aria-hidden="true">ไปต่อ →</span>
+                    </button>
                 </div>
                 <div class="learn-units-container" id="learn-units-container"></div>
                 <button type="button" id="btn-learn-float-jump" class="learn-float-jump-btn" hidden aria-label="กลับไปยังด่านปัจจุบัน">
@@ -783,6 +792,13 @@
             </div>
 
             <!-- Spaced Repetition (SRS) & Starred Smart Bar -->
+            <div class="ox-next-action-strip is-compact" id="ox-practice-next-strip" hidden role="region" aria-label="ทำต่อจากตรงนี้">
+                <button type="button" class="ox-next-action-btn" id="btn-ox-practice-next">
+                    <span class="ox-next-action-badge" id="ox-practice-next-badge">ทำต่อจากตรงนี้</span>
+                    <span class="ox-next-action-text" id="ox-practice-next-text">พร้อมทบทวนต่อ</span>
+                    <span class="ox-next-action-cta" aria-hidden="true">ไปต่อ →</span>
+                </button>
+            </div>
             <div class="welcome-smart-strip" id="welcome-smart-strip">
                 <button type="button" class="srs-pill-btn" id="btn-welcome-srs" title="ทบทวนคำศัพท์ตามรอบความจำ (Spaced Repetition)">
                     <span class="srs-dot" id="welcome-srs-dot"></span>
@@ -830,7 +846,7 @@
             </div>
 
             <div class="welcome-actions">
-                <button id="btn-start" class="btn btn-primary glass-btn btn-lg practice-start-btn">
+                <button type="button" id="btn-start" class="btn btn-primary glass-btn btn-lg practice-start-btn">
                     เริ่มฝึกคำศัพท์
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                         stroke-linecap="round" stroke-linejoin="round" style="margin-left: 8px;" aria-hidden="true" focusable="false">
@@ -838,7 +854,7 @@
                         <path d="M12 5l7 7-7 7" />
                     </svg>
                 </button>
-                <button id="btn-resume" class="btn glass-btn btn-resume" hidden>
+                <button type="button" id="btn-resume" class="btn glass-btn btn-resume" hidden>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                         <polygon points="6 4 20 12 6 20 6 4" />
@@ -853,7 +869,7 @@
     <section id="app-screen" class="screen" aria-label="Flashcard">
         <div class="app-container">
             <header class="app-header">
-                <button id="btn-home" class="glass-btn-icon small" title="กลับหน้าแรก" aria-label="กลับหน้าแรก">
+                <button type="button" id="btn-home" class="glass-btn-icon small" title="กลับหน้าแรก" aria-label="กลับหน้าแรก">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                         <path d="M3 10.5 12 3l9 7.5" />
@@ -865,16 +881,16 @@
                     <span class="session-mode" id="session-mode">สุ่มคำ</span>
                 </div>
                 <div style="display: flex; gap: 8px; align-items: center;">
-                    <button id="btn-app-search" class="glass-btn-icon small" title="ค้นหาคำศัพท์ด่วน (/)" aria-label="ค้นหาคำศัพท์ด่วน">
+                    <button type="button" id="btn-app-search" class="glass-btn-icon small" title="ค้นหาคำศัพท์ด่วน (/)" aria-label="ค้นหาคำศัพท์ด่วน">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                     </button>
-                    <button id="btn-app-theme" class="glass-btn-icon small theme-toggle-btn" title="สลับโหมดมืด/สว่าง" aria-label="สลับโหมดมืด/สว่าง">
+                    <button type="button" id="btn-app-theme" class="glass-btn-icon small theme-toggle-btn" title="สลับโหมดมืด/สว่าง" aria-label="สลับโหมดมืด/สว่าง">
                         <span class="theme-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span>
                     </button>
-                    <button id="btn-app-sound" class="glass-btn-icon small sound-toggle-btn" title="เปิด/ปิดเสียง" aria-label="เปิด/ปิดเสียง">
+                    <button type="button" id="btn-app-sound" class="glass-btn-icon small sound-toggle-btn" title="เปิด/ปิดเสียง" aria-label="เปิด/ปิดเสียง">
                         <span class="sound-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span>
                     </button>
-                    <button id="btn-finish" class="glass-btn btn-finish" title="จบรอบและดูสรุป">
+                    <button type="button" id="btn-finish" class="glass-btn btn-finish" title="จบรอบและดูสรุป">
                         จบรอบ
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -918,7 +934,7 @@
                                         <span id="phonetic-uk" class="phonetic-uk" hidden></span>
                                         <p id="part-of-speech" class="part-of-speech"></p>
                                         <button type="button" id="btn-card-accent" class="mini-accent-btn accent-toggle-btn" title="สลับสำเนียง US / UK">US</button>
-                                        <button id="btn-speak" class="speak-btn" title="ฟังเสียงอ่าน"
+                                        <button type="button" id="btn-speak" class="speak-btn" title="ฟังเสียงอ่าน"
                                             aria-label="ฟังเสียงอ่าน">
                                             <svg class="speak-svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
                                                 stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -951,7 +967,7 @@
                                     <div class="example-box" id="example-box">
                                         <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
                                             <i>"<span id="example"></span>"</i>
-                                            <button id="btn-speak-example" class="glass-btn-icon small speak-btn" title="ฟังเสียงประโยคตัวอย่าง" aria-label="ฟังเสียงประโยคตัวอย่าง" style="width: 32px; height: 32px; flex-shrink: 0; margin-top: -2px;">
+                                            <button type="button" id="btn-speak-example" class="glass-btn-icon small speak-btn" title="ฟังเสียงประโยคตัวอย่าง" aria-label="ฟังเสียงประโยคตัวอย่าง" style="width: 32px; height: 32px; flex-shrink: 0; margin-top: -2px;">
                                                 <svg class="speak-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                                                     <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
                                                     <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
@@ -1018,19 +1034,19 @@
                     </div>
 
                     <div class="controls">
-                        <button id="btn-prev" class="btn btn-secondary glass-btn-icon" aria-label="คำก่อนหน้า">
+                        <button type="button" id="btn-prev" class="btn btn-secondary glass-btn-icon" aria-label="คำก่อนหน้า">
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                                 <path d="M15 18l-6-6 6-6" />
                             </svg>
                         </button>
                         <div class="action-buttons">
-                            <button id="btn-known" class="btn btn-success glass-btn">จำได้แล้ว!</button>
-                            <button id="btn-unknown" class="btn btn-danger glass-btn">ต้องทบทวน</button>
-                            <button id="btn-advance" class="btn btn-primary glass-btn"
+                            <button type="button" id="btn-known" class="btn btn-success glass-btn">จำได้แล้ว!</button>
+                            <button type="button" id="btn-unknown" class="btn btn-danger glass-btn">ต้องทบทวน</button>
+                            <button type="button" id="btn-advance" class="btn btn-primary glass-btn"
                                 style="display: none; width: 100%;">ต่อไป →</button>
                         </div>
-                        <button id="btn-next" class="btn btn-secondary glass-btn-icon" aria-label="คำถัดไป">
+                        <button type="button" id="btn-next" class="btn btn-secondary glass-btn-icon" aria-label="คำถัดไป">
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                                 <path d="M9 18l6-6-6-6" />
@@ -1148,7 +1164,7 @@
     <section id="history-screen" class="screen" aria-label="แดชบอร์ดการเรียน">
         <div class="app-container history-container dashboard-container">
             <header class="app-header">
-                <button id="btn-history-back" class="glass-btn-icon small" title="ย้อนกลับ" aria-label="ย้อนกลับ">
+                <button type="button" id="btn-history-back" class="glass-btn-icon small" title="ย้อนกลับ" aria-label="ย้อนกลับ">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                         <path d="M15 18l-6-6 6-6" />
@@ -1159,7 +1175,7 @@
                     <span class="dash-subtitle">วิเคราะห์ความก้าวหน้าของคุณ</span>
                 </div>
                 <div class="dash-header-actions">
-                    <button id="btn-export-data" class="glass-btn-icon small" title="สำรองข้อมูล (Export JSON)" aria-label="สำรองข้อมูล">
+                    <button type="button" id="btn-export-data" class="glass-btn-icon small" title="สำรองข้อมูล (Export JSON)" aria-label="สำรองข้อมูล">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                             <polyline points="7 10 12 15 17 10"/>
@@ -1174,7 +1190,7 @@
                         </svg>
                         <input type="file" id="import-data-file" accept=".json" style="display: none;">
                     </label>
-                    <button id="btn-clear-history" class="glass-btn btn-finish danger" title="ล้างข้อมูลทั้งหมด">
+                    <button type="button" id="btn-clear-history" class="glass-btn btn-finish danger" title="ล้างข้อมูลทั้งหมด">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                             <path d="M3 6h18" />
@@ -1187,9 +1203,9 @@
             </header>
 
             <div class="dash-mode-switcher" id="dash-mode-switcher">
-                <button class="mode-btn active" data-mode="flashcard">Flashcard</button>
-                <button class="mode-btn" data-mode="quiz">Quiz Mode</button>
-                <button class="mode-btn" data-mode="learn">Learn Path</button>
+                <button type="button" class="mode-btn active" data-mode="flashcard">Flashcard</button>
+                <button type="button" class="mode-btn" data-mode="quiz">Quiz Mode</button>
+                <button type="button" class="mode-btn" data-mode="learn">Learn Path</button>
             </div>
             
             <nav class="tabs dash-tabs" role="tablist" id="history-tabs" aria-label="เมนูแดชบอร์ด">
@@ -1218,9 +1234,15 @@
             </nav>
 
             <!-- ========== Overview ========== -->
-            <div id="dash-overview" class="tab-panel dash-panel">
+            <div id="dash-overview" class="tab-panel dash-panel" data-mob-tab="summary">
+                <!-- Mobile-Only Overview Sub-Tabs (compact 1-2 screen experience on phone; full Bento on Desktop) -->
+                <div class="ox-mob-sec-tabs" id="dash-mobile-subtabs" role="tablist" aria-label="หมวดภาพรวมแดชบอร์ด">
+                    <button type="button" class="ox-mob-sec-tab is-active" role="tab" aria-selected="true" data-dash-tab="summary">⚡ สรุป &amp; เป้าหมาย</button>
+                    <button type="button" class="ox-mob-sec-tab" role="tab" aria-selected="false" data-dash-tab="charts">📈 กราฟ &amp; CEFR</button>
+                </div>
+
                 <!-- Smart Study Recommendation Card -->
-                <div class="glass-panel smart-rec-card liquid-card" id="smart-rec-card">
+                <div class="glass-panel smart-rec-card liquid-card" id="smart-rec-card" data-dash-sec="summary">
                     <div class="smart-rec-badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg> คำแนะนำการเรียนรู้วันนี้</div>
                     <div class="smart-rec-body">
                         <div class="smart-rec-icon svg-icon-orb" id="smart-rec-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div>
@@ -1235,7 +1257,7 @@
                 </div>
 
                 <!-- Daily Goal Detailed Widget -->
-                <div class="glass-panel daily-goal-widget liquid-card" id="daily-goal-widget">
+                <div class="glass-panel daily-goal-widget liquid-card" id="daily-goal-widget" data-dash-sec="summary">
                     <div class="dgw-header">
                         <div class="dgw-title-group">
                             <span class="dgw-icon svg-accent-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
@@ -1271,7 +1293,7 @@
                     </div>
                 </div>
 
-                <div class="glass-panel dash-hero liquid-card">
+                <div class="glass-panel dash-hero liquid-card" data-dash-sec="summary">
                     <div class="score-ring dash-ring">
                         <svg viewBox="0 0 120 120" width="170" height="170" aria-hidden="true" focusable="false">
                             <defs>
@@ -1305,7 +1327,7 @@
                     </div>
                 </div>
 
-                <div class="dash-stat-grid">
+                <div class="dash-stat-grid" data-dash-sec="summary">
                     <div class="glass-panel stat-tile liquid-card" style="--tile-c1:#4f46e5;--tile-c2:#6366f1">
                         <span class="stat-tile-icon svg-tile-badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></span>
                         <span class="stat-tile-value tabular-nums" id="dash-stat-sessions">0</span>
@@ -1329,7 +1351,7 @@
                 </div>
 
                 <!-- Mastery Levels Breakdown (SRS Retention) -->
-                <div class="glass-panel mastery-breakdown-card liquid-card">
+                <div class="glass-panel mastery-breakdown-card liquid-card" data-dash-sec="charts">
                     <div class="dash-card-head">
                         <h3 class="sec-heading"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg> ระดับความจำและรอบทบทวน (SRS Retention)</h3>
                         <span class="muted small" id="srs-overview-summary">วิเคราะห์ความจำระยะยาวรายคำ</span>
@@ -1375,7 +1397,7 @@
                 </div>
 
                 <!-- CEFR Level Progression Card (A1-B2) -->
-                <div class="glass-panel dash-card liquid-card" id="dash-cefr-card">
+                <div class="glass-panel dash-card liquid-card" id="dash-cefr-card" data-dash-sec="charts">
                     <div class="dash-card-head">
                         <h3 class="sec-heading"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg> ความคืบหน้าตามระดับ CEFR (A1–B2)</h3>
                         <span class="muted small">คลิกที่ระดับเพื่อเริ่มฝึกทันที</span>
@@ -1384,7 +1406,7 @@
                 </div>
 
                 <!-- 28-Day Study Consistency Activity Heatmap -->
-                <div class="glass-panel dash-card liquid-card" id="dash-activity-card">
+                <div class="glass-panel dash-card liquid-card" id="dash-activity-card" data-dash-sec="charts">
                     <div class="dash-card-head">
                         <h3 class="sec-heading"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> ความสม่ำเสมอในการเรียน (28 วันล่าสุด)</h3>
                         <span class="muted small" id="heatmap-active-days">เรียนแล้ว 0 วัน</span>
@@ -1406,7 +1428,7 @@
                     </div>
                 </div>
 
-                <div class="glass-panel dash-card liquid-card">
+                <div class="glass-panel dash-card liquid-card" data-dash-sec="charts">
                     <div class="dash-card-head">
                         <h3 class="sec-heading"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg> ผลลัพธ์ 10 รอบล่าสุด</h3>
                         <span class="muted small">% คำที่จำได้ต่อรอบ</span>
@@ -1414,7 +1436,7 @@
                     <div class="trend-chart" id="dash-trend"></div>
                 </div>
 
-                <div class="glass-panel dash-card liquid-card">
+                <div class="glass-panel dash-card liquid-card" data-dash-sec="charts">
                     <div class="dash-card-head">
                         <h3 class="sec-heading"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg> ความคืบหน้ารายหมวด</h3>
                         <button type="button" class="link-btn" id="dash-goto-categories">ดูทั้งหมด →</button>
@@ -1488,7 +1510,7 @@
                         </div>
                     </div>
                     <ul class="word-list tall" id="history-word-list"></ul>
-                    <button id="btn-practice-review" class="btn glass-btn btn-danger-solid full">
+                    <button type="button" id="btn-practice-review" class="btn glass-btn btn-danger-solid full">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                             <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
@@ -1501,7 +1523,7 @@
             
             <!-- ========== Quiz Overview ========== -->
             <div id="dash-quiz-overview" class="tab-panel dash-panel" hidden>
-                <div class="glass-panel dash-hero liquid-card">
+                <div class="glass-panel dash-hero liquid-card" data-dash-sec="summary">
                     <div class="score-ring dash-ring">
                         <svg viewBox="0 0 120 120" width="170" height="170" aria-hidden="true" focusable="false">
                             <defs>
@@ -1611,7 +1633,7 @@
                         <p class="muted" style="font-size: 0.9rem;">รวบรวมคำศัพท์ที่คุณตอบผิดบ่อยที่สุดจากการทำ Quiz</p>
                     </div>
                     <div id="quiz-mistakes-action-box" style="margin-top: 12px; margin-bottom: 20px; display: none;">
-                        <button id="btn-practice-quiz-mistakes" class="btn glass-btn btn-danger-solid full" style="font-size: 1rem; padding: 12px 20px;">
+                        <button type="button" id="btn-practice-quiz-mistakes" class="btn glass-btn btn-danger-solid full" style="font-size: 1rem; padding: 12px 20px;">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                                 <circle cx="12" cy="12" r="10" />
                                 <polygon points="10 8 16 12 10 16 10 8" />
@@ -1676,7 +1698,7 @@
     <section id="quiz-screen" class="screen">
         <div class="app-container">
             <header class="app-header">
-                <button id="btn-quiz-home" class="glass-btn-icon small" title="ออกจากการทดสอบ" aria-label="ออกจากการทดสอบ">
+                <button type="button" id="btn-quiz-home" class="glass-btn-icon small" title="ออกจากการทดสอบ" aria-label="ออกจากการทดสอบ">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                         <path d="M3 10.5 12 3l9 7.5" />
@@ -1687,7 +1709,7 @@
                     <h2>แบบทดสอบ</h2>
                     <span class="session-mode quiz-badge">Quiz Mode</span>
                 </div>
-                <button id="btn-quiz-sound" class="glass-btn-icon small sound-toggle-btn" title="เปิด/ปิดเสียง" aria-label="เปิด/ปิดเสียง">
+                <button type="button" id="btn-quiz-sound" class="glass-btn-icon small sound-toggle-btn" title="เปิด/ปิดเสียง" aria-label="เปิด/ปิดเสียง">
                     <span class="sound-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span>
                 </button>
             </header>
@@ -1735,7 +1757,7 @@
                             <span id="quiz-pos" class="part-of-speech"></span>
                             <span id="quiz-cefr-badge" class="cefr-badge cefr-a1">A1</span>
                             <button type="button" id="btn-quiz-accent" class="mini-accent-btn accent-toggle-btn" title="สลับสำเนียง US / UK">US</button>
-                            <button id="btn-quiz-speak" class="glass-btn-icon small speak-btn quiz-speak-orb" aria-label="ฟังเสียง" title="ฟังเสียงคำศัพท์ (Space)">
+                            <button type="button" id="btn-quiz-speak" class="glass-btn-icon small speak-btn quiz-speak-orb" aria-label="ฟังเสียง" title="ฟังเสียงคำศัพท์ (Space)">
                                 <svg class="speak-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                                     <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
                                     <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
@@ -2338,6 +2360,13 @@
 
                     <hr class="prof-divider">
 
+                    <!-- Mobile-Only Section Switcher (keeps mobile scroll compact, full Bento on Desktop) -->
+                    <div class="ox-mob-sec-tabs" id="prof-mobile-tabs" role="tablist" aria-label="หมวดข้อมูลโปรไฟล์">
+                        <button type="button" class="ox-mob-sec-tab is-active" role="tab" aria-selected="true" data-prof-tab="stats">📊 สถิติ &amp; ร้านค้า</button>
+                        <button type="button" class="ox-mob-sec-tab" role="tab" aria-selected="false" data-prof-tab="trophies">🏆 ถ้วยรางวัล</button>
+                    </div>
+
+                    <div class="prof-sec-group" data-prof-sec="stats">
                     <!-- Stats 2x2 Section -->
                     <div class="prof-section-head">
                         <h3>สถิติ</h3>
@@ -2398,7 +2427,9 @@
                         </div>
                         <button type="button" id="btn-prof-open-shop" class="btn btn-primary glass-btn small-btn shop-open-btn">🛒 เปิดร้านค้า XP / แลกไอเทม</button>
                     </div>
+                    </div>
 
+                    <div class="prof-sec-group" data-prof-sec="trophies">
                     <!-- Achievements / Tiered Trophies Section -->
                     <div class="prof-section-head">
                         <div>
@@ -2418,6 +2449,7 @@
                         <button type="button" class="prof-ach-tab" data-ach-cat="challenge">โหมดท้าทาย</button>
                     </div>
                     <div class="prof-achievements-list" id="prof-achievements-list"></div>
+                    </div>
                 </div>
             </section>
 
@@ -2985,8 +3017,8 @@
             </div>
 
             <div class="modal-actions" style="margin-top: 16px;">
-                <button id="btn-quiz-cancel" class="btn glass-btn">ยกเลิก</button>
-                <button id="btn-quiz-confirm" class="btn glass-btn btn-primary">เริ่มทำข้อสอบ</button>
+                <button type="button" id="btn-quiz-cancel" class="btn glass-btn">ยกเลิก</button>
+                <button type="button" id="btn-quiz-confirm" class="btn glass-btn btn-primary">เริ่มทำข้อสอบ</button>
             </div>
         </div>
     </div>
@@ -3245,14 +3277,40 @@
         </div>
     </div>
 
+    <!-- Desktop Keyboard Shortcuts Modal (?) — Root-level for clean Z-index & Focus Trap -->
+    <div id="shortcuts-modal" class="modal-overlay" aria-hidden="true">
+        <div class="glass-panel modal-panel ox-shortcuts-panel" role="dialog" aria-modal="true" aria-labelledby="shortcuts-modal-title">
+            <div class="wi-header">
+                <div>
+                    <h3 id="shortcuts-modal-title">⌨️ คีย์ลัดแป้นพิมพ์ (Keyboard Shortcuts)</h3>
+                    <p class="muted small">ควบคุมการฝึกคำศัพท์และแบบทดสอบได้รวดเร็วโดยไม่ต้องละมือจากคีย์บอร์ด</p>
+                </div>
+                <button type="button" id="btn-shortcuts-close" class="dict-clear-btn" aria-label="ปิดหน้าต่างคีย์ลัด">✕</button>
+            </div>
+            <div class="ox-shortcuts-grid">
+                <div class="ox-shortcut-row"><span class="ox-kbd-wrap"><kbd class="ox-kbd">Space</kbd></span><span>พลิกการ์ด Flashcard / ส่งคำตอบ</span></div>
+                <div class="ox-shortcut-row"><span class="ox-kbd-wrap"><kbd class="ox-kbd">1</kbd>–<kbd class="ox-kbd">4</kbd> / <kbd class="ox-kbd">A</kbd>–<kbd class="ox-kbd">D</kbd></span><span>เลือกตัวเลือกคำตอบใน Quiz / Grammar</span></div>
+                <div class="ox-shortcut-row"><span class="ox-kbd-wrap"><kbd class="ox-kbd">R</kbd> / <kbd class="ox-kbd">S</kbd></span><span>ฟังเสียงอ่านคำศัพท์ซ้ำ (TTS)</span></div>
+                <div class="ox-shortcut-row"><span class="ox-kbd-wrap"><kbd class="ox-kbd">←</kbd> / <kbd class="ox-kbd">→</kbd></span><span>คำก่อนหน้า / คำถัดไปใน Flashcard</span></div>
+                <div class="ox-shortcut-row"><span class="ox-kbd-wrap"><kbd class="ox-kbd">F</kbd></span><span>ปักหมุด / เลิกปักหมุดคำศัพท์สำคัญ</span></div>
+                <div class="ox-shortcut-row"><span class="ox-kbd-wrap"><kbd class="ox-kbd">/</kbd></span><span>เปิดค้นหาคำศัพท์ด่วน (Quick Search)</span></div>
+                <div class="ox-shortcut-row"><span class="ox-kbd-wrap"><kbd class="ox-kbd">?</kbd></span><span>เปิด/ปิดคู่มือคีย์ลัดนี้</span></div>
+                <div class="ox-shortcut-row"><span class="ox-kbd-wrap"><kbd class="ox-kbd">Esc</kbd></span><span>ปิดหน้าต่างหรือ Modal ปัจจุบัน</span></div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" id="btn-shortcuts-done" class="btn btn-primary glass-btn">เข้าใจแล้ว</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Confirm Modal -->
     <div id="modal" class="modal-overlay" aria-hidden="true">
         <div class="glass-panel modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-title">
             <h3 id="modal-title"></h3>
             <p id="modal-message"></p>
             <div class="modal-actions">
-                <button id="modal-cancel" class="btn glass-btn">ยกเลิก</button>
-                <button id="modal-confirm" class="btn glass-btn btn-primary">ตกลง</button>
+                <button type="button" id="modal-cancel" class="btn glass-btn">ยกเลิก</button>
+                <button type="button" id="modal-confirm" class="btn glass-btn btn-primary">ตกลง</button>
             </div>
         </div>
     </div>

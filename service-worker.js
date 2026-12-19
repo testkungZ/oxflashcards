@@ -1,10 +1,11 @@
-const CACHE_NAME = 'oxflashcards-v420';
-const DATA_CACHE_NAME = 'oxflashcards-data-v2';
+const CACHE_NAME = 'oxflashcards-v421';
+const DATA_CACHE_NAME = 'oxflashcards-data-v3';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './styles.css',
   './styles-grammar-ux.css',
+  './styles-polish.css',
   './script.js',
   './grammar-data.js',
   './grammar-curriculum-v2.js',
@@ -39,6 +40,12 @@ self.addEventListener('install', (event) => {
       await self.skipWaiting();
     })()
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {
@@ -125,32 +132,55 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // App shell & logic (index.html, styles.css, script.js): Network-First with timeout so Lie-Fi falls back cleanly
+  // HTML Document / Navigation: Network-First with snappy 2000ms Lie-Fi fallback
+  const isDocument = event.request.mode === 'navigate'
+    || reqUrl.pathname.endsWith('/')
+    || reqUrl.pathname.endsWith('/index.html');
+
+  if (isDocument) {
+    event.respondWith(
+      (async () => {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const tid = ctrl ? setTimeout(() => ctrl.abort(), 2000) : null;
+        try {
+          const networkResponse = await fetch(event.request, ctrl ? { signal: ctrl.signal } : undefined);
+          if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+            const responseToCache = networkResponse.clone();
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseToCache)).catch(() => {})
+            );
+          }
+          return networkResponse;
+        } catch (_) {
+          const cachedResponse = await caches.match(event.request) || await caches.match('./index.html');
+          if (cachedResponse) return cachedResponse;
+          return new Response('', { status: 503, statusText: 'Offline' });
+        } finally {
+          if (tid) clearTimeout(tid);
+        }
+      })()
+    );
+    return;
+  }
+
+  // Static App Assets (.css, .js, icons, manifest): Instant Stale-While-Revalidate (<50ms from cache)
   event.respondWith(
-    (async () => {
-      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const tid = ctrl ? setTimeout(() => ctrl.abort(), 4000) : null;
-      try {
-        const networkResponse = await fetch(event.request, ctrl ? { signal: ctrl.signal } : undefined);
-        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
-          const responseToCache = networkResponse.clone();
-          event.waitUntil(
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseToCache)).catch(() => {})
-          );
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(event.request).then((cached) => {
+        const networkFetch = fetch(event.request).then((res) => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const copy = res.clone();
+            event.waitUntil(cache.put(event.request, copy).catch(() => {}));
+          }
+          return res;
+        }).catch(() => cached || new Response('', { status: 503, statusText: 'Offline' }));
+
+        if (cached) {
+          event.waitUntil(networkFetch);
+          return cached;
         }
-        return networkResponse;
-      } catch (_) {
-        const cachedResponse = await caches.match(event.request);
-        if (cachedResponse) return cachedResponse;
-        if (event.request.mode === 'navigate') {
-          const fallbackDoc = await caches.match('./index.html');
-          if (fallbackDoc) return fallbackDoc;
-        }
-        return new Response('', { status: 503, statusText: 'Offline' });
-      } finally {
-        if (tid) clearTimeout(tid);
-      }
-    })()
+        return networkFetch;
+      })
+    )
   );
 });
-

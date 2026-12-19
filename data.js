@@ -243,7 +243,8 @@ const wordsData = [
     "usageTip": "already (แล้ว) มักใช้ในประโยคบอกเล่า/คำถามเชิงประหลาดใจ; ประโยคปฏิเสธใช้ yet แทน",
     "syllables": "al·rea·dy",
     "extraExample": "I have already finished packing my suitcase for tomorrow's trip.",
-    "extraExampleTranslation": "ฉันจัดกระเป๋าเดินทางสำหรับทริปพรุ่งนี้เสร็จเรียบร้อยแล้ว"
+    "extraExampleTranslation": "ฉันจัดกระเป๋าเดินทางสำหรับทริปพรุ่งนี้เสร็จเรียบร้อยแล้ว",
+    "phoneticUK": "/ɔːlˈredi/"
   },
   {
     "word": "also",
@@ -440,7 +441,8 @@ const wordsData = [
     "syllables": "al·ways",
     "extraExample": "My grandmother always drinks a cup of warm tea before going to bed.",
     "extraExampleTranslation": "คุณยายของฉันดื่มชาร้อนหนึ่งถ้วยก่อนเข้านอนเป็นประจำ",
-    "usageTip": "วางไว้หน้ากริยาแท้หรือหลัง V. to be เช่นเดียวกับกริยาวิเศษณ์บอกความถี่อื่นๆ และใช้กับ Present Simple เพื่อบอกกิจวัตร"
+    "usageTip": "วางไว้หน้ากริยาแท้หรือหลัง V. to be เช่นเดียวกับกริยาวิเศษณ์บอกความถี่อื่นๆ และใช้กับ Present Simple เพื่อบอกกิจวัตร",
+    "phoneticUK": "/ˈɔːlweɪz/"
   },
   {
     "word": "amaze",
@@ -1022,7 +1024,8 @@ const wordsData = [
     "grammarPattern": "angry with/at + คน / angry about + เรื่อง",
     "extraExample": "She felt angry when the train arrived late.",
     "extraExampleTranslation": "เธอรู้สึกโกรธเมื่อรถไฟมาถึงช้า",
-    "usageTip": "เป็นคำคุณศัพท์ ใช้ตามหลัง verb to be หรือ linking verb เช่น feel/get และใช้คู่กับ with/at เมื่อระบุว่าโกรธใครหรือเรื่องอะไร (angry with someone)"
+    "usageTip": "เป็นคำคุณศัพท์ ใช้ตามหลัง verb to be หรือ linking verb เช่น feel/get และใช้คู่กับ with/at เมื่อระบุว่าโกรธใครหรือเรื่องอะไร (angry with someone)",
+    "phoneticUK": "/ˈæŋɡri/"
   },
   {
     "word": "animal",
@@ -1053,7 +1056,8 @@ const wordsData = [
     "syllables": "a·ni·mal",
     "extraExample": "The elephant is a very intelligent animal.",
     "extraExampleTranslation": "ช้างเป็นสัตว์ที่ฉลาดมาก",
-    "usageTip": "เป็นคำนามนับได้ อย่าลืมใส่ a/an (an animal) เมื่อพูดถึงสัตว์หนึ่งตัว หรือเติม s (animals) เมื่อพูดถึงสัตว์ทั่วไป"
+    "usageTip": "เป็นคำนามนับได้ อย่าลืมใส่ a/an (an animal) เมื่อพูดถึงสัตว์หนึ่งตัว หรือเติม s (animals) เมื่อพูดถึงสัตว์ทั่วไป",
+    "phoneticUK": "/ˈænɪml/"
   },
   {
     "word": "ankle",
@@ -1818,7 +1822,8 @@ const wordsData = [
     "rootBreakdown": "apart + -ment (การ / ผลของการกระทำ (Noun))",
     "extraExample": "We are renting a two-bedroom apartment near the train station.",
     "extraExampleTranslation": "เรากำลังเช่าอะพาร์ตเมนต์สองห้องนอนใกล้สถานีรถไฟ",
-    "usageTip": "ใช้เรียกห้องชุดในอาคารพักอาศัยแบบอเมริกัน (แบบอังกฤษนิยมใช้ flat)"
+    "usageTip": "ใช้เรียกห้องชุดในอาคารพักอาศัยแบบอเมริกัน (แบบอังกฤษนิยมใช้ flat)",
+    "phoneticUK": "/əˈpɑːtmənt/"
   },
   {
     "word": "apologize",
@@ -2032,7 +2037,8 @@ const wordsData = [
     "syllables": "ap·pea·rance",
     "extraExample": "You shouldn't judge people only by their appearance.",
     "extraExampleTranslation": "คุณไม่ควรตัดสินคนอื่นจากรูปร่างหน้าตาเพียงอย่างเดียว",
-    "usageTip": "ใช้ได้ทั้งความหมายว่า 'รูปร่างหน้าตาภายนอก' และ 'การปรากฏตัว' ในที่สาธารณะ"
+    "usageTip": "ใช้ได้ทั้งความหมายว่า 'รูปร่างหน้าตาภายนอก' และ 'การปรากฏตัว' ในที่สาธารณะ",
+    "phoneticUK": "/əˈpɪərəns/"
   },
   {
     "word": "apple",
@@ -2497,7 +2503,8 @@ const wordsData = [
     "syllables": "A·pril",
     "extraExample": "We are planning a short family trip in April.",
     "extraExampleTranslation": "พวกเรากำลังวางแผนไปเที่ยวครอบครัวสั้นๆ ในเดือนเมษายน",
-    "usageTip": "ชื่อเดือนในภาษาอังกฤษต้องขึ้นต้นด้วยตัวพิมพ์ใหญ่เสมอ"
+    "usageTip": "ชื่อเดือนในภาษาอังกฤษต้องขึ้นต้นด้วยตัวพิมพ์ใหญ่เสมอ",
+    "phoneticUK": "/ˈeɪprəl/"
   },
   {
     "word": "area",
@@ -2527,7 +2534,9 @@ const wordsData = [
     ],
     "extraExample": "This seating area is reserved for passengers with priority boarding.",
     "extraExampleTranslation": "พื้นที่นั่งบริเวณนี้สงวนไว้สำหรับผู้โดยสารที่ขึ้นเครื่องก่อน",
-    "usageTip": "ใช้ระบุโซนหรือบริเวณต่างๆ เช่น สนามบิน โรงแรม หรือเมือง"
+    "usageTip": "ใช้ระบุโซนหรือบริเวณต่างๆ เช่น สนามบิน โรงแรม หรือเมือง",
+    "phoneticUK": "/ˈeəriə/",
+    "syllables": "ar·e·a"
   },
   {
     "word": "argue",
@@ -2564,7 +2573,8 @@ const wordsData = [
     ],
     "extraExample": "In your essay, you should argue your main point with clear evidence.",
     "extraExampleTranslation": "ในเรียงความของคุณ คุณควรโต้แย้งประเด็นหลักด้วยหลักฐานที่ชัดเจน",
-    "usageTip": "ใช้กับ with เมื่อพูดถึงคนที่เถียงด้วย (argue with someone) และใช้กับ about หรือ for/against เมื่อพูดถึงประเด็น"
+    "usageTip": "ใช้กับ with เมื่อพูดถึงคนที่เถียงด้วย (argue with someone) และใช้กับ about หรือ for/against เมื่อพูดถึงประเด็น",
+    "phoneticUK": "/ˈɑːɡjuː/"
   },
   {
     "word": "argument",
@@ -2600,7 +2610,8 @@ const wordsData = [
     "rootBreakdown": "argue + -ment (การ / ผลของการกระทำ (Noun))",
     "extraExample": "She made a strong argument for extending library hours.",
     "extraExampleTranslation": "เธอให้เหตุผลสนับสนุนอย่างหนักแน่นเรื่องการขยายเวลาเปิดห้องสมุด",
-    "usageTip": "ในบริบทวิชาการมักหมายถึงการให้เหตุผลสนับสนุน ไม่ได้แปลว่าทะเลาะกันเสมอไป"
+    "usageTip": "ในบริบทวิชาการมักหมายถึงการให้เหตุผลสนับสนุน ไม่ได้แปลว่าทะเลาะกันเสมอไป",
+    "phoneticUK": "/ˈɑːɡjumənt/"
   },
   {
     "word": "arise",
@@ -2667,7 +2678,9 @@ const wordsData = [
     ],
     "extraExample": "She carried the heavy box under her right arm.",
     "extraExampleTranslation": "เธอถือกล่องหนักไว้ใต้แขนขวา",
-    "usageTip": "ใช้กับอวัยวะส่วนแขน หรือใช้ในสำนวนเช่น 'arm in arm' (คล้องแขนกัน)"
+    "usageTip": "ใช้กับอวัยวะส่วนแขน หรือใช้ในสำนวนเช่น 'arm in arm' (คล้องแขนกัน)",
+    "phoneticUK": "/ɑːm/",
+    "syllables": "arm"
   },
   {
     "word": "armed",
@@ -2769,7 +2782,8 @@ const wordsData = [
     ],
     "extraExample": "He joined the army right after graduating from high school.",
     "extraExampleTranslation": "เขาเข้าร่วมกองทัพทันทีหลังจากเรียนจบมัธยมปลาย",
-    "usageTip": "ใช้กับคำกริยา join (เข้าร่วม) หรือ serve in (รับใช้ใน)"
+    "usageTip": "ใช้กับคำกริยา join (เข้าร่วม) หรือ serve in (รับใช้ใน)",
+    "phoneticUK": "/ˈɑːmi/"
   },
   {
     "word": "around",
@@ -2799,7 +2813,8 @@ const wordsData = [
     "syllables": "a·round",
     "extraExample": "We walked around the old town for two hours.",
     "extraExampleTranslation": "เราเดินเล่นรอบๆ เมืองเก่าเป็นเวลาสองชั่วโมง",
-    "usageTip": "ใช้กับตำแหน่งรอบๆ หรือเวลา/จำนวนโดยประมาณ"
+    "usageTip": "ใช้กับตำแหน่งรอบๆ หรือเวลา/จำนวนโดยประมาณ",
+    "phoneticUK": "/əˈraʊnd/"
   },
   {
     "word": "arrange",
@@ -2838,7 +2853,8 @@ const wordsData = [
     ],
     "extraExample": "I will arrange the documents in alphabetical order.",
     "extraExampleTranslation": "ฉันจะจัดเตรียมเอกสารเรียงตามลำดับตัวอักษร",
-    "usageTip": "หมายถึงจัดเรียงให้เป็นระเบียบ หรือนัดหมายจัดการสิ่งต่างๆ"
+    "usageTip": "หมายถึงจัดเรียงให้เป็นระเบียบ หรือนัดหมายจัดการสิ่งต่างๆ",
+    "phoneticUK": "/əˈreɪndʒ/"
   },
   {
     "word": "arrangement",
@@ -2980,7 +2996,8 @@ const wordsData = [
     ],
     "grammarPattern": "arrive at + จุดหมายย่อย / arrive in + เมือง/ประเทศ (ห้าม arrive to)",
     "extraExample": "Our train will arrive at the central station in twenty minutes.",
-    "extraExampleTranslation": "รถไฟของเราจะมาถึงสถานีกลางในอีกยี่สิบนาที"
+    "extraExampleTranslation": "รถไฟของเราจะมาถึงสถานีกลางในอีกยี่สิบนาที",
+    "phoneticUK": "/əˈraɪv/"
   },
   {
     "word": "arrow",
@@ -3043,7 +3060,9 @@ const wordsData = [
     ],
     "extraExample": "She decided to major in fine art at university.",
     "extraExampleTranslation": "เธอตัดสินใจเรียนเอกวิจิตรศิลป์ในระดับมหาวิทยาลัย",
-    "usageTip": "ใช้เป็นคำนามนับไม่ได้เมื่อหมายถึงศิลปะโดยรวม และใช้พหูพจน์ arts เมื่อหมายถึงแขนงวิชาศิลปศาสตร์"
+    "usageTip": "ใช้เป็นคำนามนับไม่ได้เมื่อหมายถึงศิลปะโดยรวม และใช้พหูพจน์ arts เมื่อหมายถึงแขนงวิชาศิลปศาสตร์",
+    "phoneticUK": "/ɑːt/",
+    "syllables": "art"
   },
   {
     "word": "article",
@@ -3073,7 +3092,8 @@ const wordsData = [
     "syllables": "ar·ti·cle",
     "extraExample": "She wrote an interesting article about local festival traditions.",
     "extraExampleTranslation": "เธอเขียนบทความที่น่าสนใจเกี่ยวกับประเพณีเทศกาลท้องถิ่น",
-    "usageTip": "ใช้ได้ทั้งความหมายว่า บทความ และ สิ่งของ/คำนำหน้านาม"
+    "usageTip": "ใช้ได้ทั้งความหมายว่า บทความ และ สิ่งของ/คำนำหน้านาม",
+    "phoneticUK": "/ˈɑːtɪkl/"
   },
   {
     "word": "artificial",
@@ -3140,7 +3160,8 @@ const wordsData = [
     "syllables": "ar·tist",
     "extraExample": "The local artist painted a colorful mural on the community center wall.",
     "extraExampleTranslation": "ศิลปินท้องถิ่นวาดภาพจิตรกรรมฝาผนังสีสันสดใสบนกำแพงศูนย์ชุมชน",
-    "usageTip": "ใช้ 'artist' กับผู้สร้างสรรค์งานศิลปะทุกแขนง เช่น จิตรกรหรือนักดนตรี"
+    "usageTip": "ใช้ 'artist' กับผู้สร้างสรรค์งานศิลปะทุกแขนง เช่น จิตรกรหรือนักดนตรี",
+    "phoneticUK": "/ˈɑːtɪst/"
   },
   {
     "word": "artistic",
@@ -3333,7 +3354,8 @@ const wordsData = [
     "grammarPattern": "ask + (someone) + to V / ask for + N (ขอ...)",
     "extraExample": "Don't hesitate to ask the instructor if anything is unclear.",
     "extraExampleTranslation": "อย่าลังเลที่จะถามผู้สอนหากมีสิ่งใดไม่ชัดเจน",
-    "usageTip": "ใช้ 'ask for' เมื่อต้องการขอสิ่งของหรือความช่วยเหลือ"
+    "usageTip": "ใช้ 'ask for' เมื่อต้องการขอสิ่งของหรือความช่วยเหลือ",
+    "syllables": "ask"
   },
   {
     "word": "asleep",
@@ -3498,7 +3520,8 @@ const wordsData = [
     "syllables": "as·si·stant",
     "extraExample": "The executive assistant organized all the travel arrangements.",
     "extraExampleTranslation": "ผู้ช่วยผู้บริหารได้จัดการเรื่องการเดินทางทั้งหมดเรียบร้อยแล้ว",
-    "usageTip": "ใช้เรียกตำแหน่งผู้ช่วยในที่ทำงาน เช่น personal assistant หรือ sales assistant"
+    "usageTip": "ใช้เรียกตำแหน่งผู้ช่วยในที่ทำงาน เช่น personal assistant หรือ sales assistant",
+    "phoneticUK": "/əˈsɪstənt/"
   },
   {
     "word": "associate",
@@ -4160,7 +4183,8 @@ const wordsData = [
     "syllables": "at·trac·tive",
     "extraExample": "The job comes with an attractive salary and good benefits.",
     "extraExampleTranslation": "งานนี้มาพร้อมเงินเดือนที่น่าสนใจและสวัสดิการที่ดี",
-    "usageTip": "ใช้ชมคนว่า 'มีเสน่ห์/หน้าตาดี' หรือใช้กับสิ่งของ/ข้อเสนอว่า 'น่าสนใจ/ดึงดูดใจ'"
+    "usageTip": "ใช้ชมคนว่า 'มีเสน่ห์/หน้าตาดี' หรือใช้กับสิ่งของ/ข้อเสนอว่า 'น่าสนใจ/ดึงดูดใจ'",
+    "phoneticUK": "/əˈtræktɪv/"
   },
   {
     "word": "audience",
@@ -4189,7 +4213,8 @@ const wordsData = [
     "rootBreakdown": "aud (ได้ยิน/ฟัง) + -ience (กลุ่ม) → ผู้ฟัง/ผู้ชม",
     "extraExample": "The speaker kept the audience engaged with funny stories.",
     "extraExampleTranslation": "ผู้พูดทำให้ผู้ฟังมีส่วนร่วมด้วยเรื่องเล่าตลกๆ",
-    "usageTip": "ใช้เป็นคำนามรวม (collective noun) ได้ทั้งกริยาเอกพจน์และพหูพจน์ ขึ้นอยู่กับว่ามองเป็นกลุ่มเดียวหรือรายบุคคล"
+    "usageTip": "ใช้เป็นคำนามรวม (collective noun) ได้ทั้งกริยาเอกพจน์และพหูพจน์ ขึ้นอยู่กับว่ามองเป็นกลุ่มเดียวหรือรายบุคคล",
+    "phoneticUK": "/ˈɔːdiəns/"
   },
   {
     "word": "August",
@@ -4219,7 +4244,8 @@ const wordsData = [
     "syllables": "Au·gust",
     "extraExample": "Our company usually holds its annual retreat in August.",
     "extraExampleTranslation": "บริษัทของเรามักจะจัดทริปประจำปีในเดือนสิงหาคม",
-    "usageTip": "ชื่อเดือนในภาษาอังกฤษต้องขึ้นต้นด้วยตัวพิมพ์ใหญ่เสมอ"
+    "usageTip": "ชื่อเดือนในภาษาอังกฤษต้องขึ้นต้นด้วยตัวพิมพ์ใหญ่เสมอ",
+    "phoneticUK": "/ˈɔːɡəst/"
   },
   {
     "word": "aunt",
@@ -4392,7 +4418,8 @@ const wordsData = [
     "syllables": "au·tumn",
     "usageTip": "UK ใช้ autumn (ฤดูใบไม้ร่วง) | US มักใช้ fall",
     "extraExample": "The leaves turn orange and red in autumn.",
-    "extraExampleTranslation": "ใบไม้เปลี่ยนเป็นสีส้มและสีแดงในฤดูใบไม้ร่วง"
+    "extraExampleTranslation": "ใบไม้เปลี่ยนเป็นสีส้มและสีแดงในฤดูใบไม้ร่วง",
+    "phoneticUK": "/ˈɔːtəm/"
   },
   {
     "word": "available",
@@ -4426,7 +4453,8 @@ const wordsData = [
     "syllables": "a·vai·la·ble",
     "extraExample": "Are you available for a quick meeting this afternoon?",
     "extraExampleTranslation": "บ่ายนี้คุณว่างสำหรับประชุมสั้นๆ ไหม",
-    "usageTip": "ใช้กับคนแปลว่าว่าง ใช้กับของแปลว่ามีพร้อมให้ใช้หรือซื้อได้"
+    "usageTip": "ใช้กับคนแปลว่าว่าง ใช้กับของแปลว่ามีพร้อมให้ใช้หรือซื้อได้",
+    "phoneticUK": "/əˈveɪləbl/"
   },
   {
     "word": "average",
@@ -4563,7 +4591,8 @@ const wordsData = [
     "syllables": "a·ward",
     "extraExample": "The festival committee presented an award to the best traditional dancer.",
     "extraExampleTranslation": "คณะกรรมการเทศกาลมอบรางวัลให้แก่นักเต้นรำพื้นเมืองยอดเยี่ยม",
-    "usageTip": "ใช้ได้ทั้งคำนาม (รางวัล) และคำกริยา (มอบให้)"
+    "usageTip": "ใช้ได้ทั้งคำนาม (รางวัล) และคำกริยา (มอบให้)",
+    "phoneticUK": "/əˈwɔːd/"
   },
   {
     "word": "aware",
@@ -4657,7 +4686,8 @@ const wordsData = [
     "syllables": "aw·ful",
     "extraExample": "I feel awful about forgetting to call you back.",
     "extraExampleTranslation": "ฉันรู้สึกแย่มากที่ลืมโทรกลับหาคุณ",
-    "usageTip": "ใช้ขยายความรู้สึกผิดหรือสภาพการณ์ที่แย่มากๆ"
+    "usageTip": "ใช้ขยายความรู้สึกผิดหรือสภาพการณ์ที่แย่มากๆ",
+    "phoneticUK": "/ˈɔːfl/"
   },
   {
     "word": "awfully",
@@ -5596,7 +5626,8 @@ const wordsData = [
     "phoneticUK": "/bˈɑːθ/",
     "extraExample": "She likes to take a warm bath with essential oils after work.",
     "extraExampleTranslation": "เธอชอบแช่น้ำอุ่นใส่น้ำมันหอมระเหยหลังเลิกงาน",
-    "usageTip": "ใช้คู่กับกริยา take หรือ have (take a bath / have a bath) เพื่อหมายถึงการอาบน้ำในอ่าง"
+    "usageTip": "ใช้คู่กับกริยา take หรือ have (take a bath / have a bath) เพื่อหมายถึงการอาบน้ำในอ่าง",
+    "syllables": "bath"
   },
   {
     "word": "bathroom",
@@ -5948,7 +5979,8 @@ const wordsData = [
     "rootBreakdown": "beauty + -ful (เต็มไปด้วย (Adj.))",
     "extraExample": "They built a beautiful relationship based on mutual respect.",
     "extraExampleTranslation": "พวกเขาสร้างความสัมพันธ์ที่งดงามบนพื้นฐานของความเคารพซึ่งกันและกัน",
-    "usageTip": "ใช้ขยายได้ทั้งคน สิ่งของ และความสัมพันธ์"
+    "usageTip": "ใช้ขยายได้ทั้งคน สิ่งของ และความสัมพันธ์",
+    "phoneticUK": "/ˈbjuːtɪfl/"
   },
   {
     "word": "beautifully",
@@ -6053,7 +6085,8 @@ const wordsData = [
     "syllables": "be·cause",
     "grammarPattern": "because + ประโยค (S + V); ถ้าตามด้วยคำนามใช้ because of + N",
     "extraExample": "I stayed home because I had a cold.",
-    "extraExampleTranslation": "ฉันอยู่บ้านเพราะว่าฉันเป็นหวัด"
+    "extraExampleTranslation": "ฉันอยู่บ้านเพราะว่าฉันเป็นหวัด",
+    "phoneticUK": "/bɪˈkɒz/"
   },
   {
     "word": "become",
@@ -6146,7 +6179,8 @@ const wordsData = [
     "syllables": "be·droom",
     "extraExample": "My bedroom faces the quiet courtyard.",
     "extraExampleTranslation": "ห้องนอนของฉันหันหน้าไปทางลานกลางอาคารที่เงียบสงบ",
-    "usageTip": "ห้องส่วนตัวสำหรับพักผ่อน"
+    "usageTip": "ห้องส่วนตัวสำหรับพักผ่อน",
+    "phoneticUK": "/ˈbedruːm/"
   },
   {
     "word": "beef",
@@ -6426,7 +6460,9 @@ const wordsData = [
     ],
     "extraExample": "The teacher praised the students for their good behaviour.",
     "extraExampleTranslation": "คุณครูชมเชยนักเรียนสำหรับความประพฤติที่ดีของพวกเขา",
-    "usageTip": "เป็นคำนามนับไม่ได้ (uncountable noun) จึงไม่เติม -s ในความหมายทั่วไป"
+    "usageTip": "เป็นคำนามนับไม่ได้ (uncountable noun) จึงไม่เติม -s ในความหมายทั่วไป",
+    "phoneticUK": "/bɪˈheɪvjə(r)/",
+    "syllables": "be·hav·iour"
   },
   {
     "word": "behind",
@@ -7059,7 +7095,8 @@ const wordsData = [
     "syllables": "bi·cy·cle",
     "extraExample": "We rented two bicycles to explore the old town.",
     "extraExampleTranslation": "เราเช่าจักรยานสองคันเพื่อขี่สำรวจเมืองเก่า",
-    "usageTip": "ในภาษาพูดมักย่อว่า bike และใช้กริยา ride คู่กัน (ride a bicycle)"
+    "usageTip": "ในภาษาพูดมักย่อว่า bike และใช้กริยา ride คู่กัน (ride a bicycle)",
+    "phoneticUK": "/ˈbaɪsɪkl/"
   },
   {
     "word": "bid",
@@ -7226,7 +7263,8 @@ const wordsData = [
     "syllables": "bil·lion",
     "extraExample": "The company reached a value of one billion dollars this year.",
     "extraExampleTranslation": "บริษัทมีมูลค่าแตะหนึ่งพันล้านดอลลาร์ในปีนี้",
-    "usageTip": "เมื่อมีตัวเลขนำหน้า ไม่ต้องเติม -s (เช่น two billion) แต่ใช้ billions of เมื่อไม่ระบุจำนวน"
+    "usageTip": "เมื่อมีตัวเลขนำหน้า ไม่ต้องเติม -s (เช่น two billion) แต่ใช้ billions of เมื่อไม่ระบุจำนวน",
+    "phoneticUK": "/ˈbɪljən/"
   },
   {
     "word": "bin",
@@ -7319,7 +7357,8 @@ const wordsData = [
     "phoneticUK": "/bˈɜːd/",
     "extraExample": "A rare bird was spotted nesting in the tall pine tree.",
     "extraExampleTranslation": "มีคนพบเห็นนกหายากกำลังทำรังอยู่บนต้นสนสูง",
-    "usageTip": "เป็นคำนามทั่วไปสำหรับนก ถ้าต้องการระบุการกระทำมักใช้กับ fly, chirp หรือ migrate"
+    "usageTip": "เป็นคำนามทั่วไปสำหรับนก ถ้าต้องการระบุการกระทำมักใช้กับ fly, chirp หรือ migrate",
+    "syllables": "bird"
   },
   {
     "word": "birth",
@@ -7416,7 +7455,8 @@ const wordsData = [
     "syllables": "bi·scuit",
     "extraExample": "Would you like a chocolate biscuit with your afternoon tea?",
     "extraExampleTranslation": "คุณรับขนมปังกรอบรสช็อกโกแลตทานคู่กับน้ำชายามบ่ายไหมคะ?",
-    "usageTip": "ในภาษาอังกฤษแบบบริติชหมายถึงขนมปังกรอบหรือคุกกี้ ส่วนในอเมริกันหมายถึงขนมปังอบก้อนนุ่มๆ"
+    "usageTip": "ในภาษาอังกฤษแบบบริติชหมายถึงขนมปังกรอบหรือคุกกี้ ส่วนในอเมริกันหมายถึงขนมปังอบก้อนนุ่มๆ",
+    "phoneticUK": "/ˈbɪskɪt/"
   },
   {
     "word": "bit",
@@ -7901,7 +7941,9 @@ const wordsData = [
     ],
     "extraExample": "Passengers are ready to board the flight now.",
     "extraExampleTranslation": "ผู้โดยสารพร้อมขึ้นเครื่องบินแล้วในขณะนี้ (ความหมาย [v.]: ขึ้นเครื่อง/รถ)",
-    "usageTip": "หมายถึงแผ่นกระดาน กระดานดำ หรือคณะกรรมการก็ได้ตามบริบท"
+    "usageTip": "หมายถึงแผ่นกระดาน กระดานดำ หรือคณะกรรมการก็ได้ตามบริบท",
+    "phoneticUK": "/bɔːd/",
+    "syllables": "board"
   },
   {
     "word": "boat",
@@ -8259,7 +8301,8 @@ const wordsData = [
     ],
     "syllables": "bo·ring",
     "extraExample": "The movie was so boring that we left halfway through.",
-    "extraExampleTranslation": "หนังเรื่องนี้น่าเบื่อมากจนเราเดินออกมากลางเรื่อง"
+    "extraExampleTranslation": "หนังเรื่องนี้น่าเบื่อมากจนเราเดินออกมากลางเรื่อง",
+    "phoneticUK": "/ˈbɔːrɪŋ/"
   },
   {
     "word": "born",
@@ -8289,7 +8332,9 @@ const wordsData = [
     ],
     "extraExample": "She was born with natural flexibility that helped her in gymnastics.",
     "extraExampleTranslation": "เธอเกิดมาพร้อมความยืดหยุ่นตามธรรมชาติที่ช่วยเธอในการเล่นยิมนาสติก",
-    "usageTip": "ใช้คู่กับ verb to be เสมอ เช่น was born (เกิด)"
+    "usageTip": "ใช้คู่กับ verb to be เสมอ เช่น was born (เกิด)",
+    "phoneticUK": "/bɔːn/",
+    "syllables": "born"
   },
   {
     "word": "borrow",
@@ -8585,7 +8630,8 @@ const wordsData = [
     ],
     "extraExample": "We still have three boxes to unpack in the living room.",
     "extraExampleTranslation": "เรายังมีกล่องอีกสามใบที่ต้องแกะของในห้องนั่งเล่น",
-    "usageTip": "ใช้ได้ทั้งกล่องกระดาษย้ายบ้านและกล่องพัสดุ"
+    "usageTip": "ใช้ได้ทั้งกล่องกระดาษย้ายบ้านและกล่องพัสดุ",
+    "syllables": "box"
   },
   {
     "word": "boy",
@@ -8877,7 +8923,8 @@ const wordsData = [
     "syllables": "break·fast",
     "extraExample": "Skipping breakfast often makes me feel tired before lunch.",
     "extraExampleTranslation": "การงดอาหารเช้ามักทำให้ฉันรู้สึกเหนื่อยก่อนมื้อเที่ยง",
-    "usageTip": "ใช้ eat breakfast หรือ have breakfast เพื่อบอกว่ากินมื้อเช้า"
+    "usageTip": "ใช้ eat breakfast หรือ have breakfast เพื่อบอกว่ากินมื้อเช้า",
+    "phoneticUK": "/ˈbrekfəst/"
   },
   {
     "word": "breast",
@@ -9633,7 +9680,8 @@ const wordsData = [
     "syllables": "buil·ding",
     "extraExample": "The currency exchange is inside that tall building.",
     "extraExampleTranslation": "ร้านแลกเงินอยู่ภายในอาคารสูงหลังนั้น",
-    "usageTip": "ใช้ tall building หรือ historic building เพื่อบรรยายลักษณะ"
+    "usageTip": "ใช้ tall building หรือ historic building เพื่อบรรยายลักษณะ",
+    "phoneticUK": "/ˈbɪldɪŋ/"
   },
   {
     "word": "bullet",
@@ -9925,7 +9973,9 @@ const wordsData = [
     "rootBreakdown": "busy + -ness (ความเป็น / สภาวะ (Noun))",
     "extraExample": "Keeping stakeholders informed helps protect the business during hard times.",
     "extraExampleTranslation": "การแจ้งข้อมูลผู้มีส่วนได้ส่วนเสียช่วยปกป้องธุรกิจในช่วงเวลายากลำบาก",
-    "usageTip": "ใช้กับ protect the business หรือ business continuity"
+    "usageTip": "ใช้กับ protect the business หรือ business continuity",
+    "phoneticUK": "/ˈbɪznəs/",
+    "syllables": "busi·ness"
   },
   {
     "word": "businessman",
@@ -10089,7 +10139,8 @@ const wordsData = [
     "syllables": "but·ton",
     "extraExample": "Press the ground floor button to go down to the main entrance.",
     "extraExampleTranslation": "กดปุ่มชั้นล่างเพื่อลงไปยังทางเข้าหลักของตึก",
-    "usageTip": "button ใช้ได้ทั้งปุ่มกดลิฟต์ ปุ่มออดหน้าห้อง และกระดุมเสื้อ"
+    "usageTip": "button ใช้ได้ทั้งปุ่มกดลิฟต์ ปุ่มออดหน้าห้อง และกระดุมเสื้อ",
+    "phoneticUK": "/ˈbʌtn/"
   },
   {
     "word": "buy",
@@ -10428,7 +10479,9 @@ const wordsData = [
     ],
     "extraExample": "Please call me when you arrive at the airport.",
     "extraExampleTranslation": "โปรดโทรหาฉันเมื่อคุณมาถึงสนามบินแล้ว",
-    "usageTip": "ใช้ได้ทั้งการโทรหา การเรียกชื่อ หรือการแวะไปหาสั้นๆ"
+    "usageTip": "ใช้ได้ทั้งการโทรหา การเรียกชื่อ หรือการแวะไปหาสั้นๆ",
+    "phoneticUK": "/kɔːl/",
+    "syllables": "call"
   },
   {
     "word": "called",
@@ -10520,7 +10573,8 @@ const wordsData = [
     "syllables": "ca·me·ra",
     "extraExample": "I bought a new camera for my upcoming trip.",
     "extraExampleTranslation": "ฉันซื้อกล้องถ่ายรูปตัวใหม่สำหรับการเดินทางที่กำลังจะมาถึง",
-    "usageTip": "ใช้กับกริยา take (ถ่ายรูป) เช่น take a photo with a camera"
+    "usageTip": "ใช้กับกริยา take (ถ่ายรูป) เช่น take a photo with a camera",
+    "phoneticUK": "/ˈkæmrə/"
   },
   {
     "word": "camp",
@@ -10924,7 +10978,8 @@ const wordsData = [
     "syllables": "ca·pi·tal",
     "extraExample": "Bangkok is the vibrant capital of Thailand.",
     "extraExampleTranslation": "กรุงเทพมหานครเป็นเมืองหลวงที่มีชีวิตชีวาของประเทศไทย",
-    "usageTip": "แปลว่าเมืองหลวง เงินทุน หรือตัวอักษรพิมพ์ใหญ่"
+    "usageTip": "แปลว่าเมืองหลวง เงินทุน หรือตัวอักษรพิมพ์ใหญ่",
+    "phoneticUK": "/ˈkæpɪtl/"
   },
   {
     "word": "captain",
@@ -11022,7 +11077,8 @@ const wordsData = [
     "phoneticUK": "/kˈɑː/",
     "extraExample": "He drives his car to the office every morning.",
     "extraExampleTranslation": "เขาขับรถยนต์ไปทำงานที่ออฟฟิศทุกเช้า",
-    "usageTip": "ใช้คู่กับ drive a car หรือ rent a car"
+    "usageTip": "ใช้คู่กับ drive a car หรือ rent a car",
+    "syllables": "car"
   },
   {
     "word": "card",
@@ -11051,7 +11107,9 @@ const wordsData = [
     ],
     "extraExample": "Please show your ID card at the reception desk.",
     "extraExampleTranslation": "กรุณาแสดงบัตรประจำตัวประชาชนที่โต๊ะประชาสัมพันธ์",
-    "usageTip": "ใช้กับบัตรต่างๆ เช่น credit card, ID card, business card"
+    "usageTip": "ใช้กับบัตรต่างๆ เช่น credit card, ID card, business card",
+    "phoneticUK": "/kɑːd/",
+    "syllables": "card"
   },
   {
     "word": "cardboard",
@@ -11186,7 +11244,9 @@ const wordsData = [
     "rootBreakdown": "care + -ful (เต็มไปด้วย (Adj.))",
     "extraExample": "Be careful when you cross the busy street.",
     "extraExampleTranslation": "โปรดระมัดระวังเมื่อคุณข้ามถนนที่พลุกพล่าน",
-    "usageTip": "มักใช้ในรูป be careful with/about เพื่อเตือนให้ระวัง"
+    "usageTip": "มักใช้ในรูป be careful with/about เพื่อเตือนให้ระวัง",
+    "phoneticUK": "/ˈkeəfl/",
+    "syllables": "care·ful"
   },
   {
     "word": "careless",
@@ -11256,7 +11316,8 @@ const wordsData = [
     "syllables": "car·pet",
     "extraExample": "They bought a soft wool carpet for the living room.",
     "extraExampleTranslation": "พวกเขาซื้อพรมขนสัตว์นุ่มๆ สำหรับห้องนั่งเล่น",
-    "usageTip": "หมายถึงพรมปูพื้นขนาดใหญ่ ต่างจาก rug ที่เป็นพรมผืนเล็ก"
+    "usageTip": "หมายถึงพรมปูพื้นขนาดใหญ่ ต่างจาก rug ที่เป็นพรมผืนเล็ก",
+    "phoneticUK": "/ˈkɑːpɪt/"
   },
   {
     "word": "carrot",
@@ -11282,7 +11343,8 @@ const wordsData = [
     "syllables": "car·rot",
     "extraExample": "She added sliced carrot to the vegetable soup for natural sweetness.",
     "extraExampleTranslation": "เธอใส่แครอทหั่นแว่นลงในซุปผักเพื่อเพิ่มความหวานตามธรรมชาติ",
-    "usageTip": "จำง่าย: carrot เป็นคำนาม แปลว่า แครอท มักใช้คู่กับคำกริยาอย่าง slice หรือ grate"
+    "usageTip": "จำง่าย: carrot เป็นคำนาม แปลว่า แครอท มักใช้คู่กับคำกริยาอย่าง slice หรือ grate",
+    "phoneticUK": "/ˈkærət/"
   },
   {
     "word": "carry",
@@ -11590,7 +11652,9 @@ const wordsData = [
     ],
     "extraExample": "Heavy rain was the main cause of the traffic jam this morning.",
     "extraExampleTranslation": "ฝนที่ตกหนักเป็นสาเหตุหลักของรถติดเมื่อเช้านี้",
-    "usageTip": "เป็นได้ทั้งคำนาม (สาเหตุ) และกริยา (ทำให้เกิด) มักใช้กับ of เมื่อเป็นคำนาม"
+    "usageTip": "เป็นได้ทั้งคำนาม (สาเหตุ) และกริยา (ทำให้เกิด) มักใช้กับ of เมื่อเป็นคำนาม",
+    "phoneticUK": "/kɔːz/",
+    "syllables": "cause"
   },
   {
     "word": "CD",
@@ -11724,7 +11788,8 @@ const wordsData = [
     ],
     "extraExample": "We are going out for dinner to celebrate her promotion.",
     "extraExampleTranslation": "พวกเราจะออกไปทานมื้อเย็นเพื่อฉลองการเลื่อนตำแหน่งของเธอ",
-    "usageTip": "ตามด้วยสิ่งที่ฉลองได้เลยโดยไม่ต้องมี for เช่น celebrate a birthday"
+    "usageTip": "ตามด้วยสิ่งที่ฉลองได้เลยโดยไม่ต้องมี for เช่น celebrate a birthday",
+    "phoneticUK": "/ˈselɪbreɪt/"
   },
   {
     "word": "celebration",
@@ -11987,7 +12052,8 @@ const wordsData = [
     ],
     "extraExample": "Technology has changed rapidly over the past century.",
     "extraExampleTranslation": "เทคโนโลยีเปลี่ยนแปลงไปอย่างรวดเร็วตลอดศตวรรษที่ผ่านมา",
-    "usageTip": "หมายถึงช่วงเวลา 100 ปี มักใช้กับ in the + ลำดับที่ + century"
+    "usageTip": "หมายถึงช่วงเวลา 100 ปี มักใช้กับ in the + ลำดับที่ + century",
+    "phoneticUK": "/ˈsentʃəri/"
   },
   {
     "word": "ceremony",
@@ -12190,7 +12256,8 @@ const wordsData = [
     "phoneticUK": "/tʃˈe/",
     "extraExample": "Please pull up a chair and join our discussion.",
     "extraExampleTranslation": "เชิญดึงเก้าอี้มานั่งร่วมวงสนทนากับพวกเราได้เลย",
-    "usageTip": "ใช้เป็นคำนามแปลว่าเก้าอี้ที่มีพนักพิง หรือใช้เป็นกริยาแปลว่าทำหน้าที่ประธานการประชุม"
+    "usageTip": "ใช้เป็นคำนามแปลว่าเก้าอี้ที่มีพนักพิง หรือใช้เป็นกริยาแปลว่าทำหน้าที่ประธานการประชุม",
+    "syllables": "chair"
   },
   {
     "word": "chairman",
@@ -12386,7 +12453,8 @@ const wordsData = [
     "phoneticUK": "/tʃˈɑːns/",
     "extraExample": "You should take this chance to study abroad.",
     "extraExampleTranslation": "คุณควรคว้าโอกาสนี้ไว้เพื่อไปเรียนต่อต่างประเทศ",
-    "usageTip": "ใช้กับ take a chance (เสี่ยง/คว้าโอกาส) หรือ by chance (โดยบังเอิญ)"
+    "usageTip": "ใช้กับ take a chance (เสี่ยง/คว้าโอกาส) หรือ by chance (โดยบังเอิญ)",
+    "syllables": "chance"
   },
   {
     "word": "change",
@@ -12628,7 +12696,8 @@ const wordsData = [
     ],
     "extraExample": "She donates part of her salary to a local charity every month.",
     "extraExampleTranslation": "เธอจะบริจาคเงินเดือนส่วนหนึ่งให้องค์กรการกุศลในท้องถิ่นทุกเดือน",
-    "usageTip": "ใช้กับงานการกุศลหรือองค์กรไม่แสวงหาผลกำไร"
+    "usageTip": "ใช้กับงานการกุศลหรือองค์กรไม่แสวงหาผลกำไร",
+    "phoneticUK": "/ˈtʃærəti/"
   },
   {
     "word": "chart",
@@ -12656,7 +12725,9 @@ const wordsData = [
     ],
     "extraExample": "The sales chart shows a steady increase over the past year.",
     "extraExampleTranslation": "แผนภูมิยอดขายแสดงให้เห็นการเพิ่มขึ้นอย่างต่อเนื่องตลอดปีที่ผ่านมา",
-    "usageTip": "ใช้กับแผนภูมิหรือตารางข้อมูล เช่น bar chart, pie chart"
+    "usageTip": "ใช้กับแผนภูมิหรือตารางข้อมูล เช่น bar chart, pie chart",
+    "phoneticUK": "/tʃɑːt/",
+    "syllables": "chart"
   },
   {
     "word": "chase",
@@ -13290,7 +13361,9 @@ const wordsData = [
     ],
     "extraExample": "Dark chocolate without milk is a great treat for dairy-free diets.",
     "extraExampleTranslation": "ดาร์กช็อกโกแลตที่ไม่มีนมเป็นของว่างที่ดีสำหรับคนงดผลิตภัณฑ์จากนม",
-    "usageTip": "จำง่าย: chocolate เป็นคำนาม แปลว่า ช็อกโกแลต มักใช้คู่กับคำว่า dark หรือ milk"
+    "usageTip": "จำง่าย: chocolate เป็นคำนาม แปลว่า ช็อกโกแลต มักใช้คู่กับคำว่า dark หรือ milk",
+    "phoneticUK": "/ˈtʃɒklət/",
+    "syllables": "choc·o·late"
   },
   {
     "word": "choice",
@@ -13416,7 +13489,8 @@ const wordsData = [
     "phoneticUK": "/tʃˈɜːtʃ/",
     "extraExample": "They go to church every Sunday morning.",
     "extraExampleTranslation": "พวกเขาไปโบสถ์ทุกเช้าวันอาทิตย์",
-    "usageTip": "โดยทั่วไปใช้เป็นคำนาม หากใช้ go to church โดยไม่มี the หมายถึงไปประกอบพิธีทางศาสนา"
+    "usageTip": "โดยทั่วไปใช้เป็นคำนาม หากใช้ go to church โดยไม่มี the หมายถึงไปประกอบพิธีทางศาสนา",
+    "syllables": "church"
   },
   {
     "word": "cigarette",
@@ -13474,7 +13548,8 @@ const wordsData = [
     "syllables": "ci·ne·ma",
     "extraExample": "Let's go to the cinema tonight to watch the new film.",
     "extraExampleTranslation": "คืนนี้ไปโรงภาพยนตร์เพื่อดูหนังเรื่องใหม่กันเถอะ",
-    "usageTip": "เป็นคำภาษาอังกฤษแบบบริติช ใช้คู่กับ the cinema (แบบอเมริกันมักใช้ movie theater)"
+    "usageTip": "เป็นคำภาษาอังกฤษแบบบริติช ใช้คู่กับ the cinema (แบบอเมริกันมักใช้ movie theater)",
+    "phoneticUK": "/ˈsɪnəmə/"
   },
   {
     "word": "circle",
@@ -13605,7 +13680,8 @@ const wordsData = [
     ],
     "extraExample": "Bangkok is a busy city with great street food.",
     "extraExampleTranslation": "กรุงเทพฯ เป็นเมืองที่คึกคักและมีอาหารริมทางที่ยอดเยี่ยม",
-    "usageTip": "ใช้เรียกเมืองใหญ่ มักใช้คู่กับคำว่า center หรือ hall"
+    "usageTip": "ใช้เรียกเมืองใหญ่ มักใช้คู่กับคำว่า center หรือ hall",
+    "phoneticUK": "/ˈsɪti/"
   },
   {
     "word": "civil",
@@ -13737,7 +13813,8 @@ const wordsData = [
     ],
     "extraExample": "Our English class starts at nine o'clock.",
     "extraExampleTranslation": "ชั้นเรียนภาษาอังกฤษของเราเริ่มตอนเก้าโมงเช้า",
-    "usageTip": "หมายถึงชั้นเรียน ชนชั้นทางสังคม หรือระดับคุณภาพ (เช่น first class)"
+    "usageTip": "หมายถึงชั้นเรียน ชนชั้นทางสังคม หรือระดับคุณภาพ (เช่น first class)",
+    "syllables": "class"
   },
   {
     "word": "classic",
@@ -13902,7 +13979,8 @@ const wordsData = [
     "syllables": "clear·ly",
     "extraExample": "Please write your address clearly on the form.",
     "extraExampleTranslation": "กรุณาเขียนที่อยู่ของคุณอย่างชัดเจนบนแบบฟอร์ม",
-    "usageTip": "วางหลังกริยาเพื่อบอกว่าทำอย่างชัดเจน"
+    "usageTip": "วางหลังกริยาเพื่อบอกว่าทำอย่างชัดเจน",
+    "phoneticUK": "/ˈklɪəli/"
   },
   {
     "word": "clerk",
@@ -14156,7 +14234,8 @@ const wordsData = [
     "phoneticUK": "/klˈɒk/",
     "extraExample": "The wall clock stopped working because the battery died.",
     "extraExampleTranslation": "นาฬิกาแขวนผนังหยุดเดินเพราะถ่านหมด",
-    "usageTip": "หมายถึงนาฬิกาตั้งโต๊ะหรือแขวนผนัง (ไม่ใช่นาฬิกาข้อมือ)"
+    "usageTip": "หมายถึงนาฬิกาตั้งโต๊ะหรือแขวนผนัง (ไม่ใช่นาฬิกาข้อมือ)",
+    "syllables": "clock"
   },
   {
     "word": "close",
@@ -14924,7 +15003,9 @@ const wordsData = [
     ],
     "extraExample": "Her favourite colour for the living room walls is soft sage green.",
     "extraExampleTranslation": "สีโปรดของเธอสำหรับผนังห้องนั่งเล่นคือสีเขียวเซจอ่อน",
-    "usageTip": "ใช้แบบอังกฤษ (British English) ส่วนแบบอเมริกันสะกดว่า color"
+    "usageTip": "ใช้แบบอังกฤษ (British English) ส่วนแบบอเมริกันสะกดว่า color",
+    "phoneticUK": "/ˈkʌlə(r)/",
+    "syllables": "col·our"
   },
   {
     "word": "coloured",
@@ -15227,7 +15308,8 @@ const wordsData = [
     "rootBreakdown": "comfort + -able (สามารถ...ได้ (Adj.))",
     "extraExample": "These new running shoes are very comfortable for long walks.",
     "extraExampleTranslation": "รองเท้าวิ่งคู่ใหม่นี้ใส่สบายมากสำหรับการเดินระยะไกล",
-    "usageTip": "ใช้ได้ทั้งความสบายทางกาย เช่น เสื้อผ้า ที่นั่ง และความสบายใจ"
+    "usageTip": "ใช้ได้ทั้งความสบายทางกาย เช่น เสื้อผ้า ที่นั่ง และความสบายใจ",
+    "phoneticUK": "/ˈkʌmftəbl/"
   },
   {
     "word": "comfortably",
@@ -15632,7 +15714,8 @@ const wordsData = [
     "rootBreakdown": "com- (ร่วมกัน) + munis (แบ่งปัน) + -ate → สื่อสาร",
     "extraExample": "Good leaders know how to communicate clearly with their team.",
     "extraExampleTranslation": "ผู้นำที่ดีรู้วิธีสื่อสารอย่างชัดเจนกับทีมของตนเอง",
-    "usageTip": "มักใช้กับ with เมื่อระบุคู่สนทนา และ about เมื่อระบุเรื่องที่พูด"
+    "usageTip": "มักใช้กับ with เมื่อระบุคู่สนทนา และ about เมื่อระบุเรื่องที่พูด",
+    "phoneticUK": "/kəˈmjuːnɪkeɪt/"
   },
   {
     "word": "communication",
@@ -15702,7 +15785,8 @@ const wordsData = [
     ],
     "extraExample": "The local community came together to clean up the park.",
     "extraExampleTranslation": "ชุมชนท้องถิ่นร่วมแรงร่วมใจกันทำความสะอาดสวนสาธารณะ",
-    "usageTip": "ใช้กับกลุ่มคนในพื้นที่เดียวกันหรือกลุ่มที่มีความสนใจร่วมกัน"
+    "usageTip": "ใช้กับกลุ่มคนในพื้นที่เดียวกันหรือกลุ่มที่มีความสนใจร่วมกัน",
+    "phoneticUK": "/kəˈmjuːnəti/"
   },
   {
     "word": "company",
@@ -15736,7 +15820,8 @@ const wordsData = [
     ],
     "extraExample": "I always enjoy your company over lunch.",
     "extraExampleTranslation": "ฉันชอบเวลาที่ได้อยู่เป็นเพื่อนคุยกับคุณตอนมื้อเที่ยงเสมอ (ความหมายรอง: การอยู่เป็นเพื่อน)",
-    "usageTip": "ใช้เป็นนามนับได้เมื่อหมายถึงบริษัท หรือนามนับไม่ได้เมื่อหมายถึงการอยู่เป็นเพื่อน"
+    "usageTip": "ใช้เป็นนามนับได้เมื่อหมายถึงบริษัท หรือนามนับไม่ได้เมื่อหมายถึงการอยู่เป็นเพื่อน",
+    "phoneticUK": "/ˈkʌmpəni/"
   },
   {
     "word": "compare",
@@ -18089,7 +18174,8 @@ const wordsData = [
     ],
     "extraExample": "The rain is expected to continue throughout the afternoon.",
     "extraExampleTranslation": "คาดว่าฝนจะตกต่อเนื่องไปตลอดช่วงบ่าย",
-    "usageTip": "ตามด้วยได้ทั้ง to V หรือ V-ing โดยมีความหมายเหมือนกัน"
+    "usageTip": "ตามด้วยได้ทั้ง to V หรือ V-ing โดยมีความหมายเหมือนกัน",
+    "phoneticUK": "/kənˈtɪnjuː/"
   },
   {
     "word": "continuous",
@@ -18870,7 +18956,8 @@ const wordsData = [
     "syllables": "cor·rect",
     "extraExample": "Make sure you enter the correct password to log in.",
     "extraExampleTranslation": "ตรวจสอบให้แน่ใจว่าคุณกรอกรหัสผ่านที่ถูกต้องเพื่อเข้าสู่ระบบ",
-    "usageTip": "ใช้เป็นคำคุณศัพท์แปลว่าถูกต้อง และเป็นคำกริยาแปลว่าแก้ไขให้ถูกต้อง"
+    "usageTip": "ใช้เป็นคำคุณศัพท์แปลว่าถูกต้อง และเป็นคำกริยาแปลว่าแก้ไขให้ถูกต้อง",
+    "phoneticUK": "/kəˈrekt/"
   },
   {
     "word": "cost",
@@ -18905,7 +18992,8 @@ const wordsData = [
     ],
     "usageTip": "สิ่งของเป็นประธาน: This bag costs 500 baht. (กริยา V2/V3 ใช้ cost เหมือนเดิม)",
     "extraExample": "This repair will cost more than we expected.",
-    "extraExampleTranslation": "การซ่อมแซมครั้งนี้จะมีค่าใช้จ่ายสูงกว่าที่เราคาดไว้"
+    "extraExampleTranslation": "การซ่อมแซมครั้งนี้จะมีค่าใช้จ่ายสูงกว่าที่เราคาดไว้",
+    "syllables": "cost"
   },
   {
     "word": "cottage",
@@ -19166,7 +19254,8 @@ const wordsData = [
     ],
     "extraExample": "They prefer living in the country away from traffic.",
     "extraExampleTranslation": "พวกเขาชอบใช้ชีวิตอยู่แถบชนบทห่างไกลรถติด (ความหมายรอง: ชนบท)",
-    "usageTip": "ใช้หมายถึงประเทศ หรือใช้ในรูป the country เพื่อหมายถึงชนบท"
+    "usageTip": "ใช้หมายถึงประเทศ หรือใช้ในรูป the country เพื่อหมายถึงชนบท",
+    "phoneticUK": "/ˈkʌntri/"
   },
   {
     "word": "countryside",
@@ -19337,7 +19426,9 @@ const wordsData = [
     ],
     "extraExample": "I signed up for an online course to improve my English skills.",
     "extraExampleTranslation": "ฉันลงทะเบียนเรียนหลักสูตรออนไลน์เพื่อพัฒนาทักษะภาษาอังกฤษของฉัน",
-    "usageTip": "หมายถึงหลักสูตรการเรียน หรือใช้ในวลี of course (แน่นอน)"
+    "usageTip": "หมายถึงหลักสูตรการเรียน หรือใช้ในวลี of course (แน่นอน)",
+    "phoneticUK": "/kɔːs/",
+    "syllables": "course"
   },
   {
     "word": "court",
@@ -20203,7 +20294,9 @@ const wordsData = [
     ],
     "extraExample": "Please cross the street only at the pedestrian crossing.",
     "extraExampleTranslation": "กรุณาข้ามถนนเฉพาะตรงทางม้าลายเท่านั้น",
-    "usageTip": "ใช้ cross เป็นกริยาแปลว่าข้าม หรือขีดฆ่า/ทำเครื่องหมายกากบาท"
+    "usageTip": "ใช้ cross เป็นกริยาแปลว่าข้าม หรือขีดฆ่า/ทำเครื่องหมายกากบาท",
+    "phoneticUK": "/krɒs/",
+    "syllables": "cross"
   },
   {
     "word": "crowd",
@@ -20564,7 +20657,8 @@ const wordsData = [
     "syllables": "cup·board",
     "extraExample": "Please put the plates back in the kitchen cupboard.",
     "extraExampleTranslation": "กรุณาเอาจานไปเก็บไว้ในตู้กับข้าวในครัว",
-    "usageTip": "หมายถึงตู้เก็บของหรือตู้กับข้าวที่มีบานเปิดปิด"
+    "usageTip": "หมายถึงตู้เก็บของหรือตู้กับข้าวที่มีบานเปิดปิด",
+    "phoneticUK": "/ˈkʌbəd/"
   },
   {
     "word": "curb",
@@ -21284,7 +21378,8 @@ const wordsData = [
     ],
     "extraExample": "Would you like to dance with me tonight?",
     "extraExampleTranslation": "คืนนี้คุณอยากเต้นรำกับฉันไหม",
-    "usageTip": "ใช้ได้ทั้งแบบมีกรรมและไม่มีกรรม เช่น dance to the music"
+    "usageTip": "ใช้ได้ทั้งแบบมีกรรมและไม่มีกรรม เช่น dance to the music",
+    "syllables": "dance"
   },
   {
     "word": "dancer",
@@ -21424,7 +21519,8 @@ const wordsData = [
     "syllables": "da·nge·rous",
     "extraExample": "Driving on icy roads can be very dangerous.",
     "extraExampleTranslation": "การขับรถบนถนนที่เป็นน้ำแข็งอาจเป็นอันตรายมาก",
-    "usageTip": "ใช้ขยายคำนามหรือตามหลัง verb to be เพื่อบอกลักษณะที่เสี่ยงอันตราย"
+    "usageTip": "ใช้ขยายคำนามหรือตามหลัง verb to be เพื่อบอกลักษณะที่เสี่ยงอันตราย",
+    "phoneticUK": "/ˈdeɪndʒərəs/"
   },
   {
     "word": "dare",
@@ -21491,7 +21587,9 @@ const wordsData = [
     ],
     "extraExample": "It gets dark very early during the winter months.",
     "extraExampleTranslation": "ฟ้ามืดเร็วมากในช่วงเดือนฤดูหนาว",
-    "usageTip": "ใช้กับ get/grow dark เพื่อบอกว่ามืดลง หรือขยายคำนาม เช่น dark room"
+    "usageTip": "ใช้กับ get/grow dark เพื่อบอกว่ามืดลง หรือขยายคำนาม เช่น dark room",
+    "phoneticUK": "/dɑːk/",
+    "syllables": "dark"
   },
   {
     "word": "data",
@@ -21738,7 +21836,8 @@ const wordsData = [
     "phoneticUK": "/dˈɪ/",
     "extraExample": "Thank you so much for your help, my dear friend.",
     "extraExampleTranslation": "ขอบคุณมากสำหรับความช่วยเหลือ เพื่อนรักของฉัน",
-    "usageTip": "ใช้ขึ้นต้นจดหมาย (Dear ...) หรือแสดงความรักใคร่เอ็นดู"
+    "usageTip": "ใช้ขึ้นต้นจดหมาย (Dear ...) หรือแสดงความรักใคร่เอ็นดู",
+    "syllables": "dear"
   },
   {
     "word": "death",
@@ -22520,7 +22619,9 @@ const wordsData = [
       "doubtfully"
     ],
     "extraExample": "I will definitely attend the meeting tomorrow.",
-    "extraExampleTranslation": "ฉันจะเข้าร่วมการประชุมวันพรุ่งนี้อย่างแน่นอน"
+    "extraExampleTranslation": "ฉันจะเข้าร่วมการประชุมวันพรุ่งนี้อย่างแน่นอน",
+    "phoneticUK": "/ˈdefɪnətli/",
+    "syllables": "def·i·nite·ly"
   },
   {
     "word": "definition",
@@ -22584,7 +22685,8 @@ const wordsData = [
     ],
     "extraExample": "She earned a degree in computer science last year.",
     "extraExampleTranslation": "เธอสำเร็จการศึกษาระดับปริญญาด้านวิทยาการคอมพิวเตอร์เมื่อปีที่แล้ว",
-    "usageTip": "ใช้ได้ทั้งระดับปริญญา องศาอุณหภูมิ หรือระดับความมากน้อยของสิ่งต่างๆ"
+    "usageTip": "ใช้ได้ทั้งระดับปริญญา องศาอุณหภูมิ หรือระดับความมากน้อยของสิ่งต่างๆ",
+    "phoneticUK": "/dɪˈɡriː/"
   },
   {
     "word": "delay",
@@ -23034,7 +23136,8 @@ const wordsData = [
     "syllables": "de·par·tment",
     "extraExample": "She works in the marketing department on the third floor.",
     "extraExampleTranslation": "เธอทำงานอยู่ในแผนกการตลาดที่ชั้นสาม",
-    "usageTip": "ใช้เรียกแผนกในบริษัท มหาวิทยาลัย หรือหน่วยงานราชการ"
+    "usageTip": "ใช้เรียกแผนกในบริษัท มหาวิทยาลัย หรือหน่วยงานราชการ",
+    "phoneticUK": "/dɪˈpɑːtmənt/"
   },
   {
     "word": "departure",
@@ -23357,7 +23460,8 @@ const wordsData = [
     "syllables": "des·cribe",
     "extraExample": "Could you describe the man you saw near the entrance?",
     "extraExampleTranslation": "คุณช่วยบรรยายลักษณะของผู้ชายที่คุณเห็นใกล้ทางเข้าได้ไหม",
-    "usageTip": "ใช้เพื่ออธิบายลักษณะ หน้าตา หรือเหตุการณ์ให้ผู้อื่นเห็นภาพ"
+    "usageTip": "ใช้เพื่ออธิบายลักษณะ หน้าตา หรือเหตุการณ์ให้ผู้อื่นเห็นภาพ",
+    "phoneticUK": "/dɪˈskraɪb/"
   },
   {
     "word": "description",
@@ -23426,7 +23530,8 @@ const wordsData = [
     "usageTip": "desert (s 1 ตัว) = ทะเลทราย; ส่วน dessert (s 2 ตัว) = ของหวานหลังอาหาร",
     "syllables": "de·sert",
     "extraExample": "Camels are well adapted to surviving in the hot desert.",
-    "extraExampleTranslation": "อูฐปรับตัวได้ดีมากในการเอาชีวิตรอดในทะเลทรายที่ร้อนระอุ"
+    "extraExampleTranslation": "อูฐปรับตัวได้ดีมากในการเอาชีวิตรอดในทะเลทรายที่ร้อนระอุ",
+    "phoneticUK": "/ˈdezət/"
   },
   {
     "word": "deserted",
@@ -24165,7 +24270,9 @@ const wordsData = [
     ],
     "extraExample": "She writes about her daily thoughts in her diary every night.",
     "extraExampleTranslation": "เธอเขียนเกี่ยวกับความคิดประจำวันลงในสมุดบันทึกทุกคืน",
-    "usageTip": "หมายถึงสมุดบันทึกส่วนตัว มักใช้คู่กับกริยา keep หรือ write in"
+    "usageTip": "หมายถึงสมุดบันทึกส่วนตัว มักใช้คู่กับกริยา keep หรือ write in",
+    "phoneticUK": "/ˈdaɪəri/",
+    "syllables": "di·a·ry"
   },
   {
     "word": "dictionary",
@@ -24197,7 +24304,8 @@ const wordsData = [
     ],
     "extraExample": "You can look up unfamiliar words in an online dictionary.",
     "extraExampleTranslation": "คุณสามารถค้นหาคำที่ไม่คุ้นเคยได้ในพจนานุกรมออนไลน์",
-    "usageTip": "มักใช้คู่กับ look up เพื่อบอกว่าเปิดหาความหมายของคำ"
+    "usageTip": "มักใช้คู่กับ look up เพื่อบอกว่าเปิดหาความหมายของคำ",
+    "phoneticUK": "/ˈdɪkʃənri/"
   },
   {
     "word": "die",
@@ -24305,7 +24413,8 @@ const wordsData = [
     "syllables": "dif·fe·rence",
     "extraExample": "There is a big difference between knowing and doing.",
     "extraExampleTranslation": "มีความแตกต่างอย่างมากระหว่างการรู้กับการลงมือทำ",
-    "usageTip": "มักใช้กับ between เพื่อเปรียบเทียบความต่างของสองสิ่ง"
+    "usageTip": "มักใช้กับ between เพื่อเปรียบเทียบความต่างของสองสิ่ง",
+    "phoneticUK": "/ˈdɪfrəns/"
   },
   {
     "word": "different",
@@ -24345,7 +24454,8 @@ const wordsData = [
     "grammarPattern": "be different from + N (แตกต่างจาก; US บางครั้งใช้ than)",
     "usageTip": "ตามมาตรฐานมักใช้ different from + N (ภาษาพูด US อาจใช้ than)",
     "extraExample": "We tried a different approach to solve the puzzle.",
-    "extraExampleTranslation": "เราลองใช้วิธีการที่แตกต่างออกไปเพื่อไขปริศนา"
+    "extraExampleTranslation": "เราลองใช้วิธีการที่แตกต่างออกไปเพื่อไขปริศนา",
+    "phoneticUK": "/ˈdɪfrənt/"
   },
   {
     "word": "difficult",
@@ -24381,7 +24491,8 @@ const wordsData = [
     "syllables": "dif·fi·cult",
     "extraExample": "It is difficult to say sorry sometimes.",
     "extraExampleTranslation": "บางครั้งการพูดคำว่าขอโทษก็เป็นเรื่องยาก",
-    "usageTip": "ใช้ difficult เพื่อบอกสิ่งที่ทำได้ยากอย่างสุภาพ"
+    "usageTip": "ใช้ difficult เพื่อบอกสิ่งที่ทำได้ยากอย่างสุภาพ",
+    "phoneticUK": "/ˈdɪfɪkəlt/"
   },
   {
     "word": "difficulty",
@@ -24550,7 +24661,8 @@ const wordsData = [
     "syllables": "di·rec·tion",
     "extraExample": "Could you point me in the direction of the train station?",
     "extraExampleTranslation": "ช่วยบอกทางไปสถานีรถไฟให้ฉันหน่อยได้ไหม",
-    "usageTip": "ใช้รูปพหูพจน์ directions เมื่อหมายถึงคำบอกทางหรือคำแนะนำ"
+    "usageTip": "ใช้รูปพหูพจน์ directions เมื่อหมายถึงคำบอกทางหรือคำแนะนำ",
+    "phoneticUK": "/daɪˈrekʃn/"
   },
   {
     "word": "directly",
@@ -25365,7 +25477,8 @@ const wordsData = [
     ],
     "extraExample": "The discovery of the ancient ruins amazed archaeologists worldwide.",
     "extraExampleTranslation": "การค้นพบซากปรักหักพังโบราณทำให้นักโบราณคดีทั่วโลกประหลาดใจ",
-    "usageTip": "มักใช้กับบุพบท of ตามด้วยสิ่งที่ถูกค้นพบ หรือใช้กับกริยา make"
+    "usageTip": "มักใช้กับบุพบท of ตามด้วยสิ่งที่ถูกค้นพบ หรือใช้กับกริยา make",
+    "phoneticUK": "/dɪˈskʌvəri/"
   },
   {
     "word": "discuss",
@@ -26279,7 +26392,9 @@ const wordsData = [
     ],
     "extraExample": "Our neighbor walks his dog in the park every morning.",
     "extraExampleTranslation": "เพื่อนบ้านของเราพาสุนัขของเขาไปเดินเล่นในสวนทุกเช้า",
-    "usageTip": "ใช้ walk the dog (พาสุนัขไปเดินเล่น) หรือ feed the dog (ให้อาหารสุนัข)"
+    "usageTip": "ใช้ walk the dog (พาสุนัขไปเดินเล่น) หรือ feed the dog (ให้อาหารสุนัข)",
+    "phoneticUK": "/dɒɡ/",
+    "syllables": "dog"
   },
   {
     "word": "dollar",
@@ -26414,7 +26529,8 @@ const wordsData = [
     "phoneticUK": "/dˈɔː/",
     "extraExample": "Please close the door quietly when you leave the room.",
     "extraExampleTranslation": "กรุณาปิดประตูเบาๆ เมื่อคุณออกจากห้อง",
-    "usageTip": "ใช้กับกริยา open, close, lock เช่น lock the door"
+    "usageTip": "ใช้กับกริยา open, close, lock เช่น lock the door",
+    "syllables": "door"
   },
   {
     "word": "dot",
@@ -26570,7 +26686,8 @@ const wordsData = [
     "syllables": "down·stairs",
     "extraExample": "We heard a loud noise coming from the downstairs kitchen.",
     "extraExampleTranslation": "เราได้ยินเสียงดังมาจากห้องครัวชั้นล่าง",
-    "usageTip": "วางหน้าคำนามเพื่อขยายว่าอยู่ชั้นล่าง เช่น downstairs bathroom"
+    "usageTip": "วางหน้าคำนามเพื่อขยายว่าอยู่ชั้นล่าง เช่น downstairs bathroom",
+    "phoneticUK": "/ˌdaʊnˈsteəz/"
   },
   {
     "word": "downward",
@@ -26848,7 +26965,9 @@ const wordsData = [
     ],
     "extraExample": "Please draw the curtains to let the sunlight in.",
     "extraExampleTranslation": "กรุณาเปิดม่านออกเพื่อให้แสงแดดส่องเข้ามา",
-    "usageTip": "ความหมายหลากหลาย ทั้งวาดรูป ดึง ลาก หรือผลเสมอกันในการแข่งขัน"
+    "usageTip": "ความหมายหลากหลาย ทั้งวาดรูป ดึง ลาก หรือผลเสมอกันในการแข่งขัน",
+    "phoneticUK": "/drɔː/",
+    "syllables": "draw"
   },
   {
     "word": "drawer",
@@ -26881,7 +27000,8 @@ const wordsData = [
     "phoneticUK": "/drˈɔː/",
     "extraExample": "Keep your apartment keys inside the top drawer.",
     "extraExampleTranslation": "เก็บกุญแจอพาร์ตเมนต์ไว้ในลิ้นชักบนสุด",
-    "usageTip": "ส่วนที่ดึงเข้าออกได้ของโต๊ะหรือตู้สำหรับเก็บของ"
+    "usageTip": "ส่วนที่ดึงเข้าออกได้ของโต๊ะหรือตู้สำหรับเก็บของ",
+    "syllables": "draw·er"
   },
   {
     "word": "drawing",
@@ -27402,7 +27522,8 @@ const wordsData = [
     "syllables": "du·ring",
     "grammarPattern": "during + คำนาม/ช่วงเวลา (ห้ามตามด้วยประโยค S+V)",
     "extraExample": "Please turn off your phone during the movie.",
-    "extraExampleTranslation": "กรุณาปิดโทรศัพท์ของคุณในช่วงเวลาที่ฉายภาพยนตร์"
+    "extraExampleTranslation": "กรุณาปิดโทรศัพท์ของคุณในช่วงเวลาที่ฉายภาพยนตร์",
+    "phoneticUK": "/ˈdjʊərɪŋ/"
   },
   {
     "word": "dust",
@@ -27676,7 +27797,8 @@ const wordsData = [
     "phoneticUK": "/ˈɜːn/",
     "extraExample": "She works two jobs to earn enough money for her university tuition.",
     "extraExampleTranslation": "เธอทำงานสองอย่างเพื่อหารายได้ให้เพียงพอสำหรับค่าเล่าเรียนมหาวิทยาลัย",
-    "usageTip": "มักใช้กับเงิน รายได้ หรือความเคารพ เช่น earn money (หาเงิน) หรือ earn respect (ได้รับความเคารพ)"
+    "usageTip": "มักใช้กับเงิน รายได้ หรือความเคารพ เช่น earn money (หาเงิน) หรือ earn respect (ได้รับความเคารพ)",
+    "syllables": "earn"
   },
   {
     "word": "earth",
@@ -27706,7 +27828,8 @@ const wordsData = [
     "phoneticUK": "/ˈɜːθ/",
     "extraExample": "Protecting the earth from pollution is a responsibility we all share.",
     "extraExampleTranslation": "การปกป้องโลกจากมลพิษเป็นความรับผิดชอบที่พวกเราทุกคนมีร่วมกัน",
-    "usageTip": "เมื่อหมายถึงดาวเคราะห์โลกมักใช้ว่า the earth หรือ Earth และใช้ในสำนวน on earth (ในโลกนี้)"
+    "usageTip": "เมื่อหมายถึงดาวเคราะห์โลกมักใช้ว่า the earth หรือ Earth และใช้ในสำนวน on earth (ในโลกนี้)",
+    "syllables": "earth"
   },
   {
     "word": "ease",
@@ -28199,7 +28322,8 @@ const wordsData = [
     "grammarPattern": "[U] นามนับไม่ได้ (ไม่เติม -s และใช้กริยาเอกพจน์)",
     "extraExample": "Access to quality education is essential for a child's future.",
     "extraExampleTranslation": "การเข้าถึงการศึกษาที่มีคุณภาพเป็นสิ่งจำเป็นสำหรับอนาคตของเด็ก",
-    "usageTip": "เป็นคำนามนับไม่ได้ หมายถึงระบบการศึกษาหรือการเรียนรู้ เช่น higher education (การศึกษาระดับอุดมศึกษา)"
+    "usageTip": "เป็นคำนามนับไม่ได้ หมายถึงระบบการศึกษาหรือการเรียนรู้ เช่น higher education (การศึกษาระดับอุดมศึกษา)",
+    "phoneticUK": "/ˌedʒuˈkeɪʃn/"
   },
   {
     "word": "effect",
@@ -28541,7 +28665,8 @@ const wordsData = [
     ],
     "extraExample": "My grandfather is eighty years old and still walks every day.",
     "extraExampleTranslation": "คุณปู่ของฉันอายุแปดสิบปีแล้วและยังเดินทุกวัน",
-    "usageTip": "ใช้บอกจำนวนหรือช่วงทศวรรษ เช่น in the eighties"
+    "usageTip": "ใช้บอกจำนวนหรือช่วงทศวรรษ เช่น in the eighties",
+    "phoneticUK": "/ˈeɪti/"
   },
   {
     "word": "either",
@@ -29961,7 +30086,8 @@ const wordsData = [
     "grammarPattern": "[U] นามนับไม่ได้ (ไม่เติม -s และใช้กริยาเอกพจน์)",
     "extraExample": "Solar panels convert sunlight into electrical energy.",
     "extraExampleTranslation": "แผงโซลาร์เซลล์เปลี่ยนแสงอาทิตย์ให้เป็นพลังงานไฟฟ้า",
-    "usageTip": "เป็นคำนามนับไม่ได้ ใช้ได้ทั้งพลังงานทางกายและพลังงานไฟฟ้า"
+    "usageTip": "เป็นคำนามนับไม่ได้ ใช้ได้ทั้งพลังงานทางกายและพลังงานไฟฟ้า",
+    "phoneticUK": "/ˈenədʒi/"
   },
   {
     "word": "engage",
@@ -30279,7 +30405,8 @@ const wordsData = [
     "syllables": "e·nor·mous",
     "extraExample": "They made an enormous effort to finish the project on time.",
     "extraExampleTranslation": "พวกเขาทุ่มเทความพยายามอย่างมหาศาลเพื่อให้งานเสร็จทันเวลา",
-    "usageTip": "ใช้เน้นขนาด ปริมาณ หรือระดับที่ใหญ่มากกว่าปกติ"
+    "usageTip": "ใช้เน้นขนาด ปริมาณ หรือระดับที่ใหญ่มากกว่าปกติ",
+    "phoneticUK": "/ɪˈnɔːməs/"
   },
   {
     "word": "enough",
@@ -30868,7 +30995,8 @@ const wordsData = [
     "syllables": "en·vi·ron·ment",
     "extraExample": "We must work together to protect the natural environment for future generations.",
     "extraExampleTranslation": "เราต้องร่วมมือกันปกป้องสิ่งแวดล้อมทางธรรมชาติเพื่อคนรุ่นหลัง",
-    "usageTip": "ใช้กับสิ่งแวดล้อมรอบตัวหรือธรรมชาติ นิยมใช้ร่วมกับ protect หรือ natural"
+    "usageTip": "ใช้กับสิ่งแวดล้อมรอบตัวหรือธรรมชาติ นิยมใช้ร่วมกับ protect หรือ natural",
+    "phoneticUK": "/ɪnˈvaɪrənmənt/"
   },
   {
     "word": "environmental",
@@ -31551,7 +31679,8 @@ const wordsData = [
     ],
     "extraExample": "Every student must say please and thank you.",
     "extraExampleTranslation": "นักเรียนทุกคนต้องพูดคำว่าได้โปรดและขอบคุณ",
-    "usageTip": "ใช้ every เพื่อหมายถึงทั้งหมดทุกๆ คนหรือทุกๆ สิ่ง"
+    "usageTip": "ใช้ every เพื่อหมายถึงทั้งหมดทุกๆ คนหรือทุกๆ สิ่ง",
+    "phoneticUK": "/ˈevri/"
   },
   {
     "word": "everybody",
@@ -32404,7 +32533,8 @@ const wordsData = [
     ],
     "extraExample": "We exercise for thirty minutes every morning.",
     "extraExampleTranslation": "พวกเราออกกำลังกายสามสิบนาทีทุกเช้า",
-    "usageTip": "exercise เป็นกริยาแปลว่าออกกำลังกาย ไม่ต้องมี do นำหน้า"
+    "usageTip": "exercise เป็นกริยาแปลว่าออกกำลังกาย ไม่ต้องมี do นำหน้า",
+    "phoneticUK": "/ˈeksəsaɪz/"
   },
   {
     "word": "exhibit",
@@ -33734,7 +33864,8 @@ const wordsData = [
     ],
     "extraExample": "My uncle has worked at that car factory for twenty years.",
     "extraExampleTranslation": "ลุงของฉันทำงานที่โรงงานผลิตรถยนต์แห่งนั้นมาเป็นเวลายี่สิบปีแล้ว",
-    "usageTip": "ใช้เรียกสถานที่ผลิตสินค้าขนาดใหญ่"
+    "usageTip": "ใช้เรียกสถานที่ผลิตสินค้าขนาดใหญ่",
+    "phoneticUK": "/ˈfæktri/"
   },
   {
     "word": "fail",
@@ -33875,7 +34006,8 @@ const wordsData = [
     "phoneticUK": "/fˈe/",
     "extraExample": "We went to the annual book fair downtown.",
     "extraExampleTranslation": "พวกเราไปงานมหกรรมหนังสือประจำปีในเมือง (ความหมายรอง [n.]: งานแสดงสินค้า)",
-    "usageTip": "ใช้บอกว่ายุติธรรม ไม่ลำเอียง หรือใช้บอกว่าอากาศแจ่มใส/ผิวขาวก็ได้"
+    "usageTip": "ใช้บอกว่ายุติธรรม ไม่ลำเอียง หรือใช้บอกว่าอากาศแจ่มใส/ผิวขาวก็ได้",
+    "syllables": "fair"
   },
   {
     "word": "fairly",
@@ -34067,7 +34199,9 @@ const wordsData = [
     ],
     "extraExample": "Leaves fall from the trees in autumn.",
     "extraExampleTranslation": "ใบไม้ร่วงหล่นจากต้นไม้ในฤดูใบไม้ร่วง",
-    "usageTip": "ใช้เป็นกริยาช่อง 2 ว่า fell และช่อง 3 ว่า fallen"
+    "usageTip": "ใช้เป็นกริยาช่อง 2 ว่า fell และช่อง 3 ว่า fallen",
+    "phoneticUK": "/fɔːl/",
+    "syllables": "fall"
   },
   {
     "word": "false",
@@ -34343,7 +34477,8 @@ const wordsData = [
     "phoneticUK": "/fˈɑː/",
     "extraExample": "The train station is not far from here.",
     "extraExampleTranslation": "สถานีรถไฟอยู่ไม่ไกลจากที่นี่",
-    "usageTip": "มักใช้ในประโยคคำถามและปฏิเสธ หรือใช้คู่กับ from และ away"
+    "usageTip": "มักใช้ในประโยคคำถามและปฏิเสธ หรือใช้คู่กับ from และ away",
+    "syllables": "far"
   },
   {
     "word": "farm",
@@ -34376,7 +34511,9 @@ const wordsData = [
     ],
     "extraExample": "My uncle grows vegetables on his farm.",
     "extraExampleTranslation": "ลุงของฉันปลูกผักในฟาร์มของเขา",
-    "usageTip": "ใช้คู่กับบุพบท on (on a farm) ไม่ใช่ in"
+    "usageTip": "ใช้คู่กับบุพบท on (on a farm) ไม่ใช่ in",
+    "phoneticUK": "/fɑːm/",
+    "syllables": "farm"
   },
   {
     "word": "farmer",
@@ -34616,7 +34753,8 @@ const wordsData = [
     "phoneticUK": "/fˈɑːst/",
     "extraExample": "He drives too fast on the highway.",
     "extraExampleTranslation": "เขาขับรถเร็วเกินไปบนทางหลวง",
-    "usageTip": "รูปคำวิเศษณ์คือ fast เหมือนคำคุณศัพท์ ห้ามเติม -ly เป็น fastly"
+    "usageTip": "รูปคำวิเศษณ์คือ fast เหมือนคำคุณศัพท์ ห้ามเติม -ly เป็น fastly",
+    "syllables": "fast"
   },
   {
     "word": "fasten",
@@ -34841,7 +34979,9 @@ const wordsData = [
     ],
     "extraExample": "Pizza is my favourite food on weekends.",
     "extraExampleTranslation": "พิซซ่าเป็นอาหารจานโปรดของฉันในวันหยุดสุดสัปดาห์",
-    "usageTip": "ใช้นำหน้าคำนาม (แบบอังกฤษสะกด favourite แบบอเมริกันสะกด favorite)"
+    "usageTip": "ใช้นำหน้าคำนาม (แบบอังกฤษสะกด favourite แบบอเมริกันสะกด favorite)",
+    "phoneticUK": "/ˈfeɪvərɪt/",
+    "syllables": "fa·vou·rite"
   },
   {
     "word": "fear",
@@ -34975,7 +35115,9 @@ const wordsData = [
     ],
     "extraExample": "My birthday is in February, the shortest month of the year.",
     "extraExampleTranslation": "วันเกิดของฉันอยู่ในเดือนกุมภาพันธ์ ซึ่งเป็นเดือนที่สั้นที่สุดของปี",
-    "usageTip": "ขึ้นต้นด้วยตัวพิมพ์ใหญ่เสมอ และใช้คู่กับ in เช่น in February"
+    "usageTip": "ขึ้นต้นด้วยตัวพิมพ์ใหญ่เสมอ และใช้คู่กับ in เช่น in February",
+    "phoneticUK": "/ˈfebruəri/",
+    "syllables": "Feb·ru·a·ry"
   },
   {
     "word": "federal",
@@ -36133,7 +36275,8 @@ const wordsData = [
     "phoneticUK": "/fˈɜːst/",
     "extraExample": "This is the first time I have ever visited Japan.",
     "extraExampleTranslation": "นี่เป็นครั้งแรกที่ฉันได้มาเยือนประเทศญี่ปุ่น",
-    "usageTip": "ใช้บอกลำดับที่หนึ่ง และมักใช้คู่กับคำว่า the"
+    "usageTip": "ใช้บอกลำดับที่หนึ่ง และมักใช้คู่กับคำว่า the",
+    "syllables": "first"
   },
   {
     "word": "fish",
@@ -36646,7 +36789,8 @@ const wordsData = [
     "phoneticUK": "/flˈɔː/",
     "extraExample": "Please wipe up the spilled water on the kitchen floor.",
     "extraExampleTranslation": "กรุณาเช็ดน้ำที่หกอยู่บนพื้นห้องครัวด้วย",
-    "usageTip": "ใช้หมายถึงพื้นห้องหรือชั้นของอาคาร"
+    "usageTip": "ใช้หมายถึงพื้นห้องหรือชั้นของอาคาร",
+    "syllables": "floor"
   },
   {
     "word": "flour",
@@ -37250,7 +37394,8 @@ const wordsData = [
     "syllables": "fo·rest",
     "extraExample": "Many rare birds live deep inside the tropical forest.",
     "extraExampleTranslation": "นกหายากหลายชนิดอาศัยอยู่ลึกเข้าไปในป่าเขตร้อน",
-    "usageTip": "ใช้กับป่าขนาดใหญ่ที่มีต้นไม้ขึ้นหนาแน่น"
+    "usageTip": "ใช้กับป่าขนาดใหญ่ที่มีต้นไม้ขึ้นหนาแน่น",
+    "phoneticUK": "/ˈfɒrɪst/"
   },
   {
     "word": "forever",
@@ -37322,7 +37467,8 @@ const wordsData = [
     "grammarPattern": "forget + V-ing (ลืมเรื่องที่ทำแล้ว) vs + to V (ลืมทำสิ่งที่ต้องทำ)",
     "usageTip": "forget + V-ing = ลืมว่าเคยทำแล้ว | forget + to V = ลืมทำ (ยังไม่ได้ทำ)",
     "extraExample": "Please do not forget to lock the front door before leaving.",
-    "extraExampleTranslation": "กรุณาอย่าลืมล็อกประตูหน้าก่อนออกจากบ้าน"
+    "extraExampleTranslation": "กรุณาอย่าลืมล็อกประตูหน้าก่อนออกจากบ้าน",
+    "phoneticUK": "/fəˈɡet/"
   },
   {
     "word": "forgive",
@@ -37383,7 +37529,9 @@ const wordsData = [
     ],
     "extraExample": "Use a fork and knife to eat your steak politely.",
     "extraExampleTranslation": "ใช้ส้อมและมีดรับประทานสเต็กอย่างสุภาพ",
-    "usageTip": "หมายถึงส้อมกินข้าว หรือทางแยกของถนนก็ได้"
+    "usageTip": "หมายถึงส้อมกินข้าว หรือทางแยกของถนนก็ได้",
+    "phoneticUK": "/fɔːk/",
+    "syllables": "fork"
   },
   {
     "word": "form",
@@ -37418,7 +37566,9 @@ const wordsData = [
     ],
     "extraExample": "Please fill out this application form with a black pen.",
     "extraExampleTranslation": "กรุณากรอกแบบฟอร์มใบสมัครนี้ด้วยปากกาสีดำ",
-    "usageTip": "ใช้ได้ทั้งแบบฟอร์มเอกสาร รูปแบบ หรือกริยาที่แปลว่าก่อตัว"
+    "usageTip": "ใช้ได้ทั้งแบบฟอร์มเอกสาร รูปแบบ หรือกริยาที่แปลว่าก่อตัว",
+    "phoneticUK": "/fɔːm/",
+    "syllables": "form"
   },
   {
     "word": "formal",
@@ -37458,7 +37608,8 @@ const wordsData = [
     "syllables": "for·mal",
     "extraExample": "You need to wear formal clothes for the job interview.",
     "extraExampleTranslation": "คุณต้องสวมชุดที่เป็นทางการสำหรับการสัมภาษณ์งาน",
-    "usageTip": "ใช้กับเสื้อผ้า ภาษา หรือพิธีการที่ดูสุภาพและเป็นระเบียบ"
+    "usageTip": "ใช้กับเสื้อผ้า ภาษา หรือพิธีการที่ดูสุภาพและเป็นระเบียบ",
+    "phoneticUK": "/ˈfɔːml/"
   },
   {
     "word": "former",
@@ -37631,7 +37782,8 @@ const wordsData = [
     ],
     "extraExample": "My uncle is forty years old and runs every morning.",
     "extraExampleTranslation": "คุณลุงของฉันอายุสี่สิบปีแล้วและวิ่งทุกเช้า",
-    "usageTip": "สะกดว่า forty ไม่มีตัว u ต่างจากคำว่า four"
+    "usageTip": "สะกดว่า forty ไม่มีตัว u ต่างจากคำว่า four",
+    "phoneticUK": "/ˈfɔːti/"
   },
   {
     "word": "forward",
@@ -37664,7 +37816,8 @@ const wordsData = [
     "syllables": "for·ward",
     "extraExample": "We are looking forward to seeing you at the party.",
     "extraExampleTranslation": "พวกเราตั้งตารอที่จะได้พบคุณที่งานปาร์ตี้",
-    "usageTip": "สำนวน look forward to ตามด้วยคำนามหรือกริยาเติม -ing เสมอ"
+    "usageTip": "สำนวน look forward to ตามด้วยคำนามหรือกริยาเติม -ing เสมอ",
+    "phoneticUK": "/ˈfɔːwəd/"
   },
   {
     "word": "found",
@@ -37760,7 +37913,8 @@ const wordsData = [
     "phoneticUK": "/fˈɔː/",
     "extraExample": "There are four seasons in many countries.",
     "extraExampleTranslation": "ในหลายประเทศมีสี่ฤดูกาล",
-    "usageTip": "ใช้บอกจำนวนนับ 4 วางไว้หน้าคำนามพหูพจน์"
+    "usageTip": "ใช้บอกจำนวนนับ 4 วางไว้หน้าคำนามพหูพจน์",
+    "syllables": "four"
   },
   {
     "word": "fourteen",
@@ -37793,7 +37947,8 @@ const wordsData = [
     "syllables": "four·teen",
     "extraExample": "My younger sister will turn fourteen next month.",
     "extraExampleTranslation": "น้องสาวของฉันจะอายุครบสิบสี่ปีในเดือนหน้า",
-    "usageTip": "ใช้บอกจำนวนนับ 14 หรืออายุ มักวางหน้าคำนามพหูพจน์"
+    "usageTip": "ใช้บอกจำนวนนับ 14 หรืออายุ มักวางหน้าคำนามพหูพจน์",
+    "phoneticUK": "/ˌfɔːˈtiːn/"
   },
   {
     "word": "fourth",
@@ -37823,7 +37978,9 @@ const wordsData = [
     ],
     "extraExample": "Our office is on the fourth floor of this building.",
     "extraExampleTranslation": "สำนักงานของเราอยู่บนชั้นสี่ของอาคารนี้",
-    "usageTip": "ใช้ fourth เพื่อบอกลำดับที่ 4 มักมี the นำหน้า เช่น the fourth floor"
+    "usageTip": "ใช้ fourth เพื่อบอกลำดับที่ 4 มักมี the นำหน้า เช่น the fourth floor",
+    "phoneticUK": "/fɔːθ/",
+    "syllables": "fourth"
   },
   {
     "word": "frame",
@@ -39232,7 +39389,8 @@ const wordsData = [
     "syllables": "gar·den",
     "extraExample": "She spends every Sunday morning working in her vegetable garden.",
     "extraExampleTranslation": "เธอใช้เวลาทุกเช้าวันอาทิตย์ทำงานในสวนผักของเธอ",
-    "usageTip": "ใช้ได้ทั้งสวนดอกไม้และสวนผัก มักใช้กับบุพบท in"
+    "usageTip": "ใช้ได้ทั้งสวนดอกไม้และสวนผัก มักใช้กับบุพบท in",
+    "phoneticUK": "/ˈɡɑːdn/"
   },
   {
     "word": "gas",
@@ -39428,7 +39586,8 @@ const wordsData = [
     "syllables": "ge·ne·ral",
     "extraExample": "The general opinion is that the new policy will help everyone.",
     "extraExampleTranslation": "ความเห็นโดยทั่วไปคือมาตรการใหม่นี้จะช่วยทุกคนได้",
-    "usageTip": "วางหน้าคำนามเพื่อบอกว่าเป็นภาพรวมหรือทั่วไป หรือใช้ในวลี in general"
+    "usageTip": "วางหน้าคำนามเพื่อบอกว่าเป็นภาพรวมหรือทั่วไป หรือใช้ในวลี in general",
+    "phoneticUK": "/ˈdʒenrəl/"
   },
   {
     "word": "generally",
@@ -39878,7 +40037,8 @@ const wordsData = [
     "phoneticUK": "/ɡˈɜːl/",
     "extraExample": "The little girl was excited to see the dolphins at the aquarium.",
     "extraExampleTranslation": "เด็กหญิงตัวน้อยตื่นเต้นมากที่ได้เห็นโลมาที่พิพิธภัณฑ์สัตว์น้ำ",
-    "usageTip": "ใช้เรียกเด็กผู้หญิงหรือหญิงสาวอายุน้อย ไม่ควรใช้เรียกผู้หญิงวัยทำงานอย่างไม่เป็นทางการ"
+    "usageTip": "ใช้เรียกเด็กผู้หญิงหรือหญิงสาวอายุน้อย ไม่ควรใช้เรียกผู้หญิงวัยทำงานอย่างไม่เป็นทางการ",
+    "syllables": "girl"
   },
   {
     "word": "girlfriend",
@@ -40023,7 +40183,8 @@ const wordsData = [
     ],
     "extraExample": "Please pour some cold water into this glass.",
     "extraExampleTranslation": "กรุณารินน้ำเย็นใส่แก้วใบนี้หน่อย",
-    "usageTip": "ใช้ได้ทั้งแก้วน้ำ (a glass of water) และกระจก (broken glass) ถ้าเป็นแว่นตาจะใช้รูปพหูพจน์ glasses"
+    "usageTip": "ใช้ได้ทั้งแก้วน้ำ (a glass of water) และกระจก (broken glass) ถ้าเป็นแว่นตาจะใช้รูปพหูพจน์ glasses",
+    "syllables": "glass"
   },
   {
     "word": "global",
@@ -40160,7 +40321,8 @@ const wordsData = [
     ],
     "extraExample": "I usually go to work by train every morning.",
     "extraExampleTranslation": "ฉันมักจะไปทำงานโดยรถไฟทุกเช้า",
-    "usageTip": "ใช้คู่กับ to เมื่อระบุสถานที่ (go to school) แต่ไม่ต้องมี to หน้า home, there, here"
+    "usageTip": "ใช้คู่กับ to เมื่อระบุสถานที่ (go to school) แต่ไม่ต้องมี to หน้า home, there, here",
+    "syllables": "go"
   },
   {
     "word": "goal",
@@ -40195,7 +40357,8 @@ const wordsData = [
     "phoneticUK": "/ɡˈəʊl/",
     "extraExample": "Our main goal is to finish the project before Friday.",
     "extraExampleTranslation": "เป้าหมายหลักของเราคือทำโปรเจกต์ให้เสร็จก่อนวันศุกร์",
-    "usageTip": "ใช้ได้ทั้งเป้าหมายในชีวิต/การทำงาน (achieve a goal) และประตูในกีฬาฟุตบอล (score a goal)"
+    "usageTip": "ใช้ได้ทั้งเป้าหมายในชีวิต/การทำงาน (achieve a goal) และประตูในกีฬาฟุตบอล (score a goal)",
+    "syllables": "goal"
   },
   {
     "word": "god",
@@ -40259,7 +40422,8 @@ const wordsData = [
     "grammarPattern": "[U] นามนับไม่ได้ (ไม่เติม -s และใช้กริยาเอกพจน์)",
     "extraExample": "He won a gold medal at the national swimming competition.",
     "extraExampleTranslation": "เขาคว้าเหรียญทองในการแข่งขันว่ายน้ำระดับชาติ",
-    "usageTip": "ใช้เป็นคำนามหมายถึงโลหะทองคำ และใช้ขยายคำนามอื่นได้ เช่น gold ring, gold medal"
+    "usageTip": "ใช้เป็นคำนามหมายถึงโลหะทองคำ และใช้ขยายคำนามอื่นได้ เช่น gold ring, gold medal",
+    "syllables": "gold"
   },
   {
     "word": "good",
@@ -40975,7 +41139,8 @@ const wordsData = [
     ],
     "extraExample": "The children were playing barefoot on the green grass.",
     "extraExampleTranslation": "เด็กๆ กำลังวิ่งเล่นเท้าเปล่าบนสนามหญ้าสีเขียว",
-    "usageTip": "เป็นคำนามนับไม่ได้ ไม่ต้องเติม s เมื่อพูดถึงหญ้าทั่วไป"
+    "usageTip": "เป็นคำนามนับไม่ได้ ไม่ต้องเติม s เมื่อพูดถึงหญ้าทั่วไป",
+    "syllables": "grass"
   },
   {
     "word": "grateful",
@@ -41630,7 +41795,8 @@ const wordsData = [
     "phoneticUK": "/hˈe/",
     "extraExample": "She brushed her long hair before going to bed.",
     "extraExampleTranslation": "เธอหวีผมยาวของเธอก่อนเข้านอน",
-    "usageTip": "โดยทั่วไปเป็นคำนามนับไม่ได้ หมายถึงเส้นผมทั้งหมดบนศีรษะ"
+    "usageTip": "โดยทั่วไปเป็นคำนามนับไม่ได้ หมายถึงเส้นผมทั้งหมดบนศีรษะ",
+    "syllables": "hair"
   },
   {
     "word": "hairdresser",
@@ -41694,7 +41860,8 @@ const wordsData = [
     "phoneticUK": "/hˈɑːf/",
     "extraExample": "She ate half of the pizza by herself.",
     "extraExampleTranslation": "เธอกินพิซซ่าไปครึ่งหนึ่งด้วยตัวเอง",
-    "usageTip": "ใช้ได้ทั้งนำหน้านาม (half an hour) และตามด้วย of"
+    "usageTip": "ใช้ได้ทั้งนำหน้านาม (half an hour) และตามด้วย of",
+    "syllables": "half"
   },
   {
     "word": "hall",
@@ -41724,7 +41891,9 @@ const wordsData = [
     ],
     "extraExample": "The guests waited in the main hall before the ceremony.",
     "extraExampleTranslation": "แขกรออยู่ในห้องโถงใหญ่ก่อนเริ่มพิธี",
-    "usageTip": "หมายถึงห้องโถงใหญ่หรือทางเดินในอาคาร"
+    "usageTip": "หมายถึงห้องโถงใหญ่หรือทางเดินในอาคาร",
+    "phoneticUK": "/hɔːl/",
+    "syllables": "hall"
   },
   {
     "word": "hammer",
@@ -42007,7 +42176,9 @@ const wordsData = [
     ],
     "extraExample": "This math problem is too hard for me to solve.",
     "extraExampleTranslation": "โจทย์คณิตศาสตร์ข้อนี้ยากเกินไปสำหรับฉันที่จะแก้",
-    "usageTip": "เป็นได้ทั้งคุณศัพท์ (ยาก/แข็ง) และกริยาวิเศษณ์ (อย่างหนัก)"
+    "usageTip": "เป็นได้ทั้งคุณศัพท์ (ยาก/แข็ง) และกริยาวิเศษณ์ (อย่างหนัก)",
+    "phoneticUK": "/hɑːd/",
+    "syllables": "hard"
   },
   {
     "word": "hardly",
@@ -42554,7 +42725,8 @@ const wordsData = [
     "usageTip": "hear = ได้ยินเสียงผ่านเข้าหู (ไม่ตั้งใจ); ส่วน listen (to) = ตั้งใจฟัง",
     "phoneticUK": "/hˈiː/",
     "extraExample": "Did you hear that strange noise outside?",
-    "extraExampleTranslation": "คุณได้ยินเสียงประหลาดข้างนอกนั่นไหม"
+    "extraExampleTranslation": "คุณได้ยินเสียงประหลาดข้างนอกนั่นไหม",
+    "syllables": "hear"
   },
   {
     "word": "hearing",
@@ -42620,7 +42792,9 @@ const wordsData = [
     ],
     "extraExample": "She has a kind heart and always helps others.",
     "extraExampleTranslation": "เธอเป็นคนใจดีและคอยช่วยเหลือผู้อื่นเสมอ",
-    "usageTip": "ใช้สื่อถึงทั้งอวัยวะหัวใจและอารมณ์ความรู้สึกหรือจิตใจ"
+    "usageTip": "ใช้สื่อถึงทั้งอวัยวะหัวใจและอารมณ์ความรู้สึกหรือจิตใจ",
+    "phoneticUK": "/hɑːt/",
+    "syllables": "heart"
   },
   {
     "word": "heat",
@@ -43076,7 +43250,8 @@ const wordsData = [
     "phoneticUK": "/hˈiː/",
     "extraExample": "Please leave the package right here on the table.",
     "extraExampleTranslation": "กรุณาวางพัสดุไว้ตรงนี้บนโต๊ะเลยครับ",
-    "usageTip": "ใช้บอกตำแหน่งใกล้ตัวผู้พูด และมักวางไว้ท้ายประโยคหรือหลังคำกริยา"
+    "usageTip": "ใช้บอกตำแหน่งใกล้ตัวผู้พูด และมักวางไว้ท้ายประโยคหรือหลังคำกริยา",
+    "syllables": "here"
   },
   {
     "word": "hero",
@@ -43638,7 +43813,8 @@ const wordsData = [
     ],
     "extraExample": "She loves reading books about ancient history.",
     "extraExampleTranslation": "เธอชอบอ่านหนังสือเกี่ยวกับประวัติศาสตร์โบราณ",
-    "usageTip": "มักใช้แบบนับไม่ได้เมื่อพูดถึงวิชาหรือเรื่องราวในอดีต"
+    "usageTip": "มักใช้แบบนับไม่ได้เมื่อพูดถึงวิชาหรือเรื่องราวในอดีต",
+    "phoneticUK": "/ˈhɪstri/"
   },
   {
     "word": "hit",
@@ -43743,7 +43919,8 @@ const wordsData = [
     ],
     "extraExample": "Please hold my bag for a moment while I tie my shoes.",
     "extraExampleTranslation": "ช่วยถือกระเป๋าให้ฉันสักครู่ระหว่างที่ฉันผูกเชือกรองเท้าหน่อย",
-    "usageTip": "ใช้กับสิ่งของที่จับหรือถือไว้ในมือ หรือใช้ในความหมายว่าจัดงาน (hold a meeting) ก็ได้"
+    "usageTip": "ใช้กับสิ่งของที่จับหรือถือไว้ในมือ หรือใช้ในความหมายว่าจัดงาน (hold a meeting) ก็ได้",
+    "syllables": "hold"
   },
   {
     "word": "hole",
@@ -43777,7 +43954,8 @@ const wordsData = [
     "phoneticUK": "/hˈəʊl/",
     "extraExample": "There is a small hole in the fence where the dog got out.",
     "extraExampleTranslation": "มีรูเล็กๆ ตรงรั้วที่สุนัขมุดออกไป",
-    "usageTip": "ใช้ได้ทั้งรูบนพื้นผิว หลุมบนถนน หรือโพรงในต้นไม้"
+    "usageTip": "ใช้ได้ทั้งรูบนพื้นผิว หลุมบนถนน หรือโพรงในต้นไม้",
+    "syllables": "hole"
   },
   {
     "word": "holiday",
@@ -43906,7 +44084,8 @@ const wordsData = [
     "phoneticUK": "/hˈəʊm/",
     "extraExample": "After a long day at work, I just want to go home and rest.",
     "extraExampleTranslation": "หลังจากทำงานมาทั้งวัน ฉันแค่อยากกลับบ้านไปพักผ่อน",
-    "usageTip": "มักใช้โดยไม่ต้องมีคำบุพบท 'to' นำหน้าเมื่อตามหลังคำว่า go หรือ come (เช่น go home)"
+    "usageTip": "มักใช้โดยไม่ต้องมีคำบุพบท 'to' นำหน้าเมื่อตามหลังคำว่า go หรือ come (เช่น go home)",
+    "syllables": "home"
   },
   {
     "word": "homework",
@@ -43939,7 +44118,8 @@ const wordsData = [
     ],
     "grammarPattern": "[U] นามนับไม่ได้ (ไม่เติม -s และใช้กริยาเอกพจน์)",
     "extraExample": "You should finish your homework before watching television.",
-    "extraExampleTranslation": "เธอควรทำการบ้านให้เสร็จก่อนดูโทรทัศน์"
+    "extraExampleTranslation": "เธอควรทำการบ้านให้เสร็จก่อนดูโทรทัศน์",
+    "syllables": "home·work"
   },
   {
     "word": "honest",
@@ -44124,7 +44304,8 @@ const wordsData = [
     ],
     "grammarPattern": "hope + to V หรือ hope (that) S + V (ห้าม hope sb to do)",
     "extraExample": "I hope you have a safe and pleasant journey back home.",
-    "extraExampleTranslation": "ฉันหวังว่าคุณจะเดินทางกลับบ้านอย่างปลอดภัยและราบรื่น"
+    "extraExampleTranslation": "ฉันหวังว่าคุณจะเดินทางกลับบ้านอย่างปลอดภัยและราบรื่น",
+    "syllables": "hope"
   },
   {
     "word": "horizontal",
@@ -44240,7 +44421,9 @@ const wordsData = [
     ],
     "extraExample": "They learned how to ride a horse during their stay at the farm.",
     "extraExampleTranslation": "พวกเขาเรียนรู้วิธีขี่ม้าระหว่างที่พักอยู่ที่ฟาร์ม",
-    "usageTip": "ใช้คู่กับกริยา ride เมื่อพูดถึงการขี่ม้า"
+    "usageTip": "ใช้คู่กับกริยา ride เมื่อพูดถึงการขี่ม้า",
+    "phoneticUK": "/hɔːs/",
+    "syllables": "horse"
   },
   {
     "word": "hospital",
@@ -44340,7 +44523,8 @@ const wordsData = [
     "phoneticUK": "/hˈɒt/",
     "extraExample": "Be careful with the soup because the bowl is still very hot.",
     "extraExampleTranslation": "ระวังซุปด้วยนะเพราะชามยังร้อนอยู่มาก",
-    "usageTip": "ใช้ได้ทั้งอุณหภูมิ อากาศ และรสชาติที่เผ็ดร้อน"
+    "usageTip": "ใช้ได้ทั้งอุณหภูมิ อากาศ และรสชาติที่เผ็ดร้อน",
+    "syllables": "hot"
   },
   {
     "word": "hotel",
@@ -44404,7 +44588,8 @@ const wordsData = [
     "phoneticUK": "/ˈaʊə(r)/",
     "extraExample": "The flight takes about two hours.",
     "extraExampleTranslation": "เที่ยวบินนี้ใช้เวลาประมาณสองชั่วโมง",
-    "usageTip": "ออกเสียงตัว h ไม่ออกเสียง จึงใช้ an hour ไม่ใช่ a hour"
+    "usageTip": "ออกเสียงตัว h ไม่ออกเสียง จึงใช้ an hour ไม่ใช่ a hour",
+    "syllables": "hour"
   },
   {
     "word": "house",
@@ -45897,7 +46082,8 @@ const wordsData = [
     "syllables": "im·por·tant",
     "extraExample": "It is important to drink enough water every day.",
     "extraExampleTranslation": "การดื่มน้ำให้เพียงพอทุกวันเป็นสิ่งสำคัญ",
-    "usageTip": "มักใช้ในโครงสร้าง It is important to + V.inf"
+    "usageTip": "มักใช้ในโครงสร้าง It is important to + V.inf",
+    "phoneticUK": "/ɪmˈpɔːtnt/"
   },
   {
     "word": "impose",
@@ -48403,7 +48589,8 @@ const wordsData = [
     "syllables": "In·ter·net",
     "extraExample": "Fast Internet access is essential for remote work today.",
     "extraExampleTranslation": "การเข้าถึงอินเทอร์เน็ตที่รวดเร็วเป็นสิ่งจำเป็นสำหรับการทำงานทางไกลในปัจจุบัน",
-    "usageTip": "มักใช้ตัวพิมพ์ใหญ่ขึ้นต้น (Internet) และใช้นำหน้าด้วย the เมื่อพูดถึงเครือข่ายโดยรวม"
+    "usageTip": "มักใช้ตัวพิมพ์ใหญ่ขึ้นต้น (Internet) และใช้นำหน้าด้วย the เมื่อพูดถึงเครือข่ายโดยรวม",
+    "phoneticUK": "/ˈɪntənet/"
   },
   {
     "word": "interpret",
@@ -48607,7 +48794,8 @@ const wordsData = [
     "syllables": "in·ter·view",
     "extraExample": "He felt nervous before his first job interview.",
     "extraExampleTranslation": "เขารู้สึกประหม่าก่อนการสัมภาษณ์งานครั้งแรก",
-    "usageTip": "ใช้ได้ทั้งการสัมภาษณ์งานและสัมภาษณ์สื่อ มักใช้คู่กับ have หรือ attend"
+    "usageTip": "ใช้ได้ทั้งการสัมภาษณ์งานและสัมภาษณ์สื่อ มักใช้คู่กับ have หรือ attend",
+    "phoneticUK": "/ˈɪntəvjuː/"
   },
   {
     "word": "into",
@@ -49465,7 +49653,9 @@ const wordsData = [
     ],
     "extraExample": "My birthday is on the tenth of January.",
     "extraExampleTranslation": "วันเกิดของฉันตรงกับวันที่สิบมกราคม",
-    "usageTip": "ชื่อเดือนในภาษาอังกฤษต้องขึ้นต้นด้วยตัวพิมพ์ใหญ่เสมอ"
+    "usageTip": "ชื่อเดือนในภาษาอังกฤษต้องขึ้นต้นด้วยตัวพิมพ์ใหญ่เสมอ",
+    "phoneticUK": "/ˈdʒænjuəri/",
+    "syllables": "Jan·u·a·ry"
   },
   {
     "word": "jealous",
@@ -49624,7 +49814,8 @@ const wordsData = [
     "usageTip": "job (อาชีพ/งานเป็นตำแหน่ง) เป็นนามนับได้ (apply for a job); ต่างจาก work ที่นับไม่ได้",
     "phoneticUK": "/dʒˈɒb/",
     "extraExample": "Finding a good job after graduation can be challenging.",
-    "extraExampleTranslation": "การหางานที่ดีหลังเรียนจบอาจเป็นเรื่องท้าทาย"
+    "extraExampleTranslation": "การหางานที่ดีหลังเรียนจบอาจเป็นเรื่องท้าทาย",
+    "syllables": "job"
   },
   {
     "word": "join",
@@ -49721,7 +49912,8 @@ const wordsData = [
     "phoneticUK": "/dʒˈəʊk/",
     "extraExample": "He told a funny joke to break the ice at the meeting.",
     "extraExampleTranslation": "เขาเล่าเรื่องตลกเพื่อช่วยลดความเกร็งในที่ประชุม",
-    "usageTip": "มักใช้คู่กับกริยา tell (เล่า) หรือ make (ล้อเล่น) ไม่ใช้ say"
+    "usageTip": "มักใช้คู่กับกริยา tell (เล่า) หรือ make (ล้อเล่น) ไม่ใช้ say",
+    "syllables": "joke"
   },
   {
     "word": "journalist",
@@ -50945,7 +51137,8 @@ const wordsData = [
     "phoneticUK": "/nˈəʊ/",
     "extraExample": "Do you know where the nearest train station is?",
     "extraExampleTranslation": "คุณรู้ไหมว่าสถานีรถไฟที่ใกล้ที่สุดอยู่ที่ไหน",
-    "usageTip": "เป็นคำกริยาบอกสภาวะ จึงมักไม่ใช้ในรูป continuous (-ing)"
+    "usageTip": "เป็นคำกริยาบอกสภาวะ จึงมักไม่ใช้ในรูป continuous (-ing)",
+    "syllables": "know"
   },
   {
     "word": "knowledge",
@@ -51380,7 +51573,9 @@ const wordsData = [
     ],
     "extraExample": "We ordered a large pizza to share with everyone at the party.",
     "extraExampleTranslation": "เราสั่งพิซซ่าถาดใหญ่มาแบ่งกันกินในงานปาร์ตี้",
-    "usageTip": "ใช้บอกขนาดหรือปริมาณที่ใหญ่โตกว่าปกติ มักวางหน้าคำนาม"
+    "usageTip": "ใช้บอกขนาดหรือปริมาณที่ใหญ่โตกว่าปกติ มักวางหน้าคำนาม",
+    "phoneticUK": "/lɑːdʒ/",
+    "syllables": "large"
   },
   {
     "word": "largely",
@@ -51447,7 +51642,8 @@ const wordsData = [
     "phoneticUK": "/lˈɑːst/",
     "extraExample": "We caught the last train home just before midnight.",
     "extraExampleTranslation": "เราขึ้นรถไฟขบวนสุดท้ายกลับบ้านทันก่อนเที่ยงคืนพอดี",
-    "usageTip": "วางหน้าคำนามเพื่อระบุว่าเป็นลำดับสุดท้ายหรือครั้งล่าสุด"
+    "usageTip": "วางหน้าคำนามเพื่อระบุว่าเป็นลำดับสุดท้ายหรือครั้งล่าสุด",
+    "syllables": "last"
   },
   {
     "word": "late",
@@ -51624,7 +51820,8 @@ const wordsData = [
     "phoneticUK": "/lˈɑːf/",
     "extraExample": "She let out a loud laugh when she heard the funny joke.",
     "extraExampleTranslation": "เธอหัวเราะออกมาเสียงดังเมื่อได้ยินเรื่องตลกนั้น",
-    "usageTip": "ใช้เป็นคำนามหมายถึงเสียงหัวเราะหรือการหัวเราะหนึ่งครั้ง"
+    "usageTip": "ใช้เป็นคำนามหมายถึงเสียงหัวเราะหรือการหัวเราะหนึ่งครั้ง",
+    "syllables": "laugh"
   },
   {
     "word": "launch",
@@ -52073,7 +52270,8 @@ const wordsData = [
     "phoneticUK": "/lˈɜːn/",
     "grammarPattern": "learn + to V / learn how to V / learn about + N",
     "extraExample": "Children learn new languages much faster than adults.",
-    "extraExampleTranslation": "เด็กๆ เรียนรู้ภาษาใหม่ได้เร็วกว่าผู้ใหญ่มาก"
+    "extraExampleTranslation": "เด็กๆ เรียนรู้ภาษาใหม่ได้เร็วกว่าผู้ใหญ่มาก",
+    "syllables": "learn"
   },
   {
     "word": "least",
@@ -52605,7 +52803,8 @@ const wordsData = [
     ],
     "extraExample": "Students often study quietly in the university library.",
     "extraExampleTranslation": "นักศึกษามักอ่านหนังสืออย่างเงียบๆ ในห้องสมุดของมหาวิทยาลัย",
-    "usageTip": "สถานที่รวบรวมหนังสือและสื่อการเรียนรู้ มักใช้คู่กับ public library หรือ borrow from the library"
+    "usageTip": "สถานที่รวบรวมหนังสือและสื่อการเรียนรู้ มักใช้คู่กับ public library หรือ borrow from the library",
+    "phoneticUK": "/ˈlaɪbrəri/"
   },
   {
     "word": "licence",
@@ -53283,7 +53482,8 @@ const wordsData = [
     "usageTip": "little = แทบไม่มีเลย; a little = มีอยู่บ้างเล็กน้อย (ใช้กับนามนับไม่ได้ เช่น water, time)",
     "syllables": "lit·tle",
     "extraExample": "There is very little sugar left in the jar.",
-    "extraExampleTranslation": "มีน้ำตาลเหลืออยู่ในโหลน้อยมาก"
+    "extraExampleTranslation": "มีน้ำตาลเหลืออยู่ในโหลน้อยมาก",
+    "phoneticUK": "/ˈlɪtl/"
   },
   {
     "word": "live",
@@ -53748,7 +53948,9 @@ const wordsData = [
     ],
     "extraExample": "We had to wait in a long line for over an hour.",
     "extraExampleTranslation": "เราต้องยืนรอในแถวยาวนานกว่าหนึ่งชั่วโมง",
-    "usageTip": "ใช้บอกระยะทางหรือระยะเวลาที่ยาวนาน มักวางไว้หน้าคำนามหรือหลังกริยาเชื่อม"
+    "usageTip": "ใช้บอกระยะทางหรือระยะเวลาที่ยาวนาน มักวางไว้หน้าคำนามหรือหลังกริยาเชื่อม",
+    "phoneticUK": "/lɒŋ/",
+    "syllables": "long"
   },
   {
     "word": "look",
@@ -54048,7 +54250,8 @@ const wordsData = [
     "phoneticUK": "/lˈɒt/",
     "extraExample": "There is a lot of traffic on the highway today.",
     "extraExampleTranslation": "วันนี้มีการจราจรติดขัดมากบนทางด่วน",
-    "usageTip": "นิยมใช้ในโครงสร้าง a lot of เพื่อบอกปริมาณมาก หรือใช้เดี่ยวๆ ในความหมายว่ากองหรือแปลงที่ดิน"
+    "usageTip": "นิยมใช้ในโครงสร้าง a lot of เพื่อบอกปริมาณมาก หรือใช้เดี่ยวๆ ในความหมายว่ากองหรือแปลงที่ดิน",
+    "syllables": "lot"
   },
   {
     "word": "loud",
@@ -55354,7 +55557,9 @@ const wordsData = [
     ],
     "extraExample": "The weather usually gets warmer in March.",
     "extraExampleTranslation": "อากาศมักจะอุ่นขึ้นในเดือนมีนาคม",
-    "usageTip": "ขึ้นต้นด้วยตัวพิมพ์ใหญ่เสมอ ใช้คู่กับบุพบท in เมื่อระบุเดือน"
+    "usageTip": "ขึ้นต้นด้วยตัวพิมพ์ใหญ่เสมอ ใช้คู่กับบุพบท in เมื่อระบุเดือน",
+    "phoneticUK": "/mɑːtʃ/",
+    "syllables": "March"
   },
   {
     "word": "mark",
@@ -55389,7 +55594,9 @@ const wordsData = [
     ],
     "extraExample": "Please leave a mark next to the correct answer.",
     "extraExampleTranslation": "กรุณาทำเครื่องหมายไว้ข้างคำตอบที่ถูกต้อง",
-    "usageTip": "ใช้ได้ทั้งเครื่องหมาย รอยเปื้อน หรือคะแนนสอบในภาษาอังกฤษแบบบริติช"
+    "usageTip": "ใช้ได้ทั้งเครื่องหมาย รอยเปื้อน หรือคะแนนสอบในภาษาอังกฤษแบบบริติช",
+    "phoneticUK": "/mɑːk/",
+    "syllables": "mark"
   },
   {
     "word": "market",
@@ -55422,7 +55629,8 @@ const wordsData = [
     "syllables": "mar·ket",
     "extraExample": "She buys fresh vegetables at the local market every morning.",
     "extraExampleTranslation": "เธอซื้อผักสดที่ตลาดท้องถิ่นทุกเช้า",
-    "usageTip": "ใช้ได้ทั้งตลาดสด ตลาดนัด และตลาดการค้าในเชิงเศรษฐกิจ"
+    "usageTip": "ใช้ได้ทั้งตลาดสด ตลาดนัด และตลาดการค้าในเชิงเศรษฐกิจ",
+    "phoneticUK": "/ˈmɑːkɪt/"
   },
   {
     "word": "marketing",
@@ -56643,7 +56851,8 @@ const wordsData = [
     ],
     "extraExample": "I have a fond memory of walking along the beach at sunset.",
     "extraExampleTranslation": "ฉันมีความทรงจำที่ดีเกี่ยวกับการเดินเล่นริมชายหาดตอนพระอาทิตย์ตก",
-    "usageTip": "ใช้ได้ทั้งความทรงจำและหน่วยความจำคอมพิวเตอร์ มักใช้กับคำกริยา have หรือ lose"
+    "usageTip": "ใช้ได้ทั้งความทรงจำและหน่วยความจำคอมพิวเตอร์ มักใช้กับคำกริยา have หรือ lose",
+    "phoneticUK": "/ˈmeməri/"
   },
   {
     "word": "mental",
@@ -56965,7 +57174,9 @@ const wordsData = [
     "collocations": [
       "square metre",
       "cubic metre"
-    ]
+    ],
+    "phoneticUK": "/ˈmiːtə(r)/",
+    "syllables": "me·tre"
   },
   {
     "word": "midday",
@@ -58402,7 +58613,8 @@ const wordsData = [
     "phoneticUK": "/mˈɔː/",
     "extraExample": "Could you give me a little more time to finish this?",
     "extraExampleTranslation": "คุณช่วยเพิ่มเวลาให้ฉันอีกสักหน่อยเพื่อทำสิ่งนี้ให้เสร็จได้ไหม",
-    "usageTip": "ใช้เปรียบเทียบขั้นกว่า หรือใช้หน้าคำนามเพื่อบอกว่าเพิ่มขึ้น"
+    "usageTip": "ใช้เปรียบเทียบขั้นกว่า หรือใช้หน้าคำนามเพื่อบอกว่าเพิ่มขึ้น",
+    "syllables": "more"
   },
   {
     "word": "moreover",
@@ -58471,7 +58683,8 @@ const wordsData = [
     "syllables": "mor·ning",
     "extraExample": "I usually drink a cup of black coffee in the morning.",
     "extraExampleTranslation": "ฉันมักจะดื่มกาแฟดำหนึ่งแก้วในตอนเช้า",
-    "usageTip": "ใช้คู่กับบุพบท in (in the morning) แต่ถ้ามีวันนำหน้าให้ใช้ on (on Monday morning)"
+    "usageTip": "ใช้คู่กับบุพบท in (in the morning) แต่ถ้ามีวันนำหน้าให้ใช้ on (on Monday morning)",
+    "phoneticUK": "/ˈmɔːnɪŋ/"
   },
   {
     "word": "most",
@@ -58506,7 +58719,8 @@ const wordsData = [
     "phoneticUK": "/mˈəʊst/",
     "extraExample": "Most students in this class enjoy learning English.",
     "extraExampleTranslation": "นักเรียนส่วนใหญ่ในห้องนี้ชอบเรียนภาษาอังกฤษ",
-    "usageTip": "ใช้หน้าคำนามพหูพจน์หรือคำนามนับไม่ได้เพื่อหมายถึง 'ส่วนใหญ่' หรือใช้ทำขั้นสูงสุด (the most)"
+    "usageTip": "ใช้หน้าคำนามพหูพจน์หรือคำนามนับไม่ได้เพื่อหมายถึง 'ส่วนใหญ่' หรือใช้ทำขั้นสูงสุด (the most)",
+    "syllables": "most"
   },
   {
     "word": "mostly",
@@ -59941,7 +60155,8 @@ const wordsData = [
     "phoneticUK": "/nˈɪ/",
     "extraExample": "There is a convenient coffee shop near my office.",
     "extraExampleTranslation": "มีร้านกาแฟที่สะดวกสบายอยู่ใกล้ที่ทำงานของฉัน",
-    "usageTip": "ใช้บอกระยะทางหรือเวลาที่อยู่ไม่ไกลจากจุดหนึ่ง"
+    "usageTip": "ใช้บอกระยะทางหรือเวลาที่อยู่ไม่ไกลจากจุดหนึ่ง",
+    "syllables": "near"
   },
   {
     "word": "nearby",
@@ -60004,7 +60219,8 @@ const wordsData = [
     "syllables": "near·ly",
     "extraExample": "It took us nearly two hours to get to the airport.",
     "extraExampleTranslation": "เราใช้เวลาเกือบสองชั่วโมงในการเดินทางไปสนามบิน",
-    "usageTip": "ใช้บอกจำนวนหรือเวลาที่เกือบจะถึงจุดที่กำหนด"
+    "usageTip": "ใช้บอกจำนวนหรือเวลาที่เกือบจะถึงจุดที่กำหนด",
+    "phoneticUK": "/ˈnɪəli/"
   },
   {
     "word": "neat",
@@ -60111,7 +60327,8 @@ const wordsData = [
     "syllables": "ne·ces·sa·ry",
     "extraExample": "A valid passport is necessary for international travel.",
     "extraExampleTranslation": "หนังสือเดินทางที่ยังไม่หมดอายุเป็นสิ่งจำเป็นสำหรับการเดินทางระหว่างประเทศ",
-    "usageTip": "มักใช้ในโครงสร้าง it is necessary to หรือ be necessary for"
+    "usageTip": "มักใช้ในโครงสร้าง it is necessary to หรือ be necessary for",
+    "phoneticUK": "/ˈnesəsəri/"
   },
   {
     "word": "neck",
@@ -60265,7 +60482,9 @@ const wordsData = [
     "collocations": [
       "next-door neighbour",
       "friendly neighbour"
-    ]
+    ],
+    "phoneticUK": "/ˈneɪbə(r)/",
+    "syllables": "neigh·bour"
   },
   {
     "word": "neighbourhood",
@@ -60633,7 +60852,8 @@ const wordsData = [
     "phoneticUK": "/njuː/",
     "extraExample": "They just moved into a new apartment downtown.",
     "extraExampleTranslation": "พวกเขาเพิ่งย้ายเข้าไปอยู่ในอพาร์ตเมนต์ใหม่ใจกลางเมือง",
-    "usageTip": "ใช้ได้ทั้งกับสิ่งของใหม่เอี่ยมและสิ่งที่เพิ่งเกิดขึ้นหรือเพิ่งรู้จัก"
+    "usageTip": "ใช้ได้ทั้งกับสิ่งของใหม่เอี่ยมและสิ่งที่เพิ่งเกิดขึ้นหรือเพิ่งรู้จัก",
+    "syllables": "new"
   },
   {
     "word": "newly",
@@ -60704,7 +60924,8 @@ const wordsData = [
     ],
     "grammarPattern": "[U] นามนับไม่ได้เอกพจน์ (ใช้กับ is / was เสมอ ห้ามเติม -s)",
     "extraExample": "Have you heard the good news about her promotion?",
-    "extraExampleTranslation": "คุณได้ยินข่าวดีเรื่องการเลื่อนตำแหน่งของเธอหรือยัง"
+    "extraExampleTranslation": "คุณได้ยินข่าวดีเรื่องการเลื่อนตำแหน่งของเธอหรือยัง",
+    "syllables": "news"
   },
   {
     "word": "newspaper",
@@ -61015,7 +61236,9 @@ const wordsData = [
     ],
     "extraExample": "This old bridge was built ninety years ago.",
     "extraExampleTranslation": "สะพานเก่าแห่งนี้ถูกสร้างขึ้นเมื่อเก้าสิบปีก่อน",
-    "usageTip": "มักใช้กับจำนวนมาก อายุ หรือเปอร์เซ็นต์ และสะกดแบบมี 'e' อยู่ตรงกลาง"
+    "usageTip": "มักใช้กับจำนวนมาก อายุ หรือเปอร์เซ็นต์ และสะกดแบบมี 'e' อยู่ตรงกลาง",
+    "phoneticUK": "/ˈnaɪnti/",
+    "syllables": "nine·ty"
   },
   {
     "word": "ninth",
@@ -61333,7 +61556,8 @@ const wordsData = [
     "syllables": "nor·mal",
     "extraExample": "It is completely normal to feel nervous before a speech.",
     "extraExampleTranslation": "เป็นเรื่องปกติอย่างยิ่งที่จะรู้สึกประหม่าก่อนพูดในที่สาธารณะ",
-    "usageTip": "ใช้บอกลักษณะที่เป็นไปตามมาตรฐานหรือไม่ผิดแปลกไปจากเดิม"
+    "usageTip": "ใช้บอกลักษณะที่เป็นไปตามมาตรฐานหรือไม่ผิดแปลกไปจากเดิม",
+    "phoneticUK": "/ˈnɔːml/"
   },
   {
     "word": "normally",
@@ -61400,7 +61624,9 @@ const wordsData = [
     ],
     "extraExample": "The birds fly north when spring arrives.",
     "extraExampleTranslation": "ฝูงนกบินไปทางทิศเหนือเมื่อฤดูใบไม้ผลิมาถึง",
-    "usageTip": "ใช้บอกทิศทางโดยไม่จำเป็นต้องมี 'the' นำหน้าเมื่อใช้เป็นคำวิเศษณ์"
+    "usageTip": "ใช้บอกทิศทางโดยไม่จำเป็นต้องมี 'the' นำหน้าเมื่อใช้เป็นคำวิเศษณ์",
+    "phoneticUK": "/nɔːθ/",
+    "syllables": "north"
   },
   {
     "word": "northern",
@@ -61464,7 +61690,8 @@ const wordsData = [
     "phoneticUK": "/nˈəʊz/",
     "extraExample": "She smelled the fresh bread with her nose.",
     "extraExampleTranslation": "เธอได้กลิ่นขนมปังอบใหม่ด้วยจมูกของเธอ",
-    "usageTip": "นอกจากอวัยวะแล้ว ยังใช้ในสำนวนเรื่องการสอดรู้หรือสัญชาตญาณได้"
+    "usageTip": "นอกจากอวัยวะแล้ว ยังใช้ในสำนวนเรื่องการสอดรู้หรือสัญชาตญาณได้",
+    "syllables": "nose"
   },
   {
     "word": "not",
@@ -61495,7 +61722,8 @@ const wordsData = [
     "phoneticUK": "/nˈɒt/",
     "extraExample": "I am not ready to leave yet.",
     "extraExampleTranslation": "ฉันยังไม่พร้อมที่จะออกไปตอนนี้",
-    "usageTip": "วางหลังกริยาช่วยหรือกริยา be เพื่อทำประโยคให้เป็นรูปปฏิเสธ"
+    "usageTip": "วางหลังกริยาช่วยหรือกริยา be เพื่อทำประโยคให้เป็นรูปปฏิเสธ",
+    "syllables": "not"
   },
   {
     "word": "note",
@@ -61530,7 +61758,8 @@ const wordsData = [
     "phoneticUK": "/nˈəʊt/",
     "extraExample": "Please note that the office closes at 5 p.m.",
     "extraExampleTranslation": "โปรดทราบว่าสำนักงานปิดเวลา 5 โมงเย็น (ความหมาย [v.]: สังเกต/ระบุ)",
-    "usageTip": "ใช้ได้ทั้งเป็นกริยาแปลว่าจดบันทึกหรือสังเกต และเป็นคำนามแปลว่าข้อความสั้นๆ"
+    "usageTip": "ใช้ได้ทั้งเป็นกริยาแปลว่าจดบันทึกหรือสังเกต และเป็นคำนามแปลว่าข้อความสั้นๆ",
+    "syllables": "note"
   },
   {
     "word": "nothing",
@@ -61865,7 +62094,8 @@ const wordsData = [
     "phoneticUK": "/nˈɜːs/",
     "extraExample": "The nurse checked my blood pressure before the doctor arrived.",
     "extraExampleTranslation": "พยาบาลตรวจวัดความดันโลหิตให้ฉันก่อนที่หมอจะมาถึง",
-    "usageTip": "ใช้ได้ทั้งพยาบาลชายและหญิง ถ้าเป็นกริยาจะแปลว่า ดูแลผู้ป่วย หรือให้นมลูก"
+    "usageTip": "ใช้ได้ทั้งพยาบาลชายและหญิง ถ้าเป็นกริยาจะแปลว่า ดูแลผู้ป่วย หรือให้นมลูก",
+    "syllables": "nurse"
   },
   {
     "word": "nut",
@@ -62778,7 +63008,8 @@ const wordsData = [
     "syllables": "of·fice",
     "extraExample": "I have to stay late at the office to finish this report.",
     "extraExampleTranslation": "ฉันต้องอยู่ทำงานดึกที่สำนักงานเพื่อทำรายงานนี้ให้เสร็จ",
-    "usageTip": "ใช้กับ in the office หรือ at the office เพื่อบอกสถานที่ทำงาน"
+    "usageTip": "ใช้กับ in the office หรือ at the office เพื่อบอกสถานที่ทำงาน",
+    "phoneticUK": "/ˈɒfɪs/"
   },
   {
     "word": "officer",
@@ -62917,7 +63148,8 @@ const wordsData = [
     "syllables": "of·ten",
     "extraExample": "We often go for a walk in the park after dinner.",
     "extraExampleTranslation": "พวกเรามักจะไปเดินเล่นในสวนสาธารณะหลังอาหารเย็น",
-    "usageTip": "วางไว้หน้าคำกริยาแท้ หรือหลัง verb to be เพื่อบอกความถี่"
+    "usageTip": "วางไว้หน้าคำกริยาแท้ หรือหลัง verb to be เพื่อบอกความถี่",
+    "phoneticUK": "/ˈɒfn/"
   },
   {
     "word": "oh",
@@ -63044,7 +63276,8 @@ const wordsData = [
     "phoneticUK": "/ˈəʊld/",
     "extraExample": "My grandfather has an old watch that still works perfectly.",
     "extraExampleTranslation": "คุณตาของฉันมีนาฬิกาเก่าแก่เรือนหนึ่งที่ยังเดินได้ดีมาก",
-    "usageTip": "ใช้อธิบายอายุของคนหรือความเก่าแก่ของสิ่งของ"
+    "usageTip": "ใช้อธิบายอายุของคนหรือความเก่าแก่ของสิ่งของ",
+    "syllables": "old"
   },
   {
     "word": "old-fashioned",
@@ -63793,7 +64026,8 @@ const wordsData = [
     "syllables": "o·range",
     "extraExample": "She peeled a sweet orange and shared it with her younger brother.",
     "extraExampleTranslation": "เธอปอกส้มรสหวานแล้วแบ่งให้น้องชายของเธอกิน",
-    "usageTip": "เป็นได้ทั้งคำนาม (ผลส้ม/สีส้ม) และคำคุณศัพท์ (มีสีส้ม)"
+    "usageTip": "เป็นได้ทั้งคำนาม (ผลส้ม/สีส้ม) และคำคุณศัพท์ (มีสีส้ม)",
+    "phoneticUK": "/ˈɒrɪndʒ/"
   },
   {
     "word": "order",
@@ -63865,7 +64099,8 @@ const wordsData = [
     "syllables": "or·di·na·ry",
     "extraExample": "It was just an ordinary day at the office until the power went out.",
     "extraExampleTranslation": "มันก็เป็นแค่วันธรรมดาวันหนึ่งในออฟฟิศจนกระทั่งไฟดับ",
-    "usageTip": "วางหน้าคำนามเพื่อบอกว่าเป็นเรื่องปกติธรรมดา ไม่ได้พิเศษอะไร"
+    "usageTip": "วางหน้าคำนามเพื่อบอกว่าเป็นเรื่องปกติธรรมดา ไม่ได้พิเศษอะไร",
+    "phoneticUK": "/ˈɔːdnri/"
   },
   {
     "word": "organ",
@@ -64229,7 +64464,8 @@ const wordsData = [
     "phoneticUK": "/ˈaʊə(r)/",
     "extraExample": "We need to finish our homework before watching television.",
     "extraExampleTranslation": "พวกเราต้องทำการบ้านของเราให้เสร็จก่อนดูโทรทัศน์",
-    "usageTip": "เป็นคำแสดงความเป็นเจ้าของ ต้องวางหน้าคำนามเสมอ"
+    "usageTip": "เป็นคำแสดงความเป็นเจ้าของ ต้องวางหน้าคำนามเสมอ",
+    "syllables": "our"
   },
   {
     "word": "ours",
@@ -64746,7 +64982,8 @@ const wordsData = [
     "phoneticUK": "/ˈəʊn/",
     "extraExample": "She started her own business after graduating from university.",
     "extraExampleTranslation": "เธอเริ่มต้นธุรกิจของตัวเองหลังจากเรียนจบมหาวิทยาลัย",
-    "usageTip": "มักใช้ตามหลังคำแสดงความเป็นเจ้าของ เช่น my own, her own เพื่อเน้นย้ำ"
+    "usageTip": "มักใช้ตามหลังคำแสดงความเป็นเจ้าของ เช่น my own, her own เพื่อเน้นย้ำ",
+    "syllables": "own"
   },
   {
     "word": "owner",
@@ -65440,7 +65677,8 @@ const wordsData = [
     "syllables": "pa·rent",
     "extraExample": "Every parent wants their children to be safe and happy.",
     "extraExampleTranslation": "พ่อแม่ทุกคนย่อมอยากให้ลูกของตนปลอดภัยและมีความสุข",
-    "usageTip": "ใช้ในรูปเอกพจน์เมื่อกล่าวถึงพ่อหรือแม่คนใดคนหนึ่ง หรือรูปพหูพจน์เมื่อรวมทั้งสอง"
+    "usageTip": "ใช้ในรูปเอกพจน์เมื่อกล่าวถึงพ่อหรือแม่คนใดคนหนึ่ง หรือรูปพหูพจน์เมื่อรวมทั้งสอง",
+    "phoneticUK": "/ˈpeərənt/"
   },
   {
     "word": "park",
@@ -65469,7 +65707,9 @@ const wordsData = [
     ],
     "extraExample": "You are not allowed to park your car here.",
     "extraExampleTranslation": "ไม่อนุญาตให้คุณจอดรถตรงนี้ (ความหมาย [v.]: จอดรถ)",
-    "usageTip": "นอกจากแปลว่าสวนสาธารณะแล้ว ยังใช้เป็นกริยาแปลว่าจอดรถได้ด้วย"
+    "usageTip": "นอกจากแปลว่าสวนสาธารณะแล้ว ยังใช้เป็นกริยาแปลว่าจอดรถได้ด้วย",
+    "phoneticUK": "/pɑːk/",
+    "syllables": "park"
   },
   {
     "word": "parliament",
@@ -65542,7 +65782,9 @@ const wordsData = [
     ],
     "extraExample": "Taking part in team sports helps build strong friendships.",
     "extraExampleTranslation": "การมีส่วนร่วมในกีฬาประเภททีมช่วยสร้างมิตรภาพที่แน่นแฟ้น",
-    "usageTip": "ใช้ได้ทั้งความหมายว่าส่วนประกอบ ฝ่าย หรือบทบาทหน้าที่"
+    "usageTip": "ใช้ได้ทั้งความหมายว่าส่วนประกอบ ฝ่าย หรือบทบาทหน้าที่",
+    "phoneticUK": "/pɑːt/",
+    "syllables": "part"
   },
   {
     "word": "particular",
@@ -65753,7 +65995,8 @@ const wordsData = [
     ],
     "extraExample": "Are you going to Sarah's birthday party this Saturday night?",
     "extraExampleTranslation": "คุณจะไปงานเลี้ยงวันเกิดของซาร่าคืนวันเสาร์นี้ไหม",
-    "usageTip": "ใช้ได้ทั้งความหมายว่างานสังสรรค์ พรรคการเมือง หรือฝ่ายในสัญญา"
+    "usageTip": "ใช้ได้ทั้งความหมายว่างานสังสรรค์ พรรคการเมือง หรือฝ่ายในสัญญา",
+    "phoneticUK": "/ˈpɑːti/"
   },
   {
     "word": "pass",
@@ -65796,7 +66039,8 @@ const wordsData = [
     ],
     "extraExample": "Make sure you study hard so you can pass the final exam.",
     "extraExampleTranslation": "ตั้งใจอ่านหนังสือให้ดีนะจะได้สอบปลายภาคผ่าน",
-    "usageTip": "ใช้ได้ทั้งสอบผ่าน ส่งต่อ หรือเวลาที่ผ่านพ้นไป"
+    "usageTip": "ใช้ได้ทั้งสอบผ่าน ส่งต่อ หรือเวลาที่ผ่านพ้นไป",
+    "syllables": "pass"
   },
   {
     "word": "passage",
@@ -65964,7 +66208,8 @@ const wordsData = [
     "phoneticUK": "/pˈɑːst/",
     "extraExample": "She walked past the old bakery without noticing it.",
     "extraExampleTranslation": "เธอเดินผ่านร้านเบเกอรี่เก่าโดยไม่ทันสังเกต",
-    "usageTip": "ใช้ past หลังคำกริยาเพื่อบอกว่าเดินหรือเคลื่อนที่ผ่านสิ่งใดสิ่งหนึ่งไป หรือใช้บอกเวลาที่เลยมาแล้ว เช่น half past two"
+    "usageTip": "ใช้ past หลังคำกริยาเพื่อบอกว่าเดินหรือเคลื่อนที่ผ่านสิ่งใดสิ่งหนึ่งไป หรือใช้บอกเวลาที่เลยมาแล้ว เช่น half past two",
+    "syllables": "past"
   },
   {
     "word": "path",
@@ -66102,7 +66347,8 @@ const wordsData = [
     "syllables": "pat·tern",
     "extraExample": "The shirt has a colorful floral pattern.",
     "extraExampleTranslation": "เสื้อตัวนี้มีลวดลายดอกไม้หลากสีสัน",
-    "usageTip": "ใช้บอกลวดลายบนผ้าหรือรูปแบบพฤติกรรมที่เกิดขึ้นซ้ำๆ"
+    "usageTip": "ใช้บอกลวดลายบนผ้าหรือรูปแบบพฤติกรรมที่เกิดขึ้นซ้ำๆ",
+    "phoneticUK": "/ˈpætn/"
   },
   {
     "word": "pause",
@@ -66580,7 +66826,8 @@ const wordsData = [
     "syllables": "per·fect",
     "extraExample": "The weather was perfect for a picnic in the park.",
     "extraExampleTranslation": "อากาศสมบูรณ์แบบมากสำหรับการไปปิกนิกในสวนสาธารณะ",
-    "usageTip": "เป็นคำคุณศัพท์ที่แสดงระดับสูงสุดอยู่แล้ว จึงไม่นิยมใช้คู่กับ very"
+    "usageTip": "เป็นคำคุณศัพท์ที่แสดงระดับสูงสุดอยู่แล้ว จึงไม่นิยมใช้คู่กับ very",
+    "phoneticUK": "/ˈpɜːfɪkt/"
   },
   {
     "word": "perfectly",
@@ -66653,7 +66900,8 @@ const wordsData = [
     "syllables": "per·form",
     "extraExample": "The surgeons will perform the operation early tomorrow morning.",
     "extraExampleTranslation": "ศัลยแพทย์จะดำเนินการผ่าตัดในเช้าตรู่ของวันพรุ่งนี้",
-    "usageTip": "ใช้กับงาน พิธีกรรม หรือการแสดงบนเวที มักตามด้วยกรรมตรง"
+    "usageTip": "ใช้กับงาน พิธีกรรม หรือการแสดงบนเวที มักตามด้วยกรรมตรง",
+    "phoneticUK": "/pəˈfɔːm/"
   },
   {
     "word": "performance",
@@ -66749,7 +66997,8 @@ const wordsData = [
     "syllables": "per·haps",
     "extraExample": "Perhaps we should leave a bit earlier to avoid heavy traffic.",
     "extraExampleTranslation": "บางทีเราควรออกเดินทางเร็วขึ้นอีกหน่อยเพื่อเลี่ยงรถติดหนัก",
-    "usageTip": "ใช้เมื่อคาดคะเนอย่างสุภาพ มักวางไว้ต้นประโยค"
+    "usageTip": "ใช้เมื่อคาดคะเนอย่างสุภาพ มักวางไว้ต้นประโยค",
+    "phoneticUK": "/pəˈhæps/"
   },
   {
     "word": "period",
@@ -66778,7 +67027,9 @@ const wordsData = [
     ],
     "extraExample": "We experienced a long period of dry weather last summer.",
     "extraExampleTranslation": "เราเผชิญกับช่วงเวลาที่อากาศแห้งแล้งยาวนานเมื่อฤดูร้อนที่แล้ว",
-    "usageTip": "ใช้บอกช่วงเวลาที่มีจุดเริ่มต้นและสิ้นสุดชัดเจน หรือคาบเรียน"
+    "usageTip": "ใช้บอกช่วงเวลาที่มีจุดเริ่มต้นและสิ้นสุดชัดเจน หรือคาบเรียน",
+    "phoneticUK": "/ˈpɪəriəd/",
+    "syllables": "pe·ri·od"
   },
   {
     "word": "permanent",
@@ -67245,7 +67496,8 @@ const wordsData = [
     "phoneticUK": "/fˈəʊn/",
     "extraExample": "I forgot to charge my phone before leaving the house this morning.",
     "extraExampleTranslation": "ฉันลืมชาร์จโทรศัพท์ก่อนออกจากบ้านเมื่อเช้านี้",
-    "usageTip": "ใช้ได้ทั้งคำนาม (โทรศัพท์) และคำกริยา (โทรหา)"
+    "usageTip": "ใช้ได้ทั้งคำนาม (โทรศัพท์) และคำกริยา (โทรหา)",
+    "syllables": "phone"
   },
   {
     "word": "photo",
@@ -68173,7 +68425,8 @@ const wordsData = [
     "phoneticUK": "/plˈɑːnt/",
     "extraExample": "Make sure to water the plant every morning.",
     "extraExampleTranslation": "อย่าลืมรดน้ำต้นไม้ทุกเช้าด้วยนะ",
-    "usageTip": "ใช้เป็นคำนามหมายถึงพืชหรือต้นไม้ และใช้เป็นกริยาหมายถึงปลูกได้ด้วย"
+    "usageTip": "ใช้เป็นคำนามหมายถึงพืชหรือต้นไม้ และใช้เป็นกริยาหมายถึงปลูกได้ด้วย",
+    "syllables": "plant"
   },
   {
     "word": "plastic",
@@ -68332,7 +68585,8 @@ const wordsData = [
     "phoneticUK": "/plˈeɪə(r)/",
     "extraExample": "He is the best basketball player on the school team.",
     "extraExampleTranslation": "เขาเป็นผู้เล่นบาสเกตบอลที่เก่งที่สุดในทีมโรงเรียน",
-    "usageTip": "เติม -er หลัง play เพื่อบอกผู้เล่นกีฬา เกม หรือเครื่องดนตรี"
+    "usageTip": "เติม -er หลัง play เพื่อบอกผู้เล่นกีฬา เกม หรือเครื่องดนตรี",
+    "syllables": "play·er"
   },
   {
     "word": "pleasant",
@@ -69284,7 +69538,8 @@ const wordsData = [
     "phoneticUK": "/pˈʊ/",
     "extraExample": "The charity provides food and shelter for poor families.",
     "extraExampleTranslation": "องค์กรการกุศลจัดหาอาหารและที่พักพิงให้ครอบครัวที่ยากจน",
-    "usageTip": "นอกจากแปลว่ายากจน ยังแปลว่าแย่/ไม่ได้มาตรฐาน (poor quality) หรือน่าสงสาร (poor thing) ได้ด้วย"
+    "usageTip": "นอกจากแปลว่ายากจน ยังแปลว่าแย่/ไม่ได้มาตรฐาน (poor quality) หรือน่าสงสาร (poor thing) ได้ด้วย",
+    "syllables": "poor"
   },
   {
     "word": "pop",
@@ -69735,7 +69990,8 @@ const wordsData = [
     "phoneticUK": "/pˈəʊst/",
     "extraExample": "Don't forget to post the notice on the board.",
     "extraExampleTranslation": "อย่าลืมปิดประกาศบนกระดานด้วยนะ",
-    "usageTip": "ใช้เป็นกริยาแปลว่าติดประกาศหรือส่งไปรษณีย์"
+    "usageTip": "ใช้เป็นกริยาแปลว่าติดประกาศหรือส่งไปรษณีย์",
+    "syllables": "post"
   },
   {
     "word": "post office",
@@ -70983,7 +71239,8 @@ const wordsData = [
     "syllables": "pret·ty",
     "extraExample": "The weather is pretty nice today for a walk in the park.",
     "extraExampleTranslation": "วันนี้อากาศค่อนข้างดีทีเดียวสำหรับการเดินเล่นในสวนสาธารณะ",
-    "usageTip": "เมื่อเป็นคำวิเศษณ์ (adverb) จะแปลว่า 'ค่อนข้าง' วางไว้หน้าคำคุณศัพท์"
+    "usageTip": "เมื่อเป็นคำวิเศษณ์ (adverb) จะแปลว่า 'ค่อนข้าง' วางไว้หน้าคำคุณศัพท์",
+    "phoneticUK": "/ˈprɪti/"
   },
   {
     "word": "prevent",
@@ -74377,7 +74634,8 @@ const wordsData = [
     "phoneticUK": "/rˈeɪdiːˌəʊ/",
     "extraExample": "I always listen to the radio while driving to work.",
     "extraExampleTranslation": "ฉันฟังวิทยุเสมอระหว่างขับรถไปทำงาน",
-    "usageTip": "ใช้กับกริยา listen to หรือ turn on/off และนำหน้าด้วย the เมื่อหมายถึงสื่อ"
+    "usageTip": "ใช้กับกริยา listen to หรือ turn on/off และนำหน้าด้วย the เมื่อหมายถึงสื่อ",
+    "syllables": "ra·di·o"
   },
   {
     "word": "rail",
@@ -77680,7 +77938,8 @@ const wordsData = [
     "rootBreakdown": "re- (กลับมา) + port (นำมา) → รายงาน",
     "extraExample": "She submitted the financial report before the deadline.",
     "extraExampleTranslation": "เธอส่งรายงานทางการเงินก่อนกำหนดเวลา",
-    "usageTip": "ใช้เป็นคำนามหมายถึงเอกสารสรุปข้อมูลหรือข่าว"
+    "usageTip": "ใช้เป็นคำนามหมายถึงเอกสารสรุปข้อมูลหรือข่าว",
+    "phoneticUK": "/rɪˈpɔːt/"
   },
   {
     "word": "represent",
@@ -78570,7 +78829,8 @@ const wordsData = [
     "syllables": "re·stau·rant",
     "extraExample": "This restaurant has many vegan and gluten-free dishes.",
     "extraExampleTranslation": "ร้านอาหารนี้มีเมนูวีแกนและปราศจากกลูเตนหลายอย่าง",
-    "usageTip": "เวลาไปร้านอาหาร สามารถถามพนักงานเรื่องอาหารที่แพ้ได้ทันที"
+    "usageTip": "เวลาไปร้านอาหาร สามารถถามพนักงานเรื่องอาหารที่แพ้ได้ทันที",
+    "phoneticUK": "/ˈrestrɒnt/"
   },
   {
     "word": "restore",
@@ -79688,7 +79948,8 @@ const wordsData = [
     "phoneticUK": "/rˈəʊd/",
     "extraExample": "The road to the mountain village is very narrow and winding.",
     "extraExampleTranslation": "ถนนไปยังหมู่บ้านบนภูเขานั้นแคบและคดเคี้ยวมาก",
-    "usageTip": "ต่างจาก street ตรงที่ road มักหมายถึงถนนที่เชื่อมระหว่างเมืองหรือพื้นที่"
+    "usageTip": "ต่างจาก street ตรงที่ road มักหมายถึงถนนที่เชื่อมระหว่างเมืองหรือพื้นที่",
+    "syllables": "road"
   },
   {
     "word": "rob",
@@ -79751,7 +80012,8 @@ const wordsData = [
     "phoneticUK": "/rˈɒk/",
     "extraExample": "The climbers rested on a large flat rock near the summit.",
     "extraExampleTranslation": "นักปีนเขาพักเหนื่อยบนก้อนหินแบนขนาดใหญ่ใกล้ยอดเขา",
-    "usageTip": "ใช้เป็นคำนามนับได้เมื่อหมายถึงก้อนหิน และนับไม่ได้เมื่อหมายถึงเนื้อหินหรือดนตรีร็อก"
+    "usageTip": "ใช้เป็นคำนามนับได้เมื่อหมายถึงก้อนหิน และนับไม่ได้เมื่อหมายถึงเนื้อหินหรือดนตรีร็อก",
+    "syllables": "rock"
   },
   {
     "word": "role",
@@ -79782,7 +80044,8 @@ const wordsData = [
     "phoneticUK": "/rˈəʊl/",
     "extraExample": "Parents play an important role in shaping their children's habits.",
     "extraExampleTranslation": "พ่อแม่มีบทบาทสำคัญในการหล่อหลอมนิสัยของลูก",
-    "usageTip": "มักใช้ในสำนวน play a role in (มีบทบาทสำคัญใน...)"
+    "usageTip": "มักใช้ในสำนวน play a role in (มีบทบาทสำคัญใน...)",
+    "syllables": "role"
   },
   {
     "word": "roll",
@@ -80496,7 +80759,7 @@ const wordsData = [
     "definition": "Gossip (usually a mixture of truth and untruth) passed around by word of mouth",
     "example": "I heard a rumour about him.",
     "exampleTranslation": "ฉันได้ยินข่าวลือเกี่ยวกับเขา",
-    "phonetic": "/rˌumər/",
+    "phonetic": "/ˈruːmər/",
     "cefr": "B2",
     "topic": "society",
     "thTokens": [
@@ -80510,13 +80773,12 @@ const wordsData = [
       "rumor",
       "hearsay"
     ],
-    "phoneticUK": "/rˌuːmə(r)/",
+    "phoneticUK": "/ˈruːmə(r)/",
     "syllables": "ru·mour",
     "extraExample": "There is a rumour going around that the office is moving next month.",
     "extraExampleTranslation": "มีข่าวลือแพร่สะพัดว่าสำนักงานกำลังจะย้ายในเดือนหน้า",
     "usageTip": "สะกดแบบอังกฤษว่า rumour (แบบอเมริกันคือ rumor) มักใช้กับ spread หรือ hear",
     "collocations": [
-      "[\"spread a rumour\",\"hear a rumour\"]",
       "spread a rumour",
       "hear a rumour"
     ]
@@ -81496,7 +81758,8 @@ const wordsData = [
     "syllables": "Sa·tur·day",
     "extraExample": "We usually go to the farmers' market every Saturday morning.",
     "extraExampleTranslation": "พวกเรามักจะไปตลาดเกษตรกรทุกเช้าวันเสาร์",
-    "usageTip": "ใช้กับบุพบท on เช่น on Saturday และขึ้นต้นด้วยตัวพิมพ์ใหญ่เสมอ"
+    "usageTip": "ใช้กับบุพบท on เช่น on Saturday และขึ้นต้นด้วยตัวพิมพ์ใหญ่เสมอ",
+    "phoneticUK": "/ˈsætədeɪ/"
   },
   {
     "word": "sauce",
@@ -82015,7 +82278,8 @@ const wordsData = [
     "phoneticUK": "/skˈɔː/",
     "extraExample": "Our team needed one more goal to improve the final score.",
     "extraExampleTranslation": "ทีมของเราต้องการอีกหนึ่งประตูเพื่อทำคะแนนรวมให้ดีขึ้น",
-    "usageTip": "ใช้ได้ทั้งคะแนนกีฬา คะแนนสอบ หรือกริยาที่แปลว่าทำคะแนน"
+    "usageTip": "ใช้ได้ทั้งคะแนนกีฬา คะแนนสอบ หรือกริยาที่แปลว่าทำคะแนน",
+    "syllables": "score"
   },
   {
     "word": "scratch",
@@ -82225,7 +82489,8 @@ const wordsData = [
     "phoneticUK": "/sˈɜːtʃ/",
     "extraExample": "She used a map to search for the hidden trail.",
     "extraExampleTranslation": "เธอใช้แผนที่เพื่อค้นหาเส้นทางที่ซ่อนอยู่",
-    "usageTip": "มักใช้คู่กับบุพบท 'for' เช่น search for (ค้นหาบางสิ่ง)"
+    "usageTip": "มักใช้คู่กับบุพบท 'for' เช่น search for (ค้นหาบางสิ่ง)",
+    "syllables": "search"
   },
   {
     "word": "season",
@@ -82409,7 +82674,8 @@ const wordsData = [
     ],
     "extraExample": "The secretary scheduled the meeting for Monday morning.",
     "extraExampleTranslation": "เลขานุการนัดหมายการประชุมในเช้าวันจันทร์",
-    "usageTip": "ในหน่วยงานรัฐบางแห่ง คำนี้ยังใช้เรียกตำแหน่งรัฐมนตรีได้ด้วย"
+    "usageTip": "ในหน่วยงานรัฐบางแห่ง คำนี้ยังใช้เรียกตำแหน่งรัฐมนตรีได้ด้วย",
+    "phoneticUK": "/ˈsekrətri/"
   },
   {
     "word": "section",
@@ -83297,7 +83563,9 @@ const wordsData = [
     ],
     "extraExample": "The doctor said it was not a serious injury.",
     "extraExampleTranslation": "หมอบอกว่ามันไม่ใช่อาการบาดเจ็บร้ายแรง",
-    "usageTip": "ใช้ได้ทั้งความหมายว่าร้ายแรงและจริงจัง"
+    "usageTip": "ใช้ได้ทั้งความหมายว่าร้ายแรงและจริงจัง",
+    "phoneticUK": "/ˈsɪəriəs/",
+    "syllables": "se·ri·ous"
   },
   {
     "word": "seriously",
@@ -83406,7 +83674,8 @@ const wordsData = [
     ],
     "extraExample": "They serve breakfast until ten in the morning.",
     "extraExampleTranslation": "พวกเขาเสิร์ฟอาหารเช้าจนถึงสิบโมงเช้า",
-    "usageTip": "ใช้ได้ทั้งเสิร์ฟอาหารและให้บริการหรือรับใช้"
+    "usageTip": "ใช้ได้ทั้งเสิร์ฟอาหารและให้บริการหรือรับใช้",
+    "syllables": "serve"
   },
   {
     "word": "service",
@@ -83642,7 +83911,8 @@ const wordsData = [
       "[\"seventy years\",\"in his seventies\"]",
       "seventy percent",
       "seventy years old"
-    ]
+    ],
+    "phoneticUK": "/ˈsevnti/"
   },
   {
     "word": "several",
@@ -83677,7 +83947,9 @@ const wordsData = [
     ],
     "extraExample": "I have visited that museum several times.",
     "extraExampleTranslation": "ฉันเคยไปพิพิธภัณฑ์นั้นหลายครั้งแล้ว",
-    "usageTip": "ใช้กับคำนามนับได้พหูพจน์ แปลว่าหลาย (มากกว่าสองแต่ไม่มากนัก)"
+    "usageTip": "ใช้กับคำนามนับได้พหูพจน์ แปลว่าหลาย (มากกว่าสองแต่ไม่มากนัก)",
+    "phoneticUK": "/ˈsevrəl/",
+    "syllables": "sev·er·al"
   },
   {
     "word": "severe",
@@ -84543,7 +84815,8 @@ const wordsData = [
     "phoneticUK": "/ʃˈɜːt/",
     "extraExample": "You should wear a white shirt with that dark suit.",
     "extraExampleTranslation": "คุณควรใส่เสื้อเชิ้ตสีขาวคู่กับชุดสูทสีเข้มตัวนั้น",
-    "usageTip": "ใช้เรียกเสื้อเชิ้ตมีปกและกระดุม ส่วนเสื้อยืดจะเรียกว่า T-shirt"
+    "usageTip": "ใช้เรียกเสื้อเชิ้ตมีปกและกระดุม ส่วนเสื้อยืดจะเรียกว่า T-shirt",
+    "syllables": "shirt"
   },
   {
     "word": "shock",
@@ -84708,7 +84981,8 @@ const wordsData = [
     "phoneticUK": "/ʃˈɒp/",
     "extraExample": "Let's stop by the coffee shop before heading to work.",
     "extraExampleTranslation": "แวะร้านกาแฟก่อนไปทำงานกันเถอะ",
-    "usageTip": "เป็นคำนามแปลว่าร้านค้า และเป็นกริยาแปลว่าไปซื้อของ (มักใช้ในภาษาอังกฤษแบบอังกฤษ)"
+    "usageTip": "เป็นคำนามแปลว่าร้านค้า และเป็นกริยาแปลว่าไปซื้อของ (มักใช้ในภาษาอังกฤษแบบอังกฤษ)",
+    "syllables": "shop"
   },
   {
     "word": "shopping",
@@ -84777,7 +85051,9 @@ const wordsData = [
     ],
     "extraExample": "We only have a short time left before the train departs.",
     "extraExampleTranslation": "เรามีเวลาเหลืออีกไม่นานก่อนที่รถไฟจะออก",
-    "usageTip": "แปลว่าสั้น เตี้ย หรือใช้เวลาไม่นาน และใช้ในสำนวน be short of (ขาดแคลน)"
+    "usageTip": "แปลว่าสั้น เตี้ย หรือใช้เวลาไม่นาน และใช้ในสำนวน be short of (ขาดแคลน)",
+    "phoneticUK": "/ʃɔːt/",
+    "syllables": "short"
   },
   {
     "word": "shortly",
@@ -84980,7 +85256,8 @@ const wordsData = [
     "phoneticUK": "/ʃˈəʊ/",
     "extraExample": "Can you show me how to use this new coffee machine?",
     "extraExampleTranslation": "ช่วยแสดงวิธีใช้เครื่องชงกาแฟเครื่องใหม่นี้ให้ดูหน่อยได้ไหม",
-    "usageTip": "แปลว่าแสดงให้ดู ชี้ให้เห็น หรือเป็นคำนามแปลว่ารายการ/การแสดง"
+    "usageTip": "แปลว่าแสดงให้ดู ชี้ให้เห็น หรือเป็นคำนามแปลว่ารายการ/การแสดง",
+    "syllables": "show"
   },
   {
     "word": "shower",
@@ -86430,7 +86707,8 @@ const wordsData = [
     "phoneticUK": "/skˈɜːt/",
     "extraExample": "She wore a long blue skirt to the party.",
     "extraExampleTranslation": "เธอใส่กระโปรงยาวสีน้ำเงินไปงานปาร์ตี้",
-    "usageTip": "ใช้เรียกกางเกงกระโปรงไม่ได้ (อันนั้นคือ skort) ใช้กับกระโปรงทั่วไป"
+    "usageTip": "ใช้เรียกกางเกงกระโปรงไม่ได้ (อันนั้นคือ skort) ใช้กับกระโปรงทั่วไป",
+    "syllables": "skirt"
   },
   {
     "word": "sky",
@@ -86819,7 +87097,9 @@ const wordsData = [
     ],
     "extraExample": "They live in a small house near the river.",
     "extraExampleTranslation": "พวกเขาอาศัยอยู่ในบ้านหลังเล็กใกล้แม่น้ำ",
-    "usageTip": "ใช้บอกขนาดเล็กตรงข้ามกับ big หรือ large"
+    "usageTip": "ใช้บอกขนาดเล็กตรงข้ามกับ big หรือ large",
+    "phoneticUK": "/smɔːl/",
+    "syllables": "small"
   },
   {
     "word": "smart",
@@ -87105,7 +87385,8 @@ const wordsData = [
     "phoneticUK": "/snˈəʊ/",
     "extraExample": "Heavy snow covered the entire mountain overnight.",
     "extraExampleTranslation": "หิมะตกหนักปกคลุมภูเขาทั้งลูกตลอดคืน",
-    "usageTip": "เป็นคำนามนับไม่ได้ เมื่อพูดถึงหิมะตกมักใช้ heavy snow หรือ light snow"
+    "usageTip": "เป็นคำนามนับไม่ได้ เมื่อพูดถึงหิมะตกมักใช้ heavy snow หรือ light snow",
+    "syllables": "snow"
   },
   {
     "word": "so",
@@ -87298,7 +87579,8 @@ const wordsData = [
     "phoneticUK": "/sˈɒft/",
     "extraExample": "The baby's blanket is very soft and warm.",
     "extraExampleTranslation": "ผ้าห่มของทารกนุ่มและอบอุ่นมาก",
-    "usageTip": "ใช้บรรยายผิวสัมผัสที่นุ่มนวล เสียงที่เบา หรือแสงที่ไม่จ้า"
+    "usageTip": "ใช้บรรยายผิวสัมผัสที่นุ่มนวล เสียงที่เบา หรือแสงที่ไม่จ้า",
+    "syllables": "soft"
   },
   {
     "word": "software",
@@ -87822,7 +88104,9 @@ const wordsData = [
     ],
     "extraExample": "That catchy song has been stuck in my head all day.",
     "extraExampleTranslation": "เพลงที่ติดหูเพลงนั้นวนเวียนอยู่ในหัวฉันทั้งวันเลย",
-    "usageTip": "ใช้กับคำกริยา sing (ร้องเพลง) หรือ listen to (ฟังเพลง)"
+    "usageTip": "ใช้กับคำกริยา sing (ร้องเพลง) หรือ listen to (ฟังเพลง)",
+    "phoneticUK": "/sɒŋ/",
+    "syllables": "song"
   },
   {
     "word": "soon",
@@ -87915,7 +88199,8 @@ const wordsData = [
     "syllables": "sor·ry",
     "extraExample": "I'm so sorry for keeping you waiting in the rain.",
     "extraExampleTranslation": "ฉันขอโทษจริงๆ ที่ปล่อยให้คุณรอท่ามกลางสายฝน",
-    "usageTip": "ใช้ขอโทษ (sorry for + V-ing/คำนาม) หรือแสดงความเสียใจ/เห็นใจ"
+    "usageTip": "ใช้ขอโทษ (sorry for + V-ing/คำนาม) หรือแสดงความเสียใจ/เห็นใจ",
+    "phoneticUK": "/ˈsɒri/"
   },
   {
     "word": "sort",
@@ -87948,7 +88233,9 @@ const wordsData = [
     ],
     "extraExample": "What sort of music do you usually listen to?",
     "extraExampleTranslation": "ปกติคุณฟังเพลงแนวไหนเหรอ",
-    "usageTip": "เป็นคำนามแปลว่า 'ชนิด/ประเภท' (ใช้เหมือน kind/type) และเป็นกริยาแปลว่า 'คัดแยก'"
+    "usageTip": "เป็นคำนามแปลว่า 'ชนิด/ประเภท' (ใช้เหมือน kind/type) และเป็นกริยาแปลว่า 'คัดแยก'",
+    "phoneticUK": "/sɔːt/",
+    "syllables": "sort"
   },
   {
     "word": "soul",
@@ -89008,7 +89295,9 @@ const wordsData = [
     ],
     "extraExample": "Playing a team sport is a great way to make new friends.",
     "extraExampleTranslation": "การเล่นกีฬาประเภททีมเป็นวิธีที่ดีในการทำความรู้จักเพื่อนใหม่",
-    "usageTip": "มักใช้รูปพหูพจน์ sports เมื่อพูดถึงกีฬาโดยรวมหรือกิจกรรมกีฬา"
+    "usageTip": "มักใช้รูปพหูพจน์ sports เมื่อพูดถึงกีฬาโดยรวมหรือกิจกรรมกีฬา",
+    "phoneticUK": "/spɔːt/",
+    "syllables": "sport"
   },
   {
     "word": "spot",
@@ -89163,7 +89452,8 @@ const wordsData = [
     "phoneticUK": "/skwˈe/",
     "extraExample": "Tourists gathered in the main square to watch the parade.",
     "extraExampleTranslation": "นักท่องเที่ยวมารวมตัวกันที่จัตุรัสหลักเพื่อชมขบวนพาเหรด",
-    "usageTip": "นอกจากแปลว่าสี่เหลี่ยมจัตุรัสแล้ว ยังหมายถึงลานกว้างกลางเมืองได้ด้วย"
+    "usageTip": "นอกจากแปลว่าสี่เหลี่ยมจัตุรัสแล้ว ยังหมายถึงลานกว้างกลางเมืองได้ด้วย",
+    "syllables": "square"
   },
   {
     "word": "squeeze",
@@ -89466,7 +89756,8 @@ const wordsData = [
     "phoneticUK": "/stˈɑː/",
     "extraExample": "We lay on the grass and watched a bright star in the night sky.",
     "extraExampleTranslation": "เรานอนบนพื้นหญ้าและมองดูดาวที่ส่องแสงสว่างบนท้องฟ้ายามค่ำคืน",
-    "usageTip": "ใช้เรียกทั้งดวงดาวบนท้องฟ้าและดารา/คนดัง"
+    "usageTip": "ใช้เรียกทั้งดวงดาวบนท้องฟ้าและดารา/คนดัง",
+    "syllables": "star"
   },
   {
     "word": "stare",
@@ -89535,7 +89826,9 @@ const wordsData = [
     ],
     "extraExample": "Let's start the meeting on time so we can finish early.",
     "extraExampleTranslation": "เรามาเริ่มประชุมให้ตรงเวลากันเถอะ จะได้เลิกเร็ว",
-    "usageTip": "ตามด้วยคำนาม, V-ing หรือ to V ก็ได้ (start working / start to work)"
+    "usageTip": "ตามด้วยคำนาม, V-ing หรือ to V ก็ได้ (start working / start to work)",
+    "phoneticUK": "/stɑːt/",
+    "syllables": "start"
   },
   {
     "word": "state",
@@ -90286,7 +90579,8 @@ const wordsData = [
     ],
     "grammarPattern": "stop + V-ing (เลิกทำ) vs + to V (หยุดเพื่อทำอีกอย่าง)",
     "extraExample": "Please stop making so much noise because the baby is sleeping.",
-    "extraExampleTranslation": "กรุณาหยุดส่งเสียงดังหน่อยเพราะเด็กกำลังหลับอยู่"
+    "extraExampleTranslation": "กรุณาหยุดส่งเสียงดังหน่อยเพราะเด็กกำลังหลับอยู่",
+    "syllables": "stop"
   },
   {
     "word": "store",
@@ -90321,7 +90615,8 @@ const wordsData = [
     "phoneticUK": "/stˈɔː/",
     "extraExample": "I need to stop by the grocery store on my way home.",
     "extraExampleTranslation": "ฉันต้องแวะร้านขายของชำระหว่างทางกลับบ้าน",
-    "usageTip": "ในภาษาอังกฤษแบบอเมริกันใช้เรียกร้านค้าทั่วไป ส่วนแบบอังกฤษมักใช้ shop"
+    "usageTip": "ในภาษาอังกฤษแบบอเมริกันใช้เรียกร้านค้าทั่วไป ส่วนแบบอังกฤษมักใช้ shop",
+    "syllables": "store"
   },
   {
     "word": "storm",
@@ -90351,7 +90646,9 @@ const wordsData = [
     ],
     "extraExample": "The sudden storm forced us to cancel our outdoor picnic.",
     "extraExampleTranslation": "พายุที่เกิดขึ้นกะทันหันทำให้เราต้องยกเลิกการปิกนิกกลางแจ้ง",
-    "usageTip": "ใช้ได้ทั้งพายุฝนฟ้าคะนองจริงและเปรียบเปรยถึงสถานการณ์ที่วุ่นวาย"
+    "usageTip": "ใช้ได้ทั้งพายุฝนฟ้าคะนองจริงและเปรียบเปรยถึงสถานการณ์ที่วุ่นวาย",
+    "phoneticUK": "/stɔːm/",
+    "syllables": "storm"
   },
   {
     "word": "story",
@@ -90389,7 +90686,8 @@ const wordsData = [
     ],
     "extraExample": "My grandfather always tells a funny story after dinner.",
     "extraExampleTranslation": "คุณปู่มักจะเล่าเรื่องตลกให้ฟังหลังอาหารเย็นเสมอ",
-    "usageTip": "ใช้เล่าเรื่องราวทั่วไปหรือข่าว ส่วนในอเมริกันใช้หมายถึงชั้นของอาคารได้ด้วย"
+    "usageTip": "ใช้เล่าเรื่องราวทั่วไปหรือข่าว ส่วนในอเมริกันใช้หมายถึงชั้นของอาคารได้ด้วย",
+    "phoneticUK": "/ˈstɔːri/"
   },
   {
     "word": "stove",
@@ -91085,7 +91383,9 @@ const wordsData = [
     ],
     "extraExample": "We need a strong wind to fly this large kite properly.",
     "extraExampleTranslation": "เราต้องการลมแรงเพื่อที่จะเล่นว่าวตัวใหญ่นี้ได้อย่างเหมาะสม",
-    "usageTip": "ใช้อธิบายความแข็งแรงทางกาย ความเข้มข้นของรสชาติ หรือความแรงของลมและอารมณ์"
+    "usageTip": "ใช้อธิบายความแข็งแรงทางกาย ความเข้มข้นของรสชาติ หรือความแรงของลมและอารมณ์",
+    "phoneticUK": "/strɒŋ/",
+    "syllables": "strong"
   },
   {
     "word": "structure",
@@ -92311,7 +92611,8 @@ const wordsData = [
     "collocations": [
       "local supermarket",
       "supermarket trolley"
-    ]
+    ],
+    "phoneticUK": "/ˈsuːpəmɑːkɪt/"
   },
   {
     "word": "supply",
@@ -92385,7 +92686,8 @@ const wordsData = [
     "rootBreakdown": "sub-/sup- (ข้างล่าง/หนุน) + port (ถือ) → ค้ำจุน/สนับสนุน",
     "extraExample": "My family always supports my decision to study abroad.",
     "extraExampleTranslation": "ครอบครัวของฉันสนับสนุนการตัดสินใจไปเรียนต่อต่างประเทศเสมอ",
-    "usageTip": "ใช้ได้ทั้งกริยา (สนับสนุน) และคำนาม (การสนับสนุน)"
+    "usageTip": "ใช้ได้ทั้งกริยา (สนับสนุน) และคำนาม (การสนับสนุน)",
+    "phoneticUK": "/səˈpɔːt/"
   },
   {
     "word": "supporter",
@@ -92501,7 +92803,8 @@ const wordsData = [
     ],
     "extraExample": "Are you sure you locked the front door before leaving?",
     "extraExampleTranslation": "คุณแน่ใจนะว่าล็อกประตูหน้าบ้านก่อนออกมาแล้ว",
-    "usageTip": "ใช้ 'make sure' แปลว่าทำให้แน่ใจ หรือ 'be sure to' เพื่อย้ำเตือน"
+    "usageTip": "ใช้ 'make sure' แปลว่าทำให้แน่ใจ หรือ 'be sure to' เพื่อย้ำเตือน",
+    "syllables": "sure"
   },
   {
     "word": "surely",
@@ -92624,7 +92927,8 @@ const wordsData = [
     "syllables": "sur·prise",
     "extraExample": "The birthday party was a complete surprise for him.",
     "extraExampleTranslation": "งานวันเกิดเป็นเรื่องที่น่าประหลาดใจอย่างยิ่งสำหรับเขา",
-    "usageTip": "ใช้ 'by surprise' (โดยไม่ทันตั้งตัว) หรือ 'to my surprise' (ที่น่าประหลาดใจคือ)"
+    "usageTip": "ใช้ 'by surprise' (โดยไม่ทันตั้งตัว) หรือ 'to my surprise' (ที่น่าประหลาดใจคือ)",
+    "phoneticUK": "/səˈpraɪz/"
   },
   {
     "word": "surprised",
@@ -93801,7 +94105,9 @@ const wordsData = [
     ],
     "extraExample": "We need to talk about our plans for next weekend.",
     "extraExampleTranslation": "เราต้องคุยกันเรื่องแผนสำหรับสุดสัปดาห์หน้า",
-    "usageTip": "ใช้ talk to/with (คุยกับใคร) และ talk about (คุยเรื่องอะไร)"
+    "usageTip": "ใช้ talk to/with (คุยกับใคร) และ talk about (คุยเรื่องอะไร)",
+    "phoneticUK": "/tɔːk/",
+    "syllables": "talk"
   },
   {
     "word": "tall",
@@ -93834,7 +94140,9 @@ const wordsData = [
     ],
     "extraExample": "My younger brother is already taller than me, he is very tall.",
     "extraExampleTranslation": "น้องชายของฉันสูงกว่าฉันแล้ว เขาตัวสูงมาก",
-    "usageTip": "ใช้บอกความสูงของคน ตึก หรือต้นไม้ (ไม่ใช้กับภูเขา ใช้ high แทน)"
+    "usageTip": "ใช้บอกความสูงของคน ตึก หรือต้นไม้ (ไม่ใช้กับภูเขา ใช้ high แทน)",
+    "phoneticUK": "/tɔːl/",
+    "syllables": "tall"
   },
   {
     "word": "tank",
@@ -94516,7 +94824,8 @@ const wordsData = [
     "phoneticUK": "/tˈemprətʃə(r)/",
     "extraExample": "The nurse checked my temperature before seeing the doctor.",
     "extraExampleTranslation": "พยาบาลวัดไข้ให้ฉันก่อนเข้าพบแพทย์",
-    "usageTip": "ใช้ temperature ได้ทั้งอุณหภูมิอากาศและอุณหภูมิร่างกาย (เช่น have a temperature หมายถึงมีไข้)"
+    "usageTip": "ใช้ temperature ได้ทั้งอุณหภูมิอากาศและอุณหภูมิร่างกาย (เช่น have a temperature หมายถึงมีไข้)",
+    "syllables": "tem·per·a·ture"
   },
   {
     "word": "temporary",
@@ -94806,7 +95115,8 @@ const wordsData = [
     "syllables": "ter·ri·ble",
     "extraExample": "I had a terrible headache after working all day.",
     "extraExampleTranslation": "ฉันปวดหัวอย่างหนักหลังจากทำงานมาทั้งวัน",
-    "usageTip": "ใช้ขยายคำนามเพื่อบอกสิ่งที่แย่มากหรือน่ากลัว ไม่ต้องใช้ very นำหน้า"
+    "usageTip": "ใช้ขยายคำนามเพื่อบอกสิ่งที่แย่มากหรือน่ากลัว ไม่ต้องใช้ very นำหน้า",
+    "phoneticUK": "/ˈterəbl/"
   },
   {
     "word": "terribly",
@@ -95036,7 +95346,8 @@ const wordsData = [
     "phoneticUK": "/θˈiːətə(r)/",
     "extraExample": "We booked two seats at the local theatre for tonight.",
     "extraExampleTranslation": "พวกเราจองที่นั่งสองที่ที่โรงละครท้องถิ่นสำหรับคืนนี้",
-    "usageTip": "แบบอังกฤษสะกด theatre ส่วนแบบอเมริกันสะกด theater"
+    "usageTip": "แบบอังกฤษสะกด theatre ส่วนแบบอเมริกันสะกด theater",
+    "syllables": "the·a·tre"
   },
   {
     "word": "their",
@@ -95610,7 +95921,8 @@ const wordsData = [
     "phoneticUK": "/θˈɜːd/",
     "extraExample": "Our office is located on the third floor of this building.",
     "extraExampleTranslation": "สำนักงานของเราตั้งอยู่บนชั้นสามของอาคารนี้",
-    "usageTip": "มักใช้คู่กับ the นำหน้าเมื่อบอกลำดับที่ หรือใช้บอกเศษส่วน เช่น one third"
+    "usageTip": "มักใช้คู่กับ the นำหน้าเมื่อบอกลำดับที่ หรือใช้บอกเศษส่วน เช่น one third",
+    "syllables": "third"
   },
   {
     "word": "thirsty",
@@ -96679,7 +96991,8 @@ const wordsData = [
     "syllables": "ti·red",
     "grammarPattern": "tired of + สิ่งเดิมๆ (เบื่อ) vs tired from + งาน (เหนื่อยจาก)",
     "extraExample": "I felt completely tired after working on the project for ten hours.",
-    "extraExampleTranslation": "ฉันรู้สึกเหนื่อยล้าอย่างมากหลังจากทำโปรเจกต์ติดต่อกันสิบชั่วโมง"
+    "extraExampleTranslation": "ฉันรู้สึกเหนื่อยล้าอย่างมากหลังจากทำโปรเจกต์ติดต่อกันสิบชั่วโมง",
+    "phoneticUK": "/ˈtaɪəd/"
   },
   {
     "word": "tiring",
@@ -97187,7 +97500,8 @@ const wordsData = [
     "phoneticUK": "/tˈɒp/",
     "extraExample": "She placed the star at the top of the Christmas tree.",
     "extraExampleTranslation": "เธอวางดาวไว้บนยอดสุดของต้นคริสต์มาส",
-    "usageTip": "ใช้บอกตำแหน่งบนสุด ยอดสุด หรือระดับสูงสุด มักใช้คู่กับ on top of"
+    "usageTip": "ใช้บอกตำแหน่งบนสุด ยอดสุด หรือระดับสูงสุด มักใช้คู่กับ on top of",
+    "syllables": "top"
   },
   {
     "word": "topic",
@@ -97394,7 +97708,8 @@ const wordsData = [
     "phoneticUK": "/tˈʊ/",
     "extraExample": "We booked a guided tour of the ancient temple complex.",
     "extraExampleTranslation": "เราจองทัวร์พร้อมไกด์นำเที่ยวชมกลุ่มวัดโบราณ",
-    "usageTip": "ใช้เป็นคำนามหมายถึงการเดินทางท่องเที่ยวเป็นคณะหรือการเดินชมสถานที่ มักใช้คู่กับ go on a tour หรือ guided tour"
+    "usageTip": "ใช้เป็นคำนามหมายถึงการเดินทางท่องเที่ยวเป็นคณะหรือการเดินชมสถานที่ มักใช้คู่กับ go on a tour หรือ guided tour",
+    "syllables": "tour"
   },
   {
     "word": "tourist",
@@ -97430,7 +97745,8 @@ const wordsData = [
     "rootBreakdown": "tour + -ist (ผู้เชี่ยวชาญ / นัก... (Noun))",
     "extraExample": "The old town attracts thousands of tourists every weekend.",
     "extraExampleTranslation": "ย่านเมืองเก่าดึงดูดนักท่องเที่ยวหลายพันคนทุกสุดสัปดาห์",
-    "usageTip": "หมายถึงนักท่องเที่ยว ใช้กับสถานที่หรือบริการที่รองรับนักท่องเที่ยว เช่น tourist attraction หรือ tourist season"
+    "usageTip": "หมายถึงนักท่องเที่ยว ใช้กับสถานที่หรือบริการที่รองรับนักท่องเที่ยว เช่น tourist attraction หรือ tourist season",
+    "phoneticUK": "/ˈtʊərɪst/"
   },
   {
     "word": "towards",
@@ -98924,7 +99240,8 @@ const wordsData = [
     ],
     "extraExample": "Please turn the knob clockwise to open the door.",
     "extraExampleTranslation": "กรุณาหมุนลูกบิดตามเข็มนาฬิกาเพื่อเปิดประตู",
-    "usageTip": "ใช้ได้หลายความหมาย เช่น หมุน เลี้ยว หรือเปลี่ยนสภาพ"
+    "usageTip": "ใช้ได้หลายความหมาย เช่น หมุน เลี้ยว หรือเปลี่ยนสภาพ",
+    "syllables": "turn"
   },
   {
     "word": "twelve",
@@ -98986,7 +99303,8 @@ const wordsData = [
     ],
     "extraExample": "She waited for twenty minutes at the bus stop.",
     "extraExampleTranslation": "เธอรอที่ป้ายรถเมล์เป็นเวลายี่สิบนาที",
-    "usageTip": "ใช้บอกจำนวนนับ 20 วางไว้หน้าคำนามพหูพจน์"
+    "usageTip": "ใช้บอกจำนวนนับ 20 วางไว้หน้าคำนามพหูพจน์",
+    "phoneticUK": "/ˈtwenti/"
   },
   {
     "word": "twice",
@@ -99811,7 +100129,8 @@ const wordsData = [
     "syllables": "un·der·stand",
     "extraExample": "I finally understand how this software works.",
     "extraExampleTranslation": "ในที่สุดฉันก็เข้าใจแล้วว่าซอฟต์แวร์นี้ทำงานอย่างไร",
-    "usageTip": "เป็นกริยาแสดงสภาวะ (stative verb) จึงไม่นิยมใช้ในรูป continuous (ไม่ใช้ I am understanding)"
+    "usageTip": "เป็นกริยาแสดงสภาวะ (stative verb) จึงไม่นิยมใช้ในรูป continuous (ไม่ใช้ I am understanding)",
+    "phoneticUK": "/ˌʌndəˈstænd/"
   },
   {
     "word": "understanding",
@@ -101347,7 +101666,8 @@ const wordsData = [
     "syllables": "up·stairs",
     "extraExample": "The guest bedroom is upstairs at the end of the hall.",
     "extraExampleTranslation": "ห้องนอนแขกอยู่ชั้นบนสุดทางเดิน",
-    "usageTip": "ใช้เป็นคำคุณศัพท์วางหน้าคำนาม เช่น upstairs room หรือใช้เป็นคำกริยาวิเศษณ์ก็ได้"
+    "usageTip": "ใช้เป็นคำคุณศัพท์วางหน้าคำนาม เช่น upstairs room หรือใช้เป็นคำกริยาวิเศษณ์ก็ได้",
+    "phoneticUK": "/ˌʌpˈsteəz/"
   },
   {
     "word": "upward",
@@ -102233,7 +102553,9 @@ const wordsData = [
     ],
     "extraExample": "Eating fresh vegetable dishes every day is good for your health.",
     "extraExampleTranslation": "การกินอาหารที่ทำจากผักสดทุกวันดีต่อสุขภาพของคุณ",
-    "usageTip": "เมื่อพูดถึงผักหลายชนิดรวมกันหรือผักทั่วไปในมื้ออาหาร มักใช้รูปพหูพจน์ว่า vegetables"
+    "usageTip": "เมื่อพูดถึงผักหลายชนิดรวมกันหรือผักทั่วไปในมื้ออาหาร มักใช้รูปพหูพจน์ว่า vegetables",
+    "phoneticUK": "/ˈvedʒtəbl/",
+    "syllables": "veg·e·ta·ble"
   },
   {
     "word": "vehicle",
@@ -102514,7 +102836,8 @@ const wordsData = [
     "phoneticUK": "/vˈɪdiːəʊ/",
     "extraExample": "She recorded a short video of her trip to share with her family.",
     "extraExampleTranslation": "เธออัดวิดีโอสั้นๆ ระหว่างการเดินทางเพื่อแบ่งปันให้ครอบครัวดู",
-    "usageTip": "ใช้ได้ทั้งไฟล์วิดีโอ คลิป หรือการบันทึกภาพเคลื่อนไหว"
+    "usageTip": "ใช้ได้ทั้งไฟล์วิดีโอ คลิป หรือการบันทึกภาพเคลื่อนไหว",
+    "syllables": "vid·e·o"
   },
   {
     "word": "view",
@@ -103258,7 +103581,9 @@ const wordsData = [
     ],
     "extraExample": "I usually walk to the train station every morning.",
     "extraExampleTranslation": "ปกติฉันเดินไปสถานีรถไฟทุกเช้า",
-    "usageTip": "ใช้เป็นกริยาแปลว่าเดิน หรือเป็นคำนามแปลว่าการเดินเล่นก็ได้"
+    "usageTip": "ใช้เป็นกริยาแปลว่าเดิน หรือเป็นคำนามแปลว่าการเดินเล่นก็ได้",
+    "phoneticUK": "/wɔːk/",
+    "syllables": "walk"
   },
   {
     "word": "walking",
@@ -103320,7 +103645,9 @@ const wordsData = [
     ],
     "extraExample": "She hung the painting on the living room wall.",
     "extraExampleTranslation": "เธอแขวนภาพวาดไว้บนผนังห้องนั่งเล่น",
-    "usageTip": "ใช้กับผนังห้องหรือกำแพง มักใช้คู่กับ on the wall (บนผนัง)"
+    "usageTip": "ใช้กับผนังห้องหรือกำแพง มักใช้คู่กับ on the wall (บนผนัง)",
+    "phoneticUK": "/wɔːl/",
+    "syllables": "wall"
   },
   {
     "word": "wallet",
@@ -103415,7 +103742,9 @@ const wordsData = [
     "grammarPattern": "want + (someone) + to V (ต้องการให้...)",
     "extraExample": "I want to learn how to cook Thai food.",
     "extraExampleTranslation": "ฉันอยากเรียนวิธีทำอาหารไทย",
-    "usageTip": "ตามด้วย to + V.infinitive หรือคำนาม ใช้แสดงความต้องการทั่วไป"
+    "usageTip": "ตามด้วย to + V.infinitive หรือคำนาม ใช้แสดงความต้องการทั่วไป",
+    "phoneticUK": "/wɒnt/",
+    "syllables": "want"
   },
   {
     "word": "war",
@@ -103480,7 +103809,9 @@ const wordsData = [
     ],
     "extraExample": "The soup is still warm enough to eat.",
     "extraExampleTranslation": "ซุปยังอุ่นพอที่จะกินได้อยู่",
-    "usageTip": "ใช้ได้ทั้งอุณหภูมิ (อุ่น) และความรู้สึก (อบอุ่นเป็นกันเอง)"
+    "usageTip": "ใช้ได้ทั้งอุณหภูมิ (อุ่น) และความรู้สึก (อบอุ่นเป็นกันเอง)",
+    "phoneticUK": "/wɔːm/",
+    "syllables": "warm"
   },
   {
     "word": "warmth",
@@ -103614,7 +103945,9 @@ const wordsData = [
     ],
     "extraExample": "Don't forget to wash your hands before dinner.",
     "extraExampleTranslation": "อย่าลืมล้างมือก่อนอาหารเย็น",
-    "usageTip": "ใช้กับการล้างทำความสะอาดร่างกาย จาน หรือเสื้อผ้า"
+    "usageTip": "ใช้กับการล้างทำความสะอาดร่างกาย จาน หรือเสื้อผ้า",
+    "phoneticUK": "/wɒʃ/",
+    "syllables": "wash"
   },
   {
     "word": "washing",
@@ -103714,7 +104047,9 @@ const wordsData = [
     ],
     "usageTip": "ใช้ watch กับสิ่งที่เคลื่อนไหวหรือต้องติดตาม เช่น watch TV, watch a football match",
     "extraExample": "My dad gave me an antique watch on my birthday.",
-    "extraExampleTranslation": "คุณพ่อให้นาฬิกาข้อมือโบราณเป็นของขวัญวันเกิดฉัน (ความหมาย [n.]: นาฬิกาข้อมือ)"
+    "extraExampleTranslation": "คุณพ่อให้นาฬิกาข้อมือโบราณเป็นของขวัญวันเกิดฉัน (ความหมาย [n.]: นาฬิกาข้อมือ)",
+    "phoneticUK": "/wɒtʃ/",
+    "syllables": "watch"
   },
   {
     "word": "water",
@@ -104034,7 +104369,8 @@ const wordsData = [
     "phoneticUK": "/wˈe/",
     "extraExample": "You should wear a coat because it's cold outside.",
     "extraExampleTranslation": "คุณควรใส่เสื้อโค้ตนะเพราะข้างนอกอากาศหนาว",
-    "usageTip": "ใช้กับการสวมใส่เสื้อผ้า แว่นตา น้ำหอม หรือการแต่งกายตลอดเวลา"
+    "usageTip": "ใช้กับการสวมใส่เสื้อผ้า แว่นตา น้ำหอม หรือการแต่งกายตลอดเวลา",
+    "syllables": "wear"
   },
   {
     "word": "weather",
@@ -104668,7 +105004,8 @@ const wordsData = [
     "phoneticUK": "/wˈe/",
     "extraExample": "Do you know where the nearest train station is?",
     "extraExampleTranslation": "คุณรู้ไหมว่าสถานีรถไฟที่ใกล้ที่สุดอยู่ที่ไหน",
-    "usageTip": "ใช้ถามหาสถานที่ หรือใช้เป็นคำเชื่อมเพื่อขยายสถานที่ในประโยค"
+    "usageTip": "ใช้ถามหาสถานที่ หรือใช้เป็นคำเชื่อมเพื่อขยายสถานที่ในประโยค",
+    "syllables": "where"
   },
   {
     "word": "whereas",
@@ -105915,7 +106252,8 @@ const wordsData = [
     "rootBreakdown": "wonder + -ful (เต็มไปด้วย (Adj.))",
     "extraExample": "We had a wonderful time at the beach yesterday.",
     "extraExampleTranslation": "พวกเรามีช่วงเวลาที่ยอดเยี่ยมที่ชายหาดเมื่อวานนี้",
-    "usageTip": "ใช้ชมสิ่งที่ดีมาก น่าประทับใจ หรือน่าทึ่ง"
+    "usageTip": "ใช้ชมสิ่งที่ดีมาก น่าประทับใจ หรือน่าทึ่ง",
+    "phoneticUK": "/ˈwʌndəfl/"
   },
   {
     "word": "wood",
@@ -106036,7 +106374,8 @@ const wordsData = [
     ],
     "extraExample": "I did not understand a single word he said.",
     "extraExampleTranslation": "ฉันไม่เข้าใจเลยสักคำที่เขาพูด",
-    "usageTip": "ใช้ได้ทั้งคำพูดแต่ละคำ หรือคำสัญญา (เช่น keep your word)"
+    "usageTip": "ใช้ได้ทั้งคำพูดแต่ละคำ หรือคำสัญญา (เช่น keep your word)",
+    "syllables": "word"
   },
   {
     "word": "work",
@@ -106077,7 +106416,8 @@ const wordsData = [
     ],
     "extraExample": "She works at a hospital in the city center.",
     "extraExampleTranslation": "เธอทำงานที่โรงพยาบาลในใจกลางเมือง",
-    "usageTip": "เมื่อเป็นกริยาแปลว่าทำงาน หรือใช้กับเครื่องจักรแปลว่าทำงาน/ใช้ได้ผล"
+    "usageTip": "เมื่อเป็นกริยาแปลว่าทำงาน หรือใช้กับเครื่องจักรแปลว่าทำงาน/ใช้ได้ผล",
+    "syllables": "work"
   },
   {
     "word": "worker",
@@ -106183,7 +106523,8 @@ const wordsData = [
     "phoneticUK": "/wˈɜːld/",
     "extraExample": "She dreams of traveling around the world before she turns thirty.",
     "extraExampleTranslation": "เธอฝันว่าจะเดินทางรอบโลกก่อนอายุสามสิบ",
-    "usageTip": "มักใช้คู่กับ the เช่น in the world หรือ around the world"
+    "usageTip": "มักใช้คู่กับ the เช่น in the world หรือ around the world",
+    "syllables": "world"
   },
   {
     "word": "worried",
@@ -106358,7 +106699,8 @@ const wordsData = [
     "phoneticUK": "/wˈɜːst/",
     "extraExample": "That was the worst traffic jam this week.",
     "extraExampleTranslation": "นั่นเป็นรถติดที่แย่ที่สุดในสัปดาห์นี้",
-    "usageTip": "ใช้เป็นขั้นสุดของ bad มักมี the นำหน้าเสมอ"
+    "usageTip": "ใช้เป็นขั้นสุดของ bad มักมี the นำหน้าเสมอ",
+    "syllables": "worst"
   },
   {
     "word": "worth",
@@ -106907,7 +107249,8 @@ const wordsData = [
     "phoneticUK": "/jˈɪ/",
     "extraExample": "Next year we plan to travel to Japan.",
     "extraExampleTranslation": "ปีหน้าเราวางแผนจะไปเที่ยวญี่ปุ่น",
-    "usageTip": "ใช้บอกช่วงเวลา มักใช้คู่กับ last, this, next โดยไม่ต้องมี in"
+    "usageTip": "ใช้บอกช่วงเวลา มักใช้คู่กับ last, this, next โดยไม่ต้องมี in",
+    "syllables": "year"
   },
   {
     "word": "yellow",
@@ -106996,7 +107339,8 @@ const wordsData = [
     "syllables": "ye·ster·day",
     "extraExample": "I met an old friend at the mall yesterday.",
     "extraExampleTranslation": "ฉันเจอเพื่อนเก่าที่ห้างเมื่อวานนี้",
-    "usageTip": "ใช้บอกเวลาในอดีต มักวางไว้ท้ายประโยคกับกริยาช่อง 2"
+    "usageTip": "ใช้บอกเวลาในอดีต มักวางไว้ท้ายประโยคกับกริยาช่อง 2",
+    "phoneticUK": "/ˈjestədeɪ/"
   },
   {
     "word": "yet",
@@ -108798,7 +109142,8 @@ const wordsData = [
     ],
     "extraExample": "The smell of fresh croissants drifted out of the bakery.",
     "extraExampleTranslation": "กลิ่นครัวซองต์อบใหม่ลอยออกมาจากร้านเบเกอรี่",
-    "usageTip": "ใช้เรียกร้านที่ทำและขายขนมปัง เค้ก หรือขนมอบ"
+    "usageTip": "ใช้เรียกร้านที่ทำและขายขนมปัง เค้ก หรือขนมอบ",
+    "phoneticUK": "/ˈbeɪkəri/"
   },
   {
     "word": "beverage",
@@ -121862,7 +122207,9 @@ const wordsData = [
     "extraExample": "Monkeys love eating a fresh banana.",
     "extraExampleTranslation": "ลิงชอบกินกล้วยสดๆ",
     "novaBatch": true,
-    "usageTip": "เป็นคำนามนับได้ ใช้กับ a/an หรือเติม -s (bananas) เมื่อพูดถึงหลายผล"
+    "usageTip": "เป็นคำนามนับได้ ใช้กับ a/an หรือเติม -s (bananas) เมื่อพูดถึงหลายผล",
+    "phoneticUK": "/bəˈnɑːnə/",
+    "syllables": "ba·na·na"
   },
   {
     "word": "checklist",
@@ -128635,7 +128982,9 @@ const wordsData = [
     "extraExample": "I heard the doorbell ring twice.",
     "extraExampleTranslation": "ฉันได้ยินเสียงกริ่งประตูดังสองครั้ง",
     "novaBatch": true,
-    "usageTip": "มักใช้คู่กับกริยา ring (กดกริ่ง) ไม่ใช้ press หรือ push ในภาษาพูดทั่วไป"
+    "usageTip": "มักใช้คู่กับกริยา ring (กดกริ่ง) ไม่ใช้ press หรือ push ในภาษาพูดทั่วไป",
+    "phoneticUK": "/ˈdɔːbel/",
+    "syllables": "door·bell"
   },
   {
     "word": "accident",
@@ -135124,7 +135473,9 @@ const wordsData = [
     "extraExample": "I always study with my classmate before exams.",
     "extraExampleTranslation": "ฉันอ่านหนังสือกับเพื่อนร่วมชั้นก่อนสอบเสมอ",
     "novaBatch": true,
-    "usageTip": "ใช้เรียกเพื่อนที่เรียนห้องเดียวกัน สื่อถึงความช่วยเหลือกันในโรงเรียน"
+    "usageTip": "ใช้เรียกเพื่อนที่เรียนห้องเดียวกัน สื่อถึงความช่วยเหลือกันในโรงเรียน",
+    "phoneticUK": "/ˈklɑːsmeɪt/",
+    "syllables": "class·mate"
   },
   {
     "word": "helper",
@@ -135356,7 +135707,9 @@ const wordsData = [
     "extraExample": "The cashier counted the foreign notes carefully.",
     "extraExampleTranslation": "พนักงานเก็บเงินนับธนบัตรต่างประเทศอย่างระมัดระวัง",
     "novaBatch": true,
-    "usageTip": "ใช้เรียกพนักงานที่ทำหน้าที่รับ-จ่ายเงินตามร้านค้าหรือธนาคาร"
+    "usageTip": "ใช้เรียกพนักงานที่ทำหน้าที่รับ-จ่ายเงินตามร้านค้าหรือธนาคาร",
+    "phoneticUK": "/kæˈʃɪə(r)/",
+    "syllables": "cash·ier"
   },
   {
     "word": "refund",
@@ -142367,7 +142720,9 @@ const wordsData = [
     "extraExample": "This quiet cafe has great Wi-Fi.",
     "extraExampleTranslation": "คาเฟ่เงียบๆ แห่งนี้มีไวไฟดีมาก",
     "usageTip": "cafe (คำนาม) = คาเฟ่ · มักใช้ในวลี: local cafe, cozy cafe · คำใกล้เคียง: coffee shop, bistro",
-    "novaBatch": true
+    "novaBatch": true,
+    "phoneticUK": "/ˈkæfeɪ/",
+    "syllables": "ca·fe"
   },
   {
     "word": "syrup",
@@ -142743,7 +143098,9 @@ const wordsData = [
     "extraExample": "Plug the charger into the power adapter.",
     "extraExampleTranslation": "เสียบสายชาร์จเข้ากับตัวแปลงไฟ",
     "usageTip": "adapter (คำนาม) = ตัวแปลงไฟ · มักใช้ในวลี: power adapter, travel adapter · คำใกล้เคียง: converter, plug",
-    "novaBatch": true
+    "novaBatch": true,
+    "phoneticUK": "/əˈdæptə(r)/",
+    "syllables": "a·dap·ter"
   },
   {
     "word": "power bank",
@@ -151398,13 +151755,19 @@ const wordsData = [
     ],
     "topic": "society",
     "thTokens": [
-      "คุณยายสืบ",
-      "ทอดทักษะ",
-      "การทอ",
-      "ผ้าให้หลานสาว"
+      "คุณยาย",
+      "สืบทอด",
+      "ทักษะ",
+      "การทอผ้า",
+      "ให้",
+      "หลานสาว"
     ],
     "usageTip": "pass down (คำกริยา) = สืบทอดต่อ · มักใช้ในวลี: pass down stories, pass down skills · คำใกล้เคียง: hand down, bequeath",
-    "novaBatch": true
+    "novaBatch": true,
+    "extraExample": "This family recipe has been passed down for three generations.",
+    "extraExampleTranslation": "สูตรอาหารประจำครอบครัวนี้ถูกสืบทอดต่อกันมาถึงสามรุ่นแล้ว",
+    "phoneticUK": "/pɑːs daʊn/",
+    "syllables": "pass down"
   },
   {
     "word": "dress up",
@@ -151420,18 +151783,24 @@ const wordsData = [
       "dress up for"
     ],
     "synonyms": [
-      "costume",
-      "attire"
+      "get dressed up",
+      "put on formal clothes"
     ],
     "topic": "society",
     "thTokens": [
-      "เด็กๆชอบ",
+      "เด็กๆ",
+      "ชอบ",
       "แต่งตัว",
-      "ด้วยชุดผ้าไห",
-      "มแบบดั้งเดิม"
+      "ด้วย",
+      "ชุดผ้าไหม",
+      "แบบดั้งเดิม"
     ],
     "usageTip": "dress up (คำกริยา) = แต่งตัวพิเศษ · มักใช้ในวลี: dress up in, dress up for · คำใกล้เคียง: costume, attire",
-    "novaBatch": true
+    "novaBatch": true,
+    "extraExample": "You don’t need to dress up for dinner—smart casual is completely fine.",
+    "extraExampleTranslation": "คุณไม่จำเป็นต้องแต่งตัวทางการสำหรับมื้อค่ำก็ได้ ชุดสุภาพกึ่งลำลองก็เหมาะแล้ว",
+    "phoneticUK": "/dres ʌp/",
+    "syllables": "dress up"
   },
   {
     "word": "handcraft",
@@ -154700,13 +155069,18 @@ const wordsData = [
     ],
     "topic": "basics",
     "thTokens": [
-      "คุณตกลงเลือ",
-      "กเวลานัด",
-      "ประชุม",
-      "ได้แล้วหรือยัง"
+      "คุณ",
+      "ตกลงเลือก",
+      "เวลานัดประชุม",
+      "ได้แล้ว",
+      "หรือยัง"
     ],
     "usageTip": "settle on (คำกริยา) = ตกลงเลือกข้อสรุป · มักใช้ในวลี: settle on date, settle on choice · คำใกล้เคียง: agree on, decide on",
-    "novaBatch": true
+    "novaBatch": true,
+    "extraExample": "After comparing four hotels, we finally settled on the one near the BTS station.",
+    "extraExampleTranslation": "หลังจากเทียบโรงแรมสี่แห่ง ในที่สุดเราก็ตกลงเลือกแห่งที่อยู่ใกล้สถานีรถไฟฟ้า",
+    "phoneticUK": "/ˈsetl ɒn/",
+    "syllables": "set·tle on"
   },
   {
     "word": "right away",

@@ -1,0 +1,667 @@
+/* ============================================================================
+ * Oxflashcards — Production Polish, Z-Index Architecture, A11y, Performance
+ * & Zero-Friction UX Stylesheet (styles-polish.css)
+ * Keeps styles.css (< 512 KB) permanently frozen and safe from truncation.
+ * Follows: ox-ux-ui, ox-motion, ox-optimization, ox-models-mascots.
+ * ============================================================================ */
+
+/* ----------------------------------------------------------------------------
+ * 1. Z-INDEX LAYER ARCHITECTURE CONTRACT (Single Source of Truth)
+ * ---------------------------------------------------------------------------- */
+:root {
+    --z-sticky-bar: 25;
+    --z-popover: 45;
+    --z-mobile-top: 88;
+    --z-mobile-nav: 90;
+    --z-floating-cta: 95;
+    --z-modal: 260;
+    --z-toast: 320;
+    --z-splash: 9999;
+}
+
+/* Global [hidden] armor — guaranteed final word in cascade */
+[hidden] {
+    display: none !important;
+}
+
+.lesson-word-hint-popover,
+.ga-study-content .lesson-word-hint-popover {
+    z-index: var(--z-popover);
+}
+
+.mobile-top-bar,
+#mobile-top-bar {
+    z-index: var(--z-mobile-top);
+}
+
+.mobile-bottom-nav,
+#mobile-bottom-nav {
+    z-index: var(--z-mobile-nav);
+}
+
+#btn-learn-float-jump {
+    z-index: var(--z-floating-cta);
+}
+
+.modal-overlay {
+    z-index: var(--z-modal);
+}
+
+.toast-stack,
+#toast-stack,
+body.in-focus-session:has(#lesson-screen.active) .toast-stack {
+    z-index: var(--z-toast);
+}
+
+#ox-boot-splash {
+    z-index: var(--z-splash);
+}
+
+/* ----------------------------------------------------------------------------
+ * 2. NATIVE PWA FEEL, SAFE-AREA & iOS AUTO-ZOOM GUARD (Workstream 2)
+ * ---------------------------------------------------------------------------- */
+@media (max-width: 680px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    select,
+    textarea {
+        font-size: max(16px, 1rem);
+    }
+}
+
+.ox-sw-update-toast {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: auto;
+    padding-right: 10px;
+}
+
+.ox-sw-update-btn {
+    flex: 0 0 auto;
+    border: 0;
+    border-radius: 999px;
+    padding: 6px 12px;
+    min-height: 32px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    font-family: inherit;
+    color: #fff;
+    background: var(--primary, #3b82f6);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform var(--dur-instant, 90ms) ease, background var(--dur-fast, 160ms) ease;
+}
+
+.ox-sw-update-btn:active {
+    transform: translateY(1px) scale(0.97);
+}
+
+/* ----------------------------------------------------------------------------
+ * 3. UX/UI OVERFLOW FIXES, ERGONOMICS & WCAG AA TOUCH TARGETS (Workstream 3)
+ * ---------------------------------------------------------------------------- */
+
+/* 3.1 Fix More Screen segmented button text overflow (Desktop 1280px & XL scale) */
+.more-segmented,
+.comfort-seg-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 6px;
+}
+
+.more-seg-btn,
+.comfort-seg-btn {
+    flex: 1 1 auto;
+    min-width: max-content;
+    max-width: 100%;
+    padding: 8px 11px;
+    min-height: 40px;
+    font-size: 0.84rem;
+    line-height: 1.3;
+    white-space: nowrap;
+    box-sizing: border-box;
+    touch-action: manipulation;
+}
+
+html[data-font-scale="xl"] .more-seg-btn,
+html[data-font-scale="xl"] .comfort-seg-btn {
+    white-space: normal;
+    min-width: 0;
+    padding: 8px 10px;
+    font-size: 0.85rem;
+}
+
+/* 3.2 Fix Learn Path active node halo inflating button.scrollWidth (79 > 72) */
+.path-node-btn.is-current::after {
+    display: none;
+}
+
+.path-node-slot:has(> .path-node-btn.is-current)::after {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    border: 2.5px solid var(--ring-active, #22c55e);
+    opacity: 0;
+    pointer-events: none;
+    animation: oxNodeHalo 2.2s ease-out infinite;
+    will-change: transform, opacity;
+}
+
+body.is-hidden-tab .path-node-slot::after,
+body.ox-motion-off .path-node-slot::after,
+html.ox-reduce-motion .path-node-slot::after {
+    animation: none !important;
+    opacity: 0 !important;
+    will-change: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .path-node-slot::after {
+        animation: none !important;
+        opacity: 0 !important;
+        will-change: auto;
+    }
+}
+
+/* 3.3 Ergonomic Touch Targets (>= 44x44px hit zone without visual bloat) */
+.mobile-top-bar button,
+#app-screen .app-header button,
+.dict-az-pill,
+.word-item-speak-btn,
+.word-star-btn {
+    touch-action: manipulation;
+    position: relative;
+}
+
+@media (max-width: 960px) {
+    .mobile-top-bar {
+        padding: 7px 10px;
+        gap: 6px;
+    }
+
+    .mob-cefr-pill,
+    .mob-stat-chip {
+        min-height: 36px;
+        padding: 5px 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .mobile-top-bar .glass-btn-icon.small,
+    .mobile-top-bar .glass-accent-pill {
+        min-width: 36px;
+        min-height: 36px;
+        padding: 0 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .mobile-top-bar button::after {
+        content: '';
+        position: absolute;
+        inset: -4px 0;
+    }
+}
+
+/* Flashcard Focus Top Bar Ergonomics */
+#btn-home,
+#btn-app-search,
+#btn-app-theme,
+#btn-app-sound {
+    min-width: 40px;
+    min-height: 40px;
+}
+
+#btn-finish {
+    min-height: 40px;
+}
+
+@media (max-width: 420px) {
+    #btn-home,
+    #btn-app-search,
+    #btn-app-theme,
+    #btn-app-sound {
+        min-width: 38px;
+        min-height: 38px;
+    }
+
+    #btn-home::after,
+    #btn-app-search::after,
+    #btn-app-theme::after,
+    #btn-app-sound::after,
+    #btn-finish::after {
+        content: '';
+        position: absolute;
+        inset: -3px 0;
+    }
+}
+
+/* Dictionary A-Z bar & card actions touch ergonomics */
+.dict-az-bar {
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    gap: 5px;
+    padding: 5px 2px 7px;
+}
+
+.dict-az-pill {
+    min-width: 38px;
+    min-height: 38px;
+    height: auto;
+    padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    scroll-snap-align: start;
+}
+
+.word-item-speak-btn,
+.word-star-btn {
+    min-width: 40px;
+    min-height: 40px;
+}
+
+.word-item-speak-btn::after,
+.word-star-btn::after {
+    content: '';
+    position: absolute;
+    inset: -2px 0;
+}
+
+/* 3.4 Mobile-Only Section Switchers for Profile & Dashboard (cuts 4,000px mobile scroll) */
+.ox-mob-sec-tabs {
+    display: none;
+}
+
+@media (max-width: 680px) {
+    .ox-mob-sec-tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        padding: 5px;
+        margin: 8px 0 14px;
+        border-radius: 14px;
+        background: var(--surface-3, rgba(241, 245, 249, 0.92));
+        border: 1px solid var(--border-subtle, rgba(15, 23, 42, 0.1));
+    }
+
+    body.dark-theme .ox-mob-sec-tabs {
+        background: rgba(15, 23, 42, 0.72);
+        border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .ox-mob-sec-tab {
+        min-height: 44px;
+        padding: 8px 10px;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--text-muted);
+        font-family: inherit;
+        font-size: 0.86rem;
+        font-weight: 700;
+        cursor: pointer;
+        touch-action: manipulation;
+        transition: background-color var(--dur-fast, 160ms) ease, color var(--dur-fast, 160ms) ease, box-shadow var(--dur-fast, 160ms) ease;
+    }
+
+    .ox-mob-sec-tab.is-active {
+        background: #ffffff;
+        color: #0369a1;
+        border-color: rgba(14, 165, 233, 0.3);
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+
+    body.dark-theme .ox-mob-sec-tab.is-active {
+        background: rgba(56, 189, 248, 0.22);
+        color: #e0f2fe;
+        border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    /* Profile mobile tab visibility */
+    #profile-screen:not([data-mob-tab="trophies"]) [data-prof-sec="trophies"] {
+        display: none;
+    }
+    #profile-screen[data-mob-tab="trophies"] [data-prof-sec="stats"] {
+        display: none;
+    }
+
+    /* Dashboard overview mobile tab visibility & compact vertical rhythm */
+    #dash-overview:not([data-mob-tab="charts"]) [data-dash-sec="charts"] {
+        display: none;
+    }
+    #dash-overview[data-mob-tab="charts"] [data-dash-sec="summary"] {
+        display: none;
+    }
+    #dash-overview .dash-hero {
+        padding: 14px 12px;
+        gap: 12px;
+    }
+    #dash-overview .dash-ring svg {
+        width: 118px;
+        height: 118px;
+    }
+    #dash-overview .smart-rec-card,
+    #dash-overview .daily-goal-widget {
+        padding: 14px 12px;
+    }
+    #dash-overview .dash-stat-grid {
+        gap: 8px;
+    }
+}
+
+/* 3.5 Reading Comfort XL Font-Scale Safety (Zero Overflow) */
+html[data-font-scale="xl"] .mobile-top-bar {
+    gap: 4px;
+    padding: 6px 8px;
+}
+
+html[data-font-scale="xl"] .mob-stat-chip,
+html[data-font-scale="xl"] .mob-cefr-pill {
+    font-size: 0.76rem;
+    padding: 4px 7px;
+}
+
+html[data-font-scale="xl"] .dash-mode-switcher .mode-btn,
+html[data-font-scale="xl"] .tabs .tab {
+    padding-left: 10px;
+    padding-right: 10px;
+    font-size: 0.84rem;
+}
+
+/* Dark Mode Contrast Polish (>= 4.5:1) */
+body.dark-theme .muted,
+body.dark-theme .more-row-info small,
+body.dark-theme .more-page-sub,
+body.dark-theme .prof-sub-txt,
+body.dark-theme .prof-joined-line {
+    color: #cbd5e1;
+}
+
+/* ----------------------------------------------------------------------------
+ * 4. PERFORMANCE, DOM CONTAINMENT & GPU BLUR BUDGET (Workstream 4)
+ * ---------------------------------------------------------------------------- */
+
+/* Viewport Culling & Containment for long lists */
+.unit-block {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 380px;
+    contain: layout style;
+}
+
+.unit-block.is-deferred {
+    contain-intrinsic-size: auto 156px;
+}
+
+.unit-path-track.is-deferred-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 14px 22px;
+    min-height: 76px;
+}
+
+.ox-unit-expand-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 18px;
+    border-radius: var(--radius-pill, 999px);
+    border: 1.5px solid var(--border-strong, rgba(15, 23, 42, 0.16));
+    background: var(--surface-2, rgba(255, 255, 255, 0.72));
+    color: var(--text-main, #0f172a);
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform var(--dur-instant, 90ms) ease, border-color var(--dur-fast, 160ms) ease;
+}
+
+.ox-unit-expand-btn:hover {
+    border-color: var(--primary, #3b82f6);
+}
+
+.ox-unit-expand-btn:active {
+    transform: translateY(1px);
+}
+
+body.dark-theme .ox-unit-expand-btn {
+    background: rgba(30, 41, 59, 0.78);
+    border-color: rgba(255, 255, 255, 0.18);
+    color: #f1f5f9;
+}
+
+.word-item {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 76px;
+    contain: layout style;
+}
+
+.word-item.is-expanded {
+    contain-intrinsic-size: auto 280px;
+}
+
+/* Strict GPU Blur Budget (<= 4 active backdrop-filter surfaces simultaneously) */
+#history-screen .glass-panel.liquid-card,
+#history-screen .glass-panel.dash-card,
+#history-screen .glass-panel.stat-tile,
+#history-screen .glass-panel.smart-rec-card,
+#history-screen .glass-panel.daily-goal-widget,
+#history-screen .glass-panel.dash-hero,
+#history-screen .glass-panel.mastery-breakdown-card,
+#more-screen .glass-panel.more-card,
+#more-screen .glass-panel.more-side-card,
+#more-screen .more-summary-card,
+.right-rail .glass-panel.rail-card,
+.glass-accent-pill,
+.toast-compat-mirror {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+#history-screen .glass-panel.liquid-card,
+#history-screen .glass-panel.dash-card,
+#history-screen .glass-panel.stat-tile,
+#history-screen .glass-panel.smart-rec-card,
+#history-screen .glass-panel.daily-goal-widget,
+#history-screen .glass-panel.dash-hero,
+#history-screen .glass-panel.mastery-breakdown-card,
+#more-screen .glass-panel.more-card,
+#more-screen .glass-panel.more-side-card,
+#more-screen .more-summary-card,
+.right-rail .glass-panel.rail-card {
+    background: var(--surface-1);
+    box-shadow: var(--shadow-sm);
+}
+
+/* ----------------------------------------------------------------------------
+ * 5. ZERO-FRICTION UX: SMART NEXT-ACTION STRIP & KEYBOARD SHORTCUTS MODAL (WS 7)
+ * ---------------------------------------------------------------------------- */
+.ox-next-action-strip:not([hidden]) {
+    display: block;
+    width: 100%;
+    margin: 10px 0 4px;
+}
+
+.ox-next-action-strip.is-compact:not([hidden]) {
+    margin: 0 0 10px;
+}
+
+.ox-next-action-btn {
+    width: 100%;
+    min-height: 46px;
+    padding: 9px 14px;
+    border-radius: 14px;
+    border: 1.5px solid rgba(59, 130, 246, 0.28);
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(99, 102, 241, 0.08));
+    color: var(--text-main, #0f172a);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform var(--dur-instant, 90ms) ease, border-color var(--dur-fast, 160ms) ease;
+}
+
+.ox-next-action-btn:hover {
+    border-color: rgba(59, 130, 246, 0.55);
+}
+
+.ox-next-action-btn:active {
+    transform: translateY(1px);
+}
+
+body.dark-theme .ox-next-action-btn {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(99, 102, 241, 0.16));
+    border-color: rgba(96, 165, 250, 0.38);
+    color: #f8fafc;
+}
+
+.ox-next-action-badge {
+    flex: 0 0 auto;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--primary, #3b82f6);
+    color: #ffffff;
+    font-size: 0.74rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.ox-next-action-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.45;
+}
+
+.ox-next-action-cta {
+    flex: 0 0 auto;
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--primary, #2563eb);
+    white-space: nowrap;
+}
+
+body.dark-theme .ox-next-action-cta {
+    color: #93c5fd;
+}
+
+@media (max-width: 480px) {
+    .ox-next-action-btn {
+        gap: 7px;
+        padding: 8px 11px;
+        font-size: 0.82rem;
+    }
+
+    .ox-next-action-badge {
+        display: none;
+    }
+}
+
+/* Desktop-only Keyboard Shortcuts trigger & modal */
+.ox-desktop-only-btn {
+    font-weight: 800;
+    font-size: 0.88rem;
+}
+
+@media (max-width: 960px) {
+    .ox-desktop-only-btn {
+        display: none;
+    }
+}
+
+.ox-shortcuts-panel {
+    width: min(560px, calc(100vw - 24px));
+    max-width: 560px;
+    text-align: left;
+}
+
+.ox-shortcuts-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin: 14px 0 18px;
+}
+
+.ox-shortcut-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 12px;
+    border-radius: 11px;
+    background: var(--surface-2, rgba(241, 245, 249, 0.78));
+    border: 1px solid var(--border-subtle, rgba(15, 23, 42, 0.08));
+    font-size: 0.88rem;
+    color: var(--text-main);
+}
+
+body.dark-theme .ox-shortcut-row {
+    background: rgba(30, 41, 59, 0.76);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+.ox-kbd-wrap {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+.ox-kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 26px;
+    padding: 0 7px;
+    border-radius: 7px;
+    font-family: 'Inter', ui-monospace, monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+    background: #ffffff;
+    color: #0f172a;
+    border: 1px solid rgba(15, 23, 42, 0.18);
+    box-shadow: 0 2px 0 rgba(15, 23, 42, 0.14);
+}
+
+body.dark-theme .ox-kbd {
+    background: #0f172a;
+    color: #f8fafc;
+    border-color: rgba(255, 255, 255, 0.22);
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+/* Mobile Grammar Visual SVG full-width fit (no awkward half-box clipping at 390px) */
+@media (max-width: 680px) {
+    .ga-visual-card {
+        padding: 12px 10px;
+    }
+
+    .ga-visual-svg {
+        min-width: 0;
+        width: 100%;
+        max-width: 100%;
+        height: auto;
+    }
+}
+
+
+
+
+

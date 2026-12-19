@@ -15,8 +15,8 @@
     padding: 12px;
 }
 
-.ga-exam-modal-panel .wi-header,
-.ga-peek-panel .wi-header {
+.ga-exam-modal-panel .wi-header:not([hidden]),
+.ga-peek-panel .wi-header:not([hidden]) {
     display: flex !important;
     flex-direction: row !important;
     flex-wrap: nowrap !important;
@@ -2156,9 +2156,9 @@ body.dark-theme .speak-retry-hint { color: #fcd34d; }
         padding: 0 !important;
     }
 
-    body.in-focus-session:has(#app-screen.active) .app-center-col,
-    body.in-focus-session:has(#quiz-screen.active) .app-center-col,
-    body.in-focus-session:has(#grammar-academy-screen.active #grammar-drill-view:not([hidden])) .app-center-col {
+    body.in-focus-session:has(#app-screen.active) .app-center-col:not([hidden]),
+    body.in-focus-session:has(#quiz-screen.active) .app-center-col:not([hidden]),
+    body.in-focus-session:has(#grammar-academy-screen.active #grammar-drill-view:not([hidden])) .app-center-col:not([hidden]) {
         height: 100% !important;
         min-height: 0 !important;
         overflow: hidden !important;
@@ -2168,8 +2168,8 @@ body.dark-theme .speak-retry-hint { color: #fcd34d; }
         align-items: center !important;
     }
 
-    #app-screen.active,
-    #quiz-screen.active {
+    #app-screen.active:not([hidden]),
+    #quiz-screen.active:not([hidden]) {
         flex: 1 1 0;
         min-height: 0 !important;
         height: 100% !important;
@@ -2809,7 +2809,7 @@ body.dark-theme .dict-sticky-toolbar {
         gap: 6px !important;
     }
 
-    .ga-study-toc-rail .ga-study-audio-controls {
+    .ga-study-toc-rail .ga-study-audio-controls:not([hidden]) {
         display: flex !important;
         flex-wrap: nowrap !important;
         overflow-x: auto;
@@ -2831,7 +2831,7 @@ body.dark-theme .dict-sticky-toolbar {
     }
 
     /* Single-row sleek Study 3-Tab Pill Strip */
-    .ga-study-tabs {
+    .ga-study-tabs:not([hidden]) {
         display: flex !important;
         flex-wrap: nowrap !important;
         overflow-x: auto !important;
@@ -2924,7 +2924,7 @@ body.dark-theme .dict-sticky-toolbar {
     }
 
     /* Fix <select id="ga-mixed-scope"> overflow + crisp 2-col quick action buttons */
-    .ga-hero-bento {
+    .ga-hero-bento:not([hidden]) {
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 8px !important;
@@ -2933,7 +2933,7 @@ body.dark-theme .dict-sticky-toolbar {
         box-sizing: border-box !important;
     }
 
-    .ga-mixed-control {
+    .ga-mixed-control:not([hidden]) {
         display: contents !important;
     }
 
@@ -2983,7 +2983,7 @@ body.dark-theme .dict-sticky-toolbar {
         height: 60px !important;
     }
 
-    .ga-hero-stats {
+    .ga-hero-stats:not([hidden]) {
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px !important;
@@ -2992,7 +2992,7 @@ body.dark-theme .dict-sticky-toolbar {
     }
 
     /* Single-row horizontal swipeable Phase Tabs (no 3-row clutter) */
-    .ga-phase-tabs {
+    .ga-phase-tabs:not([hidden]) {
         display: flex !important;
         flex-wrap: nowrap !important;
         overflow-x: auto !important;
@@ -3084,7 +3084,7 @@ body.dark-theme .dict-sticky-toolbar {
         min-width: 0 !important;
     }
 
-    .ga-lesson-top {
+    .ga-lesson-top:not([hidden]) {
         display: flex !important;
         flex-wrap: nowrap !important;
         align-items: center !important;
@@ -3133,7 +3133,7 @@ body.dark-theme .dict-sticky-toolbar {
         overflow: hidden;
     }
 
-    .ga-lesson-foot {
+    .ga-lesson-foot:not([hidden]) {
         display: flex !important;
         align-items: center !important;
         justify-content: space-between !important;
@@ -3161,7 +3161,7 @@ body.dark-theme .dict-sticky-toolbar {
         padding: 8px 10px 6px !important;
     }
 
-    .ga-focus-topbar-inner {
+    .ga-focus-topbar-inner:not([hidden]) {
         display: flex !important;
         flex-wrap: nowrap !important;
         align-items: center !important;
@@ -3177,7 +3177,7 @@ body.dark-theme .dict-sticky-toolbar {
         flex: 0 0 auto !important;
     }
 
-    .ga-topbar-right {
+    .ga-topbar-right:not([hidden]) {
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
@@ -3256,7 +3256,7 @@ body.dark-theme .dict-sticky-toolbar {
     }
 
     /* Static unobstructed footer on mobile (sticky topbar already has ✍️ ทำโจทย์ always reachable!) */
-    .ga-study-footer {
+    .ga-study-footer:not([hidden]) {
         position: static !important;
         display: flex !important;
         flex-wrap: wrap !important;
@@ -3367,7 +3367,7 @@ body.dark-theme .dict-sticky-toolbar {
         overflow-wrap: anywhere !important;
     }
 
-    .ga-drill-actions {
+    .ga-drill-actions:not([hidden]) {
         width: 100% !important;
         display: flex !important;
         flex-direction: column !important;
@@ -3429,7 +3429,7 @@ body.dark-theme .dict-sticky-toolbar {
         gap: 7px !important;
     }
 
-    .ga-exam-modal-foot {
+    .ga-exam-modal-foot:not([hidden]) {
         display: grid !important;
         grid-template-columns: 1fr 1.65fr !important;
         gap: 8px !important;
@@ -3481,4 +3481,9 @@ body.dark-theme .dict-sticky-toolbar {
     .mic-pulse-ring {
         animation: none !important;
     }
+}
+
+/* Global [hidden] Attribute Armor — prevents any display utility from showing hidden nodes */
+[hidden] {
+    display: none !important;
 }

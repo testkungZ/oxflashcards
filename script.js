@@ -314,7 +314,7 @@ document.addEventListener('DOMContentLoaded', () => {
           cardEl.style.setProperty('--ox-tilt-x', `${(-ny * 4.2).toFixed(2)}deg`);
           cardEl.style.setProperty('--ox-tilt-y', `${(nx * 4.8).toFixed(2)}deg`);
         });
-      });
+      }, { passive: true });
       cardEl.addEventListener('pointerleave', reset);
       cardEl.addEventListener('pointerdown', reset);
     }
@@ -1144,10 +1144,17 @@ document.addEventListener('DOMContentLoaded', () => {
       try { return navigator.vibrate(pattern); } catch (_) { return false; }
     }
   };
+  const _sfxLastPlayedAt = Object.create(null);
+  const SFX_DEFAULT_COOLDOWN_MS = 60;
   Object.keys(SOUND_CATEGORY).forEach((name) => {
     const orig = SoundFX[name];
     if (typeof orig !== 'function') return;
     SoundFX[name] = function (...args) {
+      if (recordAudioSessionActive) return;
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      const cooldown = name === 'typing' ? 45 : SFX_DEFAULT_COOLDOWN_MS;
+      if (_sfxLastPlayedAt[name] && now - _sfxLastPlayedAt[name] < cooldown) return;
+      _sfxLastPlayedAt[name] = now;
       const cat = SOUND_CATEGORY[name];
       if (HAPTIC_FOR_SOUND[name] !== undefined) OxHaptics.fire(HAPTIC_FOR_SOUND[name]);
       if (soundCats[cat] === false) return;
@@ -1222,7 +1229,23 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     // Debounced batch write for frequent non-critical telemetry (flushed on 250ms, pagehide, hidden)
     setBatched(key, value) {
-      this._pending.set(key, { val: value });
+      this._pending.set(key, { val: value, raw: false });
+      if (this._timer) return;
+      this._timer = setTimeout(() => this.flush(), 250);
+    },
+    setRaw(key, rawValue) {
+      if (this._pending.has(key)) this._pending.delete(key);
+      try {
+        const str = String(rawValue);
+        if (this._cache.get(key) === str) return;
+        localStorage.setItem(key, str);
+        this._cache.set(key, str);
+      } catch (e) {
+        console.warn('Unable to save raw value to localStorage', e);
+      }
+    },
+    setRawBatched(key, rawValue) {
+      this._pending.set(key, { val: String(rawValue), raw: true });
       if (this._timer) return;
       this._timer = setTimeout(() => this.flush(), 250);
     },
@@ -1234,7 +1257,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!this._pending.size) return;
       const entries = Array.from(this._pending.entries());
       this._pending.clear();
-      entries.forEach(([key, entry]) => this.set(key, entry.val));
+      entries.forEach(([key, entry]) => {
+        if (entry && entry.raw) this.setRaw(key, entry.val);
+        else this.set(key, entry.val);
+      });
     },
     remove(key) {
       if (key === STORAGE.status) wordStatusVersion++;
@@ -1694,7 +1720,7 @@ document.addEventListener('DOMContentLoaded', () => {
       sizeUpdatedAt: prefsMeta.sizeUpdatedAt || 0,
       accentUpdatedAt: prefsMeta.accentUpdatedAt || 0
     });
-    try { localStorage.setItem(STORAGE.accent, preferredAccent); } catch (_) { }
+    storage.setRawBatched(STORAGE.accent, preferredAccent);
   }
   const AUDIO_URL_CACHE_KEY = 'ox3k_audio_url_cache_v1';
   const AUDIO_URL_CACHE_MAX = 400;
@@ -1720,7 +1746,7 @@ document.addEventListener('DOMContentLoaded', () => {
         for (const [k, v] of map.entries()) {
           if (typeof v === 'string' && v) entries.push([k, v]);
         }
-        localStorage.setItem(AUDIO_URL_CACHE_KEY, JSON.stringify(entries.slice(-AUDIO_URL_CACHE_MAX)));
+        storage.setBatched(AUDIO_URL_CACHE_KEY, entries.slice(-AUDIO_URL_CACHE_MAX));
       } catch (_) { }
     };
     return {
@@ -1788,8 +1814,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const clamped = Number.isFinite(n) ? Math.min(1.15, Math.max(0.75, n)) : 1;
     speechRateScale = Number(clamped.toFixed(2));
     if (persist) {
-      try { localStorage.setItem(SPEECH_RATE_STORAGE_KEY, String(speechRateScale)); } catch (_) { }
-      storage.set('ox3k_speech_rate', speechRateScale);
+      storage.setRawBatched(SPEECH_RATE_STORAGE_KEY, String(speechRateScale));
+      storage.setBatched('ox3k_speech_rate', speechRateScale);
     }
     syncSpeechRateUI();
     return speechRateScale;
@@ -2955,6 +2981,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  let OxNavHistory = null;
+
   function showScreen(name) {
     OxSpeechRec.stop(true);
     const prevScreen = currentScreen;
@@ -2975,6 +3003,20 @@ document.addEventListener('DOMContentLoaded', () => {
       if (typeof closeGrammarExamModal === 'function') closeGrammarExamModal();
       safeCancelSpeech();
       stopActiveAudioPlayback();
+    }
+    if (prevScreen === 'quiz' && name !== 'quiz') {
+      if (typeof stopBlitzTimers === 'function') stopBlitzTimers();
+      safeCancelSpeech();
+      stopActiveAudioPlayback();
+      OxConfetti.stop();
+    }
+    if ((prevScreen === 'lesson' || prevScreen === 'app') && name !== prevScreen) {
+      safeCancelSpeech();
+      stopActiveAudioPlayback();
+      document.querySelectorAll('.lesson-word-hint-popover:not([hidden])').forEach((pop) => {
+        /** @type {HTMLElement} */ (pop).hidden = true;
+      });
+      document.querySelectorAll('.hint-word-btn.is-active').forEach((b) => b.classList.remove('is-active'));
     }
     const prevCat = typeof navCategoryForScreen === 'function' ? navCategoryForScreen(prevScreen) : 'learn';
     const nextCat = typeof navCategoryForScreen === 'function' ? navCategoryForScreen(name) : 'learn';
@@ -3002,6 +3044,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (name === 'welcome') renderWelcome();
     if (typeof onScreenShownHook === 'function') onScreenShownHook(name);
+    if (OxNavHistory && OxNavHistory.pushScreen) {
+      OxNavHistory.pushScreen(name);
+    }
+    if (typeof window.__oxShowSwUpdateToastIfPending === 'function') {
+      window.__oxShowSwUpdateToastIfPending();
+    }
+    if ((name === 'learn' || name === 'welcome') && typeof window.__oxRefreshNextActionStrip === 'function') {
+      window.__oxRefreshNextActionStrip();
+    }
   }
 
   /* =========================================================
@@ -3989,7 +4040,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 targetCard.style.boxShadow = '';
             }
         }
-    });
+    }, { passive: true });
 
     function resetSwipeVisuals() {
         flashcard.classList.remove('is-swiping-known', 'is-swiping-review');
@@ -4230,35 +4281,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }).join('');
     }
 
-    function wordListItem(key, status, highlightQ = '') {
+    function buildWordItemDrawerHtml(key, status) {
         const idx = keyToIndex.get(key);
         if (idx === undefined) return '';
         const w = wordsData[idx];
         const curStatus = wordStatus[key] || status || 'unseen';
-        const lvl = getWordMasteryLevel(key);
-        const m = wordMastery[key];
-        const days = m && m.intervalDays ? m.intervalDays : 0;
-        const lvlBadge = lvl === 'mastered'
-            ? `ชำนาญ${days ? ` · ${days}d` : ''}`
-            : lvl === 'learning'
-                ? `กำลังจำ${days ? ` · ${days}d` : ''}`
-                : lvl === 'review' ? 'ต้องซ้ำ' : 'ใหม่';
-        const cat = catOf(w);
-        const starred = isBookmarked(key);
-
         const safeKey = escapeHtml(key);
         const safeWord = escapeHtml(w.word);
-        const dispWord = highlightQ ? OxFuzzy.highlightMatch(w.word, highlightQ) : safeWord;
-        const dispTrans = highlightQ ? OxFuzzy.highlightMatch(w.translation, highlightQ) : escapeHtml(w.translation);
-        const cefrHtml = w.cefr ? `<span class="cefr-badge ${OxCefr.getClass(w.cefr)}">${escapeHtml(w.cefr)}</span>` : '';
-        const regHtml = w.register ? `<span class="card-register-badge is-compact">${escapeHtml(w.register)}</span>` : '';
-        const tipBadge = w.usageTip ? `<span class="wid-has-tip-badge" title="มีเคล็ดลับการใช้ที่คนไทยมักสับสน">💡 เคล็ดลับ</span>` : '';
-        const safePhonetic = escapeHtml(w.phonetic || '');
-        const safePhoneticUK = escapeHtml(w.phoneticUK || '');
         const safeSyllables = escapeHtml(w.syllables || '');
         const safePattern = escapeHtml(w.grammarPattern || '');
         const safeRoot = escapeHtml(w.rootBreakdown || '');
-        const safePos = escapeHtml(w.partOfSpeech || 'word');
         const safeDef = escapeHtml(w.definition || '');
         const safeEx = escapeHtml(w.example || '');
         const safeExTh = escapeHtml(w.exampleTranslation || '');
@@ -4284,12 +4316,77 @@ document.addEventListener('DOMContentLoaded', () => {
             safeRoot ? `<div class="wid-meta-row"><span class="wid-meta-label">รากศัพท์:</span><span class="lex-root-badge">${safeRoot}</span></div>` : ''
         ].filter(Boolean).join('');
 
+        return `${safeSyllables ? `<div class="wid-syllable-line"><span>แบ่งพยางค์:</span> <code>${safeSyllables}</code></div>` : ''}
+        ${safeDef ? `<div class="wid-def"><b>ความหมาย:</b> ${safeDef}</div>` : ''}
+        ${safeEx ? `
+        <div class="wid-example">
+            <span>"${safeEx}"</span>
+            <button type="button" class="glass-btn-icon small word-item-speak-btn speak-btn" data-speak-example="${safeEx}" title="ฟังตัวอย่าง" aria-label="ฟังตัวอย่างประโยค" style="width: 26px; height: 26px;">
+                <svg class="speak-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+                <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+            </button>
+        </div>
+        ${safeExTh ? `<div class="wid-example-th">"${safeExTh}"</div>` : ''}
+        ` : ''}
+        ${safeEx2 ? `
+        <div class="wid-example wid-example-extra">
+            <span>"${safeEx2}"</span>
+            <button type="button" class="glass-btn-icon small word-item-speak-btn speak-btn" data-speak-example="${safeEx2}" title="ฟังตัวอย่างเพิ่มเติม" aria-label="ฟังตัวอย่างเพิ่มเติม" style="width: 24px; height: 24px;">
+                <svg class="speak-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+                <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+            </button>
+        </div>
+        ${safeEx2Th ? `<div class="wid-example-th">"${safeEx2Th}"</div>` : ''}
+        ` : ''}
+        ${metaRowsHtml ? `<div class="wid-meta-group">${metaRowsHtml}</div>` : ''}
+        ${safeTip ? `<div class="wid-tip-box"><b>💡 เคล็ดลับจำง่าย:</b> ${safeTip}</div>` : ''}
+        <div class="wid-actions">
+            <button type="button" class="wid-action-btn ${curStatus === 'known' ? 'is-active-known' : ''}" data-set-status-key="${safeKey}" data-set-status="known">✓ จำได้แล้ว</button>
+            <button type="button" class="wid-action-btn ${curStatus === 'review' ? 'is-active-review' : ''}" data-set-status-key="${safeKey}" data-set-status="review">↻ ต้องทบทวน</button>
+            <button type="button" class="wid-action-btn speak-btn" data-speak-slow="${safeWord}">0.7x ฟังช้า</button>
+            <button type="button" class="wid-action-btn" data-inspect-key="${safeKey}">🔍 การ์ดเต็ม</button>
+        </div>`;
+    }
+
+    function wordListItem(key, status, highlightQ = '') {
+        const idx = keyToIndex.get(key);
+        if (idx === undefined) return '';
+        const w = wordsData[idx];
+        const curStatus = wordStatus[key] || status || 'unseen';
+        const lvl = getWordMasteryLevel(key);
+        const m = wordMastery[key];
+        const days = m && m.intervalDays ? m.intervalDays : 0;
+        const lvlBadge = lvl === 'mastered'
+            ? `ชำนาญ${days ? ` · ${days}d` : ''}`
+            : lvl === 'learning'
+                ? `กำลังจำ${days ? ` · ${days}d` : ''}`
+                : lvl === 'review' ? 'ต้องซ้ำ' : 'ใหม่';
+        const cat = catOf(w);
+        const starred = isBookmarked(key);
+
+        const safeKey = escapeHtml(key);
+        const safeWord = escapeHtml(w.word);
+        const dispWord = highlightQ ? OxFuzzy.highlightMatch(w.word, highlightQ) : safeWord;
+        const dispTrans = highlightQ ? OxFuzzy.highlightMatch(w.translation, highlightQ) : escapeHtml(w.translation);
+        const cefrHtml = w.cefr ? `<span class="cefr-badge ${OxCefr.getClass(w.cefr)}">${escapeHtml(w.cefr)}</span>` : '';
+        const regHtml = w.register ? `<span class="card-register-badge is-compact">${escapeHtml(w.register)}</span>` : '';
+        const tipBadge = w.usageTip ? `<span class="wid-has-tip-badge" title="มีเคล็ดลับการใช้ที่คนไทยมักสับสน">💡 เคล็ดลับ</span>` : '';
+        const safePhonetic = escapeHtml(w.phonetic || '');
+        const safePhoneticUK = escapeHtml(w.phoneticUK || '');
+        const safePos = escapeHtml(w.partOfSpeech || 'word');
+
         return `<li class="word-item ${curStatus}" data-word-key="${safeKey}">
       <div class="word-item-row">
         <div class="word-item-left">
           <span class="status-dot dot-${lvl}"></span>
           <button type="button" class="word-item-speak-btn speak-btn" data-speak-word="${safeWord}" title="ฟังเสียงอ่าน" aria-label="ฟังเสียงอ่าน">
-            <svg class="speak-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="speak-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
               <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
             </svg>
@@ -4316,44 +4413,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <span class="word-item-expand-arrow" style="opacity: 0.5; font-size: 0.8rem;">▾</span>
         </div>
       </div>
-      <div class="word-item-drawer">
-        ${safeSyllables ? `<div class="wid-syllable-line"><span>แบ่งพยางค์:</span> <code>${safeSyllables}</code></div>` : ''}
-        ${safeDef ? `<div class="wid-def"><b>ความหมาย:</b> ${safeDef}</div>` : ''}
-        ${safeEx ? `
-        <div class="wid-example">
-            <span>"${safeEx}"</span>
-            <button type="button" class="glass-btn-icon small word-item-speak-btn speak-btn" data-speak-example="${safeEx}" title="ฟังตัวอย่าง" aria-label="ฟังตัวอย่างประโยค" style="width: 26px; height: 26px;">
-                <svg class="speak-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-                </svg>
-                <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
-            </button>
-        </div>
-        ${safeExTh ? `<div class="wid-example-th">"${safeExTh}"</div>` : ''}
-        ` : ''}
-        ${safeEx2 ? `
-        <div class="wid-example wid-example-extra">
-            <span>"${safeEx2}"</span>
-            <button type="button" class="glass-btn-icon small word-item-speak-btn speak-btn" data-speak-example="${safeEx2}" title="ฟังตัวอย่างเพิ่มเติม" aria-label="ฟังตัวอย่างเพิ่มเติม" style="width: 24px; height: 24px;">
-                <svg class="speak-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-                </svg>
-                <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
-            </button>
-        </div>
-        ${safeEx2Th ? `<div class="wid-example-th">"${safeEx2Th}"</div>` : ''}
-        ` : ''}
-        ${metaRowsHtml ? `<div class="wid-meta-group">${metaRowsHtml}</div>` : ''}
-        ${safeTip ? `<div class="wid-tip-box"><b>💡 เคล็ดลับจำง่าย:</b> ${safeTip}</div>` : ''}
-        <div class="wid-actions">
-            <button type="button" class="wid-action-btn ${curStatus === 'known' ? 'is-active-known' : ''}" data-set-status-key="${safeKey}" data-set-status="known">✓ จำได้แล้ว</button>
-            <button type="button" class="wid-action-btn ${curStatus === 'review' ? 'is-active-review' : ''}" data-set-status-key="${safeKey}" data-set-status="review">↻ ต้องทบทวน</button>
-            <button type="button" class="wid-action-btn speak-btn" data-speak-slow="${safeWord}">0.7x ฟังช้า</button>
-            <button type="button" class="wid-action-btn" data-inspect-key="${safeKey}">🔍 การ์ดเต็ม</button>
-        </div>
-      </div>
+      <div class="word-item-drawer" data-drawer-pending="1"></div>
     </li>`;
     }
 
@@ -4736,7 +4796,12 @@ document.addEventListener('DOMContentLoaded', () => {
           <span class="trend-label">${escapeHtml(label)}</span>
         </div>`;
             }).join('')
-            : `<div class="empty-state big"><span class="empty-icon">${ICON_SVG.layers}</span><p>ยังไม่มีข้อมูลรอบการเล่น</p><small>เล่นให้จบ 1 รอบ กราฟจะแสดงที่นี่</small></div>`;
+            : oxEmptyStateHtml({
+              kind: 'chart',
+              title: 'ยังไม่มีข้อมูลรอบการเล่น',
+              subtitle: 'เล่นให้จบสัก 1 รอบ แล้วกราฟพัฒนาการของคุณจะเริ่มแสดงที่นี่ทันที!',
+              extraClass: 'empty-state big'
+            });
 
         // Mini category bars
         $('dash-mini-cats').innerHTML = stats.map((s) => `
@@ -5170,11 +5235,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderSessionList() {
         if (!sessions.length) {
-            sessionListEl.innerHTML = `<div class="empty-state big">
-        <span class="empty-icon">${ICON_SVG.book}</span>
-        <p>ยังไม่มีประวัติการเรียน</p>
-        <small>เล่นให้จบ 1 รอบ แล้วผลจะถูกบันทึกไว้ที่นี่</small>
-      </div>`;
+            sessionListEl.innerHTML = oxEmptyStateHtml({
+              kind: 'book',
+              title: 'ยังไม่มีประวัติการเรียน',
+              subtitle: 'เริ่มฝึกให้จบ 1 รอบแรก แล้วสรุปผลทุกเซสชันจะถูกเก็บไว้อย่างเป็นระเบียบที่นี่',
+              extraClass: 'empty-state big'
+            });
             return;
         }
         sessionListEl.innerHTML = sessions.map((s, idx) => {
@@ -5786,11 +5852,13 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             if (Object.keys(catStats).length === 0) {
-                analysisList.innerHTML = `<div class="empty-state big" style="grid-column: 1 / -1;">
-          <span class="empty-icon">${ICON_SVG.target}</span>
-          <p>ยังไม่มีข้อมูลวิเคราะห์</p>
-          <span class="muted small">ทำแบบทดสอบให้มากขึ้น เพื่อดูความก้าวหน้าในแต่ละหมวดหมู่</span>
-        </div>`;
+                analysisList.innerHTML = oxEmptyStateHtml({
+                  kind: 'target',
+                  title: 'ยังไม่มีข้อมูลวิเคราะห์จุดแข็ง–จุดอ่อน',
+                  subtitle: 'ลองทำแบบทดสอบเพิ่มอีกนิด แล้วระบบจะช่วยสรุปหมวดที่ควรเน้นให้ทันที',
+                  extraClass: 'empty-state big',
+                  styleAttr: 'grid-column: 1 / -1;'
+                });
             } else {
                 // วิเคราะห์จุดอ่อน/จุดแข็ง
                 const catArray = Object.keys(catStats).map(c => {
@@ -6062,11 +6130,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const chartEl = document.getElementById('quiz-trend-chart');
         if (chartEl) {
             if (quizHistory.length === 0) {
-                chartEl.innerHTML = `<div class="empty-state big" style="grid-column: 1 / -1;">
-          <span class="empty-icon">${ICON_SVG.layers}</span>
-          <p>ไม่มีข้อมูลกราฟ</p>
-          <span class="muted small">เริ่มทำแบบทดสอบครั้งแรก เพื่อสร้างกราฟสถิติของคุณ</span>
-        </div>`;
+                chartEl.innerHTML = oxEmptyStateHtml({
+                  kind: 'chart',
+                  title: 'ยังไม่มีข้อมูลกราฟคะแนน Quiz',
+                  subtitle: 'ลองทำแบบทดสอบครั้งแรก แล้วดูพัฒนาการความแม่นยำของคุณได้ที่นี่เลย!',
+                  extraClass: 'empty-state big',
+                  styleAttr: 'grid-column: 1 / -1;'
+                });
             } else {
                 const recent = quizHistory.slice(0, 10).reverse();
                 chartEl.innerHTML = '';
@@ -6110,6 +6180,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let quizFeedbackShownAt = 0;
     let blitzTimerInterval = null;
     let blitzAutoAdvanceTimer = null;
+    let quizAutoAdvanceTimer = null;
 
     function stopBlitzTimers() {
         if (blitzTimerInterval) {
@@ -6119,6 +6190,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (blitzAutoAdvanceTimer) {
             clearTimeout(blitzAutoAdvanceTimer);
             blitzAutoAdvanceTimer = null;
+        }
+        if (quizAutoAdvanceTimer) {
+            clearTimeout(quizAutoAdvanceTimer);
+            quizAutoAdvanceTimer = null;
         }
     }
 
@@ -8340,7 +8415,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (fbCombo && !fbCombo.hidden) OxMotion.springPop(fbCombo);
             if (nextBtn) setTimeout(() => nextBtn.focus({ preventScroll: true }), 180);
         } else {
-            setTimeout(advanceQuizQuestion, 1400);
+            if (quizAutoAdvanceTimer) clearTimeout(quizAutoAdvanceTimer);
+            quizAutoAdvanceTimer = setTimeout(advanceQuizQuestion, 1400);
         }
     }
 
@@ -8809,6 +8885,14 @@ document.addEventListener('DOMContentLoaded', () => {
             if (row) {
                 row.classList.toggle('is-expanded');
                 const expanded = row.classList.contains('is-expanded');
+                if (expanded) {
+                    const drawer = row.querySelector('.word-item-drawer[data-drawer-pending="1"]');
+                    const wk = row instanceof HTMLElement ? (row.dataset.wordKey || '') : '';
+                    if (drawer && wk) {
+                        drawer.innerHTML = buildWordItemDrawerHtml(wk, wordStatus[wk] || 'unseen');
+                        drawer.removeAttribute('data-drawer-pending');
+                    }
+                }
                 SoundFX.drawer(expanded);
                 const arrow = row.querySelector('.word-item-expand-arrow');
                 if (arrow) arrow.textContent = expanded ? '▴' : '▾';
@@ -9769,7 +9853,7 @@ document.addEventListener('DOMContentLoaded', () => {
         saveStore(patch) {
             try {
                 const next = { ...this.readStore(), ...patch };
-                localStorage.setItem(STORAGE.fbConfig, JSON.stringify(next));
+                storage.set(STORAGE.fbConfig, next);
                 return next;
             } catch (_) {
                 return {};
@@ -12471,6 +12555,91 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    let learnCurrentNodeId = '';
+
+    function buildLearnUnitTrackHtml(unit, unitIndex, secNum, activeNodeId) {
+        const { upper, lower } = pickUnitMascotSlots(unit, secNum);
+        const upperDelay = ((unitIndex * 0.73) % 3.1).toFixed(2);
+        const lowerDelay = (((unitIndex * 0.73) + 1.45) % 3.1).toFixed(2);
+        const upperMascotHtml = `<button type="button" class="unit-mascot slot-upper side-right scene-${escapeHtml(upper.sceneId)} cast-${escapeHtml(upper.castId)}" data-unit-mascot="${escapeHtml(unit.id)}" data-cast-id="${escapeHtml(upper.castId)}" data-scene-id="${escapeHtml(upper.sceneId)}" style="--ox-phase-delay: -${upperDelay}s" title="แตะ ${escapeHtml(upper.name)} เพื่อรับกำลังใจ" aria-label="แตะมาสคอต ${escapeHtml(upper.name)} เพื่อรับกำลังใจ">${renderPathMascotScene(upper.castId, upper.sceneId, 'right')}</button>`;
+        const lowerMascotHtml = unit.nodes.length >= 6
+            ? `<button type="button" class="unit-mascot slot-lower side-left scene-${escapeHtml(lower.sceneId)} cast-${escapeHtml(lower.castId)}" data-unit-mascot="${escapeHtml(unit.id)}" data-cast-id="${escapeHtml(lower.castId)}" data-scene-id="${escapeHtml(lower.sceneId)}" style="--ox-phase-delay: -${lowerDelay}s" title="แตะ ${escapeHtml(lower.name)} เพื่อรับกำลังใจ" aria-label="แตะมาสคอต ${escapeHtml(lower.name)} เพื่อรับกำลังใจ">${renderPathMascotScene(lower.castId, lower.sceneId, 'left')}</button>`
+            : '';
+
+        const nodesHtml = unit.nodes.map((node, nIdx) => {
+            const offsetX = PATH_CURVE_OFFSETS[nIdx % PATH_CURVE_OFFSETS.length];
+            const nodeUnlocked = isNodeUnlocked(node, unit);
+
+            if (node.kind === 'chest') {
+                const claimed = learnState.claimedChests.includes(node.id);
+                const cls = claimed ? 'is-claimed' : (nodeUnlocked ? 'is-current' : 'is-locked');
+                const bubble = (nodeUnlocked && !claimed) ? `<div class="node-start-bubble">เปิดหีบ!</div>` : '';
+                return `
+            <div class="path-node-wrap" style="--offset-x: ${offsetX};">
+              ${bubble}
+              <button type="button" class="path-node-btn node-chest ${cls}" data-chest-id="${escapeHtml(node.id)}" data-unlocked="${nodeUnlocked ? '1' : '0'}" title="${escapeHtml(node.label)}" aria-label="${escapeHtml(node.label)}">
+                ${NODE_ICONS.chest}
+              </button>
+              <div class="path-node-caption">${claimed ? 'รับแล้ว' : 'หีบ +30 XP'}</div>
+            </div>`;
+            }
+
+            const doneInfo = learnState.completedStages[node.id];
+            const totalRounds = getStageTotalRounds(node);
+            const doneRounds = getStageDoneRounds(node.id);
+            const isDone = doneRounds >= totalRounds;
+            const isLegendary = !!(isDone && doneInfo && doneInfo.legendary);
+            const isCurrent = Boolean(activeNodeId && node.id === activeNodeId);
+
+            const stateCls = isDone
+                ? (isLegendary ? 'is-done is-legendary' : 'is-done')
+                : (nodeUnlocked ? (isCurrent ? 'is-current' : (doneRounds > 0 ? 'is-in-progress' : '')) : 'is-locked');
+            const iconSvg = isDone ? NODE_ICONS.done : (NODE_ICONS[node.nodeType] || NODE_ICONS.lesson);
+            const crownHtml = isLegendary ? `<span class="path-node-crown ox-emoji" aria-hidden="true">👑</span>` : '';
+            const bubbleHtml = isCurrent ? `<div class="node-start-bubble">${doneRounds > 0 ? 'ไปต่อเลย' : 'เริ่มเลย'}</div>` : '';
+            const showRing = nodeUnlocked && !isDone && (isCurrent || doneRounds > 0);
+            const ringHtml = showRing ? renderStageProgressRingSvg(doneRounds, totalRounds) : '';
+            const baseCap = node.nodeType === 'boss' ? 'บอส' : (node.nodeType === 'audio' ? 'ฝึกฟัง' : (node.nodeType === 'review' ? 'ทบทวน' : node.label));
+            const capText = (nodeUnlocked && !isDone && totalRounds > 1) ? `${baseCap} (${doneRounds}/${totalRounds})` : baseCap;
+
+            return `
+          <div class="path-node-wrap" style="--offset-x: ${offsetX};">
+            ${bubbleHtml}
+            <div class="path-node-slot palette-${unit.palette}">
+              ${ringHtml}
+              <button type="button" class="path-node-btn palette-${unit.palette} ${stateCls}"
+                data-stage-id="${escapeHtml(node.id)}"
+                data-unlocked="${nodeUnlocked ? '1' : '0'}"
+                data-rounds="${doneRounds}/${totalRounds}"
+                aria-label="${escapeHtml(node.label)} (${doneRounds}/${totalRounds})">
+                ${iconSvg}
+                ${crownHtml}
+              </button>
+            </div>
+            <div class="path-node-caption">${escapeHtml(capText)}</div>
+          </div>`;
+        }).join('');
+
+        return `${upperMascotHtml}${lowerMascotHtml}${nodesHtml}`;
+    }
+
+    function hydrateLearnUnitElement(articleEl) {
+        if (!(articleEl instanceof HTMLElement) || !articleEl.classList.contains('is-deferred')) return false;
+        const unitId = articleEl.dataset.unitId || '';
+        const unit = OxCurriculum.unitById.get(unitId);
+        if (!unit) return false;
+        const unitIndex = Number(articleEl.dataset.unitIdx) || 0;
+        const secNum = { A1: 1, A2: 2, B1: 3, B2: 4 }[unit.cefr] || 1;
+        const track = articleEl.querySelector('.unit-path-track');
+        if (track) {
+            track.classList.remove('is-deferred-placeholder');
+            track.innerHTML = buildLearnUnitTrackHtml(unit, unitIndex, secNum, learnCurrentNodeId);
+        }
+        articleEl.classList.remove('is-deferred');
+        scheduleUnitPathTrails();
+        return true;
+    }
+
     function renderLearnPath(force = false) {
         if (!learnUnitsContainer) return;
         const sec = learnState.activeSection || 'A1';
@@ -12486,9 +12655,10 @@ document.addEventListener('DOMContentLoaded', () => {
         let secReviewCount = 0;
         let secStagesDone = 0;
         let secStagesTotal = 0;
-        let currentNodeFound = false;
+        let activeUnitIndex = 0;
+        let currentNodeId = '';
 
-        units.forEach(u => {
+        units.forEach((u, uIdx) => {
             secWordsTotal += u.wordIndices.length;
             u.wordIndices.forEach(idx => {
                 const st = wordStatus[keyOf(wordsData[idx])];
@@ -12498,10 +12668,18 @@ document.addEventListener('DOMContentLoaded', () => {
             u.nodes.forEach(n => {
                 if (n.kind === 'stage') {
                     secStagesTotal++;
-                    if (isStagePassedFull(n.id)) secStagesDone++;
+                    const doneRounds = getStageDoneRounds(n.id);
+                    const totalRounds = getStageTotalRounds(n);
+                    const isDone = doneRounds >= totalRounds;
+                    if (isDone) secStagesDone++;
+                    else if (!currentNodeId && isNodeUnlocked(n, u)) {
+                        currentNodeId = n.id;
+                        activeUnitIndex = uIdx;
+                    }
                 }
             });
         });
+        learnCurrentNodeId = currentNodeId;
 
         const totalReviewCount = Object.values(wordStatus).filter(v => v === 'review').length;
         const secPct = calcAccuratePct(secKnownCount, secWordsTotal);
@@ -12542,81 +12720,25 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         lastRenderedPathSig = sig;
 
+        // Progressive Unit Window: eagerly render active unit ±1..+1 (up to 3 units), defer distant units until scroll/click
+        const eagerStart = Math.max(0, activeUnitIndex - 1);
+        const eagerEnd = Math.min(units.length - 1, activeUnitIndex + 1);
         const secNum = { A1: 1, A2: 2, B1: 3, B2: 4 }[sec] || 1;
         const html = units.map((unit, unitIndex) => {
             const unlocked = isUnitUnlocked(unit);
-            const { upper, lower } = pickUnitMascotSlots(unit, secNum);
-            const upperDelay = ((unitIndex * 0.73) % 3.1).toFixed(2);
-            const lowerDelay = (((unitIndex * 0.73) + 1.45) % 3.1).toFixed(2);
-            const upperMascotHtml = `<button type="button" class="unit-mascot slot-upper side-right scene-${escapeHtml(upper.sceneId)} cast-${escapeHtml(upper.castId)}" data-unit-mascot="${escapeHtml(unit.id)}" data-cast-id="${escapeHtml(upper.castId)}" data-scene-id="${escapeHtml(upper.sceneId)}" style="--ox-phase-delay: -${upperDelay}s" title="แตะ ${escapeHtml(upper.name)} เพื่อรับกำลังใจ" aria-label="แตะมาสคอต ${escapeHtml(upper.name)} เพื่อรับกำลังใจ">${renderPathMascotScene(upper.castId, upper.sceneId, 'right')}</button>`;
-            const lowerMascotHtml = unit.nodes.length >= 6
-                ? `<button type="button" class="unit-mascot slot-lower side-left scene-${escapeHtml(lower.sceneId)} cast-${escapeHtml(lower.castId)}" data-unit-mascot="${escapeHtml(unit.id)}" data-cast-id="${escapeHtml(lower.castId)}" data-scene-id="${escapeHtml(lower.sceneId)}" style="--ox-phase-delay: -${lowerDelay}s" title="แตะ ${escapeHtml(lower.name)} เพื่อรับกำลังใจ" aria-label="แตะมาสคอต ${escapeHtml(lower.name)} เพื่อรับกำลังใจ">${renderPathMascotScene(lower.castId, lower.sceneId, 'left')}</button>`
-                : '';
-
-            const nodesHtml = unit.nodes.map((node, nIdx) => {
-                const offsetX = PATH_CURVE_OFFSETS[nIdx % PATH_CURVE_OFFSETS.length];
-                const nodeUnlocked = isNodeUnlocked(node, unit);
-
-                if (node.kind === 'chest') {
-                    const claimed = learnState.claimedChests.includes(node.id);
-                    const cls = claimed ? 'is-claimed' : (nodeUnlocked ? 'is-current' : 'is-locked');
-                    const bubble = (nodeUnlocked && !claimed) ? `<div class="node-start-bubble">เปิดหีบ!</div>` : '';
-                    return `
-            <div class="path-node-wrap" style="--offset-x: ${offsetX};">
-              ${bubble}
-              <button type="button" class="path-node-btn node-chest ${cls}" data-chest-id="${escapeHtml(node.id)}" data-unlocked="${nodeUnlocked ? '1' : '0'}" title="${escapeHtml(node.label)}" aria-label="${escapeHtml(node.label)}">
-                ${NODE_ICONS.chest}
-              </button>
-              <div class="path-node-caption">${claimed ? 'รับแล้ว' : 'หีบ +30 XP'}</div>
-            </div>`;
-                }
-
-                const doneInfo = learnState.completedStages[node.id];
-                const totalRounds = getStageTotalRounds(node);
-                const doneRounds = getStageDoneRounds(node.id);
-                const isDone = doneRounds >= totalRounds;
-                const isLegendary = !!(isDone && doneInfo && doneInfo.legendary);
-                const isCurrent = nodeUnlocked && !isDone && !currentNodeFound;
-                if (isCurrent) currentNodeFound = true;
-
-                const stateCls = isDone
-                    ? (isLegendary ? 'is-done is-legendary' : 'is-done')
-                    : (nodeUnlocked ? (isCurrent ? 'is-current' : (doneRounds > 0 ? 'is-in-progress' : '')) : 'is-locked');
-                const iconSvg = isDone ? NODE_ICONS.done : (NODE_ICONS[node.nodeType] || NODE_ICONS.lesson);
-                const crownHtml = isLegendary ? `<span class="path-node-crown ox-emoji" aria-hidden="true">👑</span>` : '';
-                const bubbleHtml = isCurrent ? `<div class="node-start-bubble">${doneRounds > 0 ? 'ไปต่อเลย' : 'เริ่มเลย'}</div>` : '';
-                const showRing = nodeUnlocked && !isDone && (isCurrent || doneRounds > 0);
-                const ringHtml = showRing ? renderStageProgressRingSvg(doneRounds, totalRounds) : '';
-                const baseCap = node.nodeType === 'boss' ? 'บอส' : (node.nodeType === 'audio' ? 'ฝึกฟัง' : (node.nodeType === 'review' ? 'ทบทวน' : node.label));
-                const capText = (nodeUnlocked && !isDone && totalRounds > 1) ? `${baseCap} (${doneRounds}/${totalRounds})` : baseCap;
-
-                return `
-          <div class="path-node-wrap" style="--offset-x: ${offsetX};">
-            ${bubbleHtml}
-            <div class="path-node-slot palette-${unit.palette}">
-              ${ringHtml}
-              <button type="button" class="path-node-btn palette-${unit.palette} ${stateCls}"
-                data-stage-id="${escapeHtml(node.id)}"
-                data-unlocked="${nodeUnlocked ? '1' : '0'}"
-                data-rounds="${doneRounds}/${totalRounds}"
-                aria-label="${escapeHtml(node.label)} (${doneRounds}/${totalRounds})">
-                ${iconSvg}
-                ${crownHtml}
-              </button>
-            </div>
-            <div class="path-node-caption">${escapeHtml(capText)}</div>
-          </div>`;
-            }).join('');
-
+            const isEager = unitIndex >= eagerStart && unitIndex <= eagerEnd;
             const jumpBtn = !unlocked
                 ? `<button type="button" class="btn-unit-jump" data-jump-unit="${escapeHtml(unit.id)}">ข้ามหน่วย</button>`
                 : '';
             const unitKnown = unit.wordIndices.filter(idx => wordStatus[keyOf(wordsData[idx])] === 'known').length;
             const unitPct = calcAccuratePct(unitKnown, unit.wordIndices.length);
             const storyCompleted = Array.isArray(learnState.completedStories) && learnState.completedStories.includes(unit.id);
+            const trackInner = isEager
+                ? buildLearnUnitTrackHtml(unit, unitIndex, secNum, currentNodeId)
+                : `<button type="button" class="ox-unit-expand-btn" data-hydrate-unit="${escapeHtml(unit.id)}">เปิดดูด่านในหน่วยนี้ (${unit.nodes.length} ด่าน) ▾</button>`;
 
             return `
-        <article class="unit-block" data-unit-id="${escapeHtml(unit.id)}">
+        <article class="unit-block${isEager ? '' : ' is-deferred'}" data-unit-id="${escapeHtml(unit.id)}" data-unit-idx="${unitIndex}">
           <header class="unit-banner palette-${unit.palette} ${unlocked ? '' : 'is-locked'}">
             <div class="unit-banner-info">
               <span class="unit-banner-eyebrow">ส่วนที่ ${secNum}, หน่วยที่ ${unit.unitNumber}</span>
@@ -12636,10 +12758,8 @@ document.addEventListener('DOMContentLoaded', () => {
               </button>
             </div>
           </header>
-          <div class="unit-path-track">
-            ${upperMascotHtml}
-            ${lowerMascotHtml}
-            ${nodesHtml}
+          <div class="unit-path-track${isEager ? '' : ' is-deferred-placeholder'}">
+            ${trackInner}
           </div>
         </article>`;
         }).join('');
@@ -13161,6 +13281,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const unitEl = learnUnitsContainer?.querySelector(`.unit-block[data-unit-id="${CSS.escape(targetId)}"]`);
         if (unitEl) {
+            hydrateLearnUnitElement(unitEl);
             unitEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
             SoundFX.nav();
         }
@@ -13261,6 +13382,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     learnUnitsContainer?.addEventListener('click', (e) => {
         if (!(e.target instanceof Element)) return;
+        const hydrateBtn = e.target.closest('[data-hydrate-unit]');
+        if (hydrateBtn instanceof HTMLElement) {
+            const art = hydrateBtn.closest('.unit-block');
+            if (art) {
+                hydrateLearnUnitElement(art);
+                SoundFX.tick();
+            }
+            return;
+        }
         const stBtn = e.target.closest('[data-story-unit]');
         if (stBtn instanceof HTMLElement) {
             openUnitGuidebook(stBtn.dataset.storyUnit, { focusStory: true });
@@ -19754,7 +19884,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function saveGrammarPrefs(patch) {
     try {
       const next = { ...loadGrammarPrefs(), ...patch };
-      localStorage.setItem(GRAMMAR_PREFS_KEY, JSON.stringify(next));
+      storage.setBatched(GRAMMAR_PREFS_KEY, next);
     } catch (_) { }
   }
   const _initGaPrefs = loadGrammarPrefs();
@@ -20947,6 +21077,22 @@ document.addEventListener('DOMContentLoaded', () => {
     if (learnHost._floatJumpObserver) {
       learnHost._floatJumpObserver.disconnect();
     }
+    if (learnHost._hydrateObserver) {
+      learnHost._hydrateObserver.disconnect();
+    }
+
+    const deferredUnits = learnUnitsContainer.querySelectorAll('.unit-block.is-deferred');
+    if (deferredUnits.length) {
+      const hydObs = new IntersectionObserver((entries) => {
+        for (const en of entries) {
+          if (!en.isIntersecting) continue;
+          hydrateLearnUnitElement(en.target);
+          hydObs.unobserve(en.target);
+        }
+      }, { rootMargin: '220px 0px', threshold: 0 });
+      deferredUnits.forEach(u => hydObs.observe(u));
+      learnHost._hydrateObserver = hydObs;
+    }
 
     const fltJumpBtn = $('btn-learn-float-jump');
     const curNodeEl = learnUnitsContainer.querySelector('.path-node-btn.is-current');
@@ -21189,9 +21335,65 @@ document.addEventListener('DOMContentLoaded', () => {
   if (typeof onGoogleUiRefreshHook === 'function') onGoogleUiRefreshHook(OxGoogleSync._state);
 
   if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && window.location && window.location.protocol !== 'file:') {
+    let swUpdateToastShown = false;
+    const isBusyFocusOrExam = () => {
+      if (FOCUS_SCREENS.has(currentScreen)) return true;
+      if (currentScreen === 'grammar-academy' && typeof gaState !== 'undefined' && (gaState.subView === 'drill' || gaState.subView === 'study')) return true;
+      return false;
+    };
+    const showSwUpdateToast = (reg) => {
+      if (swUpdateToastShown) return;
+      if (isBusyFocusOrExam()) {
+        /** @type {any} */ (window).__oxPendingSwUpdateReg = reg || true;
+        return;
+      }
+      swUpdateToastShown = true;
+      /** @type {any} */ (window).__oxPendingSwUpdateReg = null;
+      const stack = $('toast-stack');
+      if (!stack) return;
+      const item = document.createElement('div');
+      item.className = 'toast-item is-info ox-sw-update-toast';
+      item.setAttribute('role', 'status');
+      item.innerHTML = `<span class="toast-item-icon" aria-hidden="true">✨</span><span class="toast-item-msg">มีเวอร์ชันใหม่พร้อมแล้ว — แตะเพื่อรีเฟรช</span><button type="button" class="ox-sw-update-btn">รีเฟรช</button>`;
+      const refreshNow = () => {
+        try {
+          if (reg && reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+        } catch (_) { }
+        window.location.reload();
+      };
+      const btn = item.querySelector('.ox-sw-update-btn');
+      btn?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        refreshNow();
+      });
+      item.addEventListener('click', refreshNow);
+      stack.appendChild(item);
+    };
+    /** @type {any} */ (window).__oxShowSwUpdateToastIfPending = () => {
+      const pending = /** @type {any} */ (window).__oxPendingSwUpdateReg;
+      if (pending && !isBusyFocusOrExam()) {
+        showSwUpdateToast(pending === true ? null : pending);
+      }
+    };
     const registerOxSw = () => {
       try {
-        navigator.serviceWorker.register('./service-worker.js').catch(() => { });
+        const hadController = !!navigator.serviceWorker.controller;
+        navigator.serviceWorker.register('./service-worker.js').then((reg) => {
+          if (!reg) return;
+          if (reg.waiting && hadController) showSwUpdateToast(reg);
+          reg.addEventListener('updatefound', () => {
+            const installing = reg.installing;
+            if (!installing) return;
+            installing.addEventListener('statechange', () => {
+              if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                showSwUpdateToast(reg);
+              }
+            });
+          });
+        }).catch(() => { });
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (hadController) showSwUpdateToast(null);
+        });
       } catch (_) { }
     };
     if (document.readyState === 'complete') {
@@ -21449,6 +21651,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function formatGrammarRichText(raw) {
     let html = escapeHtml(String(raw || ''));
     html = html
+      .replace(/&lt;b&gt;([\s\S]*?)&lt;\/b&gt;/gi, '<strong>$1</strong>')
       .replace(/~~([^~]+)~~/g, '<del class="ga-del">$1</del>')
       .replace(/`([^`]+)`/g, '<code class="ga-code">$1</code>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
@@ -22006,6 +22209,260 @@ document.addEventListener('DOMContentLoaded', () => {
           <text x="510" y="64" text-anchor="middle" class="ga-svg-sub">The report which was written by Anna</text>
           <text x="510" y="88" text-anchor="middle" class="ga-svg-accent-txt">→ The report written by Anna</text>
         </svg>`
+      },
+      g02: {
+        caption: 'แยกนามนับได้ vs นับไม่ได้ให้ขาด + ตาราง Pronoun 5 ช่องที่ใช้จริงทุกวัน',
+        svg: `<svg class="ga-visual-svg" viewBox="0 0 680 156" role="img" aria-label="Countable vs Uncountable Nouns and 5 Pronoun Forms">
+          <rect x="12" y="14" width="320" height="62" rx="12" class="ga-svg-box is-tint"/>
+          <text x="172" y="36" text-anchor="middle" class="ga-svg-lbl">Countable (นับได้: a / -s)</text>
+          <text x="172" y="56" text-anchor="middle" class="ga-svg-sub">a book → two books · many / a few</text>
+          <rect x="348" y="14" width="320" height="62" rx="12" class="ga-svg-box is-accent"/>
+          <text x="508" y="36" text-anchor="middle" class="ga-svg-lbl">Uncountable (ห้ามเติม a / -s!)</text>
+          <text x="508" y="56" text-anchor="middle" class="ga-svg-sub">information · advice · luggage · much / a little</text>
+          <rect x="12" y="90" width="124" height="52" rx="10" class="ga-svg-box"/><text x="74" y="112" text-anchor="middle" class="ga-svg-lbl">Subject</text><text x="74" y="130" text-anchor="middle" class="ga-svg-sub">I / she / they</text>
+          <rect x="145" y="90" width="124" height="52" rx="10" class="ga-svg-box"/><text x="207" y="112" text-anchor="middle" class="ga-svg-lbl">Object</text><text x="207" y="130" text-anchor="middle" class="ga-svg-sub">me / her / them</text>
+          <rect x="278" y="90" width="124" height="52" rx="10" class="ga-svg-box is-tint"/><text x="340" y="112" text-anchor="middle" class="ga-svg-lbl">Poss. Adj + N</text><text x="340" y="130" text-anchor="middle" class="ga-svg-sub">my / her + bag</text>
+          <rect x="411" y="90" width="124" height="52" rx="10" class="ga-svg-box is-accent"/><text x="473" y="112" text-anchor="middle" class="ga-svg-lbl">Poss. Pron</text><text x="473" y="130" text-anchor="middle" class="ga-svg-sub">mine / hers (ไม่มี N)</text>
+          <rect x="544" y="90" width="124" height="52" rx="10" class="ga-svg-box"/><text x="606" y="112" text-anchor="middle" class="ga-svg-lbl">Reflexive</text><text x="606" y="130" text-anchor="middle" class="ga-svg-sub">myself / herself</text>
+        </svg>`
+      },
+      g05: {
+        caption: 'ผังตัดสินใจเลือกคำนำหน้านาม (Articles Decision Tree): a / an / the / Ø (ไม่ใส่)',
+        svg: `<svg class="ga-visual-svg" viewBox="0 0 680 154" role="img" aria-label="Articles Decision Tree a an the zero">
+          <rect x="220" y="12" width="240" height="36" rx="18" class="ga-svg-box is-accent"/>
+          <text x="340" y="35" text-anchor="middle" class="ga-svg-lbl">ผู้พูด-ผู้ฟังรู้เจาะจงไหมว่าอันไหน?</text>
+          <path d="M265 48 L155 78" class="ga-svg-arrow" marker-end="url(#gaArrow)"/>
+          <path d="M415 48 L515 78" class="ga-svg-arrow" marker-end="url(#gaArrow)"/>
+          <rect x="14" y="82" width="250" height="58" rx="12" class="ga-svg-box is-accent"/>
+          <text x="139" y="105" text-anchor="middle" class="ga-svg-accent-txt">ใช่ (เจาะจง / มีสิ่งเดียว) → THE</text>
+          <text x="139" y="126" text-anchor="middle" class="ga-svg-sub">the sun · the book you lent me</text>
+          <rect x="282" y="82" width="188" height="58" rx="12" class="ga-svg-box is-tint"/>
+          <text x="376" y="105" text-anchor="middle" class="ga-svg-lbl">ไม่เจาะจง (เอกพจน์)</text>
+          <text x="376" y="126" text-anchor="middle" class="ga-svg-sub">a (เสียงพยัญชนะ) / an (เสียงสระ)</text>
+          <rect x="484" y="82" width="184" height="58" rx="12" class="ga-svg-box"/>
+          <text x="576" y="105" text-anchor="middle" class="ga-svg-lbl">ทั่วไป (พหูพจน์/นับไม่ได้)</text>
+          <text x="576" y="126" text-anchor="middle" class="ga-svg-sub">Ø ไม่ใส่ · Dogs / Water</text>
+        </svg>`
+      },
+      g06: {
+        caption: 'แยกหน้าที่ 3 กริยาหลักของภาษาอังกฤษ: Verb to Be · Do · Have (ห้ามลืม Be หน้า Adj!)',
+        svg: `<svg class="ga-visual-svg" viewBox="0 0 680 140" role="img" aria-label="Verb to Be Do Have Blueprint">
+          <rect x="14" y="16" width="206" height="108" rx="12" class="ga-svg-box is-accent"/>
+          <text x="117" y="40" text-anchor="middle" class="ga-svg-accent-txt">BE (is / am / are / was)</text>
+          <text x="117" y="62" text-anchor="middle" class="ga-svg-lbl">ตามด้วย Adj / Noun / สถานที่</text>
+          <text x="117" y="84" text-anchor="middle" class="ga-svg-sub">She is happy. (ห้าม She happy!)</text>
+          <text x="117" y="106" text-anchor="middle" class="ga-svg-sub">หรือ + V-ing (กำลังทำ) / V3 (ถูกทำ)</text>
+          <rect x="237" y="16" width="206" height="108" rx="12" class="ga-svg-box is-tint"/>
+          <text x="340" y="40" text-anchor="middle" class="ga-svg-lbl">DO (do / does / did)</text>
+          <text x="340" y="62" text-anchor="middle" class="ga-svg-lbl">ช่วยตั้งคำถาม &amp; ปฏิเสธ + V1</text>
+          <text x="340" y="84" text-anchor="middle" class="ga-svg-sub">Does he work? / Didn't go</text>
+          <text x="340" y="106" text-anchor="middle" class="ga-svg-sub">หลัง do/does/did กริยาคืนรูป V1!</text>
+          <rect x="460" y="16" width="206" height="108" rx="12" class="ga-svg-box"/>
+          <text x="563" y="40" text-anchor="middle" class="ga-svg-lbl">HAVE (have / has / had)</text>
+          <text x="563" y="62" text-anchor="middle" class="ga-svg-lbl">แปลว่า "มี" หรือช่วย Perfect</text>
+          <text x="563" y="84" text-anchor="middle" class="ga-svg-sub">I have a car. / She has time.</text>
+          <text x="563" y="106" text-anchor="middle" class="ga-svg-sub">have/has + V3 (เสร็จแล้ว/เคย)</text>
+        </svg>`
+      },
+      g09: {
+        caption: 'กฎประธาน–กริยาสอดคล้อง (Subject–Verb Agreement): ระวัง 3 กับดักออกสอบบ่อยที่สุด',
+        svg: `<svg class="ga-visual-svg" viewBox="0 0 680 136" role="img" aria-label="Subject Verb Agreement Rules">
+          <rect x="14" y="16" width="206" height="104" rx="12" class="ga-svg-box is-tint"/>
+          <text x="117" y="40" text-anchor="middle" class="ga-svg-lbl">1. เอกพจน์เสมอ (V เติม -s)</text>
+          <text x="117" y="62" text-anchor="middle" class="ga-svg-sub">Each / Every / Everyone</text>
+          <text x="117" y="82" text-anchor="middle" class="ga-svg-sub">The number of + N พหูพจน์</text>
+          <text x="117" y="104" text-anchor="middle" class="ga-svg-accent-txt">→ is / has / works</text>
+          <rect x="237" y="16" width="206" height="104" rx="12" class="ga-svg-box is-accent"/>
+          <text x="340" y="40" text-anchor="middle" class="ga-svg-lbl">2. ยึดประธานตัวหน้า</text>
+          <text x="340" y="62" text-anchor="middle" class="ga-svg-sub">S1 + with / along with + S2</text>
+          <text x="340" y="82" text-anchor="middle" class="ga-svg-sub">as well as / together with</text>
+          <text x="340" y="104" text-anchor="middle" class="ga-svg-accent-txt">→ ผันกริยาตาม S1 เท่านั้น!</text>
+          <rect x="460" y="16" width="206" height="104" rx="12" class="ga-svg-box"/>
+          <text x="563" y="40" text-anchor="middle" class="ga-svg-lbl">3. ยึดประธานตัวใกล้กริยา</text>
+          <text x="563" y="62" text-anchor="middle" class="ga-svg-sub">Either A or B / Neither A nor B</text>
+          <text x="563" y="82" text-anchor="middle" class="ga-svg-sub">Not only A but also B</text>
+          <text x="563" y="104" text-anchor="middle" class="ga-svg-accent-txt">→ ผันกริยาตาม B (ตัวใกล้)!</text>
+        </svg>`
+      },
+      g17: {
+        caption: 'สเกลความมั่นใจ/ข้อบังคับของ Modal Verbs (+ V1) และ Modal Perfect (+ have V3 ย้อนอดีต)',
+        svg: `<svg class="ga-visual-svg" viewBox="0 0 680 146" role="img" aria-label="Modal Verbs Scale and Modal Perfect">
+          <line x1="34" y1="54" x2="646" y2="54" class="ga-svg-line"/>
+          <circle cx="96" cy="54" r="7" class="ga-svg-dot"/><text x="96" y="34" text-anchor="middle" class="ga-svg-lbl">might / may</text><text x="96" y="76" text-anchor="middle" class="ga-svg-sub">30–50% อาจจะ</text>
+          <circle cx="256" cy="54" r="7" class="ga-svg-dot"/><text x="256" y="34" text-anchor="middle" class="ga-svg-lbl">can / could</text><text x="256" y="76" text-anchor="middle" class="ga-svg-sub">ความสามารถ / ขอสุภาพ</text>
+          <circle cx="426" cy="54" r="8" class="ga-svg-dot is-now"/><text x="426" y="34" text-anchor="middle" class="ga-svg-lbl">should / ought to</text><text x="426" y="76" text-anchor="middle" class="ga-svg-sub">75% ควรจะ (แนะนำ)</text>
+          <circle cx="586" cy="54" r="9" class="ga-svg-dot is-now"/><text x="586" y="34" text-anchor="middle" class="ga-svg-accent-txt">must / have to</text><text x="586" y="76" text-anchor="middle" class="ga-svg-sub">95–100% ต้อง / แน่ๆ</text>
+          <rect x="20" y="92" width="640" height="42" rx="12" class="ga-svg-box is-tint"/>
+          <text x="340" y="110" text-anchor="middle" class="ga-svg-lbl">Modal Perfect (มองย้อนอดีต): Modal + have + V3</text>
+          <text x="340" y="126" text-anchor="middle" class="ga-svg-sub">should have done (น่าจะทำแต่ไม่ได้ทำ) · must have been (คงจะ...แน่ๆ) · can't have been (เป็นไปไม่ได้เลย)</text>
+        </svg>`
+      },
+      g18: {
+        caption: 'Gerund (V-ing) vs Infinitive (to V1) · คู่กริยาที่เปลี่ยนความหมาย + Causative (ให้คนอื่นทำ)',
+        svg: `<svg class="ga-visual-svg" viewBox="0 0 680 150" role="img" aria-label="Gerund vs Infinitive and Causative">
+          <rect x="12" y="14" width="210" height="82" rx="12" class="ga-svg-box is-tint"/>
+          <text x="117" y="37" text-anchor="middle" class="ga-svg-lbl">ตามด้วย V-ing (Gerund)</text>
+          <text x="117" y="58" text-anchor="middle" class="ga-svg-sub">enjoy · avoid · finish · mind</text>
+          <text x="117" y="78" text-anchor="middle" class="ga-svg-accent-txt">บุพบท (in/on/of/to*) + V-ing</text>
+          <rect x="235" y="14" width="210" height="82" rx="12" class="ga-svg-box is-accent"/>
+          <text x="340" y="37" text-anchor="middle" class="ga-svg-lbl">ตามด้วย to + V1 (Inf.)</text>
+          <text x="340" y="58" text-anchor="middle" class="ga-svg-sub">want · decide · plan · promise</text>
+          <text x="340" y="78" text-anchor="middle" class="ga-svg-accent-txt">Adj (easy/happy) + to V1</text>
+          <rect x="458" y="14" width="210" height="82" rx="12" class="ga-svg-box"/>
+          <text x="563" y="37" text-anchor="middle" class="ga-svg-lbl">stop / remember เปลี่ยนความหมาย</text>
+          <text x="563" y="58" text-anchor="middle" class="ga-svg-sub">stop smoking = เลิกสูบ</text>
+          <text x="563" y="78" text-anchor="middle" class="ga-svg-sub">stop to smoke = แวะเพื่อสูบ</text>
+          <rect x="12" y="106" width="656" height="34" rx="10" class="ga-svg-box is-tint"/>
+          <text x="340" y="128" text-anchor="middle" class="ga-svg-lbl">Causative: make/let/have + คน + V1  |  get + คน + to V1  |  have/get + สิ่งของ + V3 (get my hair cut)</text>
+        </svg>`
+      },
+      g21: {
+        caption: 'บันไดการเปรียบเทียบ 3 ขั้น + คู่ขนาน (The more..., the more...)',
+        svg: `<svg class="ga-visual-svg" viewBox="0 0 680 144" role="img" aria-label="Comparison Degrees Ladder">
+          <rect x="14" y="54" width="196" height="72" rx="12" class="ga-svg-box"/>
+          <text x="112" y="78" text-anchor="middle" class="ga-svg-lbl">1. ขั้นเท่ากัน (Equal)</text>
+          <text x="112" y="98" text-anchor="middle" class="ga-svg-accent-txt">as + Adj/Adv + as</text>
+          <text x="112" y="116" text-anchor="middle" class="ga-svg-sub">as tall as · not as fast as</text>
+          <rect x="242" y="34" width="196" height="92" rx="12" class="ga-svg-box is-tint"/>
+          <text x="340" y="58" text-anchor="middle" class="ga-svg-lbl">2. ขั้นกว่า (Comparative)</text>
+          <text x="340" y="80" text-anchor="middle" class="ga-svg-accent-txt">-er / more ... than</text>
+          <text x="340" y="100" text-anchor="middle" class="ga-svg-sub">faster than · more useful than</text>
+          <text x="340" y="118" text-anchor="middle" class="ga-svg-sub">ห้ามซ้อน! (✕ more faster)</text>
+          <rect x="470" y="14" width="196" height="112" rx="12" class="ga-svg-box is-accent"/>
+          <text x="568" y="38" text-anchor="middle" class="ga-svg-lbl">3. ขั้นสูงสุด (Superlative)</text>
+          <text x="568" y="60" text-anchor="middle" class="ga-svg-accent-txt">the -est / the most ...</text>
+          <text x="568" y="80" text-anchor="middle" class="ga-svg-sub">the fastest · the most helpful</text>
+          <text x="568" y="100" text-anchor="middle" class="ga-svg-sub">ยิ่ง...ยิ่ง...: The more...,</text>
+          <text x="568" y="118" text-anchor="middle" class="ga-svg-sub">the better...</text>
+        </svg>`
+      },
+      g22: {
+        caption: 'แยก It vs There ให้ขาด และสูตรตอบคล้อยตาม So (เห็นด้วยบอกเล่า) / Neither (เห็นด้วยปฏิเสธ)',
+        svg: `<svg class="ga-visual-svg" viewBox="0 0 680 144" role="img" aria-label="Dummy Subjects It There and So Neither">
+          <rect x="14" y="14" width="318" height="58" rx="12" class="ga-svg-box is-tint"/>
+          <text x="173" y="37" text-anchor="middle" class="ga-svg-lbl">IT (บอกเวลา / อากาศ / ความรู้สึก)</text>
+          <text x="173" y="57" text-anchor="middle" class="ga-svg-sub">It is raining. · It is important to rest.</text>
+          <rect x="348" y="14" width="318" height="58" rx="12" class="ga-svg-box is-accent"/>
+          <text x="507" y="37" text-anchor="middle" class="ga-svg-lbl">THERE is / are (แปลว่า "มีอยู่")</text>
+          <text x="507" y="57" text-anchor="middle" class="ga-svg-sub">There is a cafe. · There are two buses. (✕ Have 2 buses)</text>
+          <rect x="14" y="84" width="318" height="48" rx="12" class="ga-svg-box"/>
+          <text x="173" y="104" text-anchor="middle" class="ga-svg-lbl">คล้อยตามบอกเล่า (+): So + Aux + S</text>
+          <text x="173" y="122" text-anchor="middle" class="ga-svg-accent-txt">"I love tea." → "So do I." (= Me too)</text>
+          <rect x="348" y="84" width="318" height="48" rx="12" class="ga-svg-box"/>
+          <text x="507" y="104" text-anchor="middle" class="ga-svg-lbl">คล้อยตามปฏิเสธ (−): Neither + Aux + S</text>
+          <text x="507" y="122" text-anchor="middle" class="ga-svg-accent-txt">"I can't swim." → "Neither can I."</text>
+        </svg>`
+      },
+      g23: {
+        caption: 'กับดัก Indirect Questions: คำถามซ้อนสุภาพต้องเรียงแบบประโยคบอกเล่า (S + V) ห้ามกลับตำแหน่ง!',
+        svg: `<svg class="ga-visual-svg" viewBox="0 0 680 132" role="img" aria-label="Direct to Indirect Question Order">
+          <rect x="18" y="14" width="286" height="44" rx="10" class="ga-svg-box"/>
+          <text x="161" y="33" text-anchor="middle" class="ga-svg-lbl">Direct Question (ถามตรง)</text>
+          <text x="161" y="50" text-anchor="middle" class="ga-svg-sub">Where is the BTS station?</text>
+          <path d="M312 36 L362 36" class="ga-svg-arrow" marker-end="url(#gaArrow)"/>
+          <rect x="372" y="14" width="290" height="44" rx="10" class="ga-svg-box is-accent"/>
+          <text x="517" y="33" text-anchor="middle" class="ga-svg-accent-txt">Indirect Question (สุภาพ: เรียง S + V!)</text>
+          <text x="517" y="50" text-anchor="middle" class="ga-svg-lbl">Could you tell me where the station is?</text>
+          <rect x="18" y="72" width="312" height="46" rx="10" class="ga-svg-box is-tint"/>
+          <text x="174" y="92" text-anchor="middle" class="ga-svg-lbl">Yes/No Question → เชื่อมด้วย if / whether</text>
+          <text x="174" y="110" text-anchor="middle" class="ga-svg-sub">Do you know if she lives here? (ตัด does ทิ้ง!)</text>
+          <rect x="350" y="72" width="312" height="46" rx="10" class="ga-svg-box"/>
+          <text x="506" y="92" text-anchor="middle" class="ga-svg-lbl">คำอุทาน: What + (a/an) + Adj + N! vs How + Adj!</text>
+          <text x="506" y="110" text-anchor="middle" class="ga-svg-sub">What a great idea! · How amazing!</text>
+        </svg>`
+      },
+      g26: {
+        caption: 'Unreal Past (Wish / If only / would rather / It’s time): ถอย Tense 1 ขั้นเมื่อพูดถึงสิ่งที่ไม่จริง',
+        svg: `<svg class="ga-visual-svg" viewBox="0 0 680 132" role="img" aria-label="Unreal Past Wish and If Only">
+          <rect x="14" y="16" width="206" height="100" rx="12" class="ga-svg-box is-tint"/>
+          <text x="117" y="39" text-anchor="middle" class="ga-svg-lbl">1. อยากให้ตอนนี้เปลี่ยน</text>
+          <text x="117" y="61" text-anchor="middle" class="ga-svg-accent-txt">wish + S + V2 / were</text>
+          <text x="117" y="83" text-anchor="middle" class="ga-svg-sub">I wish I spoke French.</text>
+          <text x="117" y="102" text-anchor="middle" class="ga-svg-sub">I wish I were taller.</text>
+          <rect x="237" y="16" width="206" height="100" rx="12" class="ga-svg-box is-accent"/>
+          <text x="340" y="39" text-anchor="middle" class="ga-svg-lbl">2. เสียดายอดีตที่ผ่านมา</text>
+          <text x="340" y="61" text-anchor="middle" class="ga-svg-accent-txt">wish + S + had + V3</text>
+          <text x="340" y="83" text-anchor="middle" class="ga-svg-sub">I wish I had studied</text>
+          <text x="340" y="102" text-anchor="middle" class="ga-svg-sub">harder for the test.</text>
+          <rect x="460" y="16" width="206" height="100" rx="12" class="ga-svg-box"/>
+          <text x="563" y="39" text-anchor="middle" class="ga-svg-lbl">3. รำคาญ / ถึงเวลาแล้ว</text>
+          <text x="563" y="61" text-anchor="middle" class="ga-svg-accent-txt">wish + would / It's time + V2</text>
+          <text x="563" y="83" text-anchor="middle" class="ga-svg-sub">I wish it would stop raining.</text>
+          <text x="563" y="102" text-anchor="middle" class="ga-svg-sub">It's high time we left.</text>
+        </svg>`
+      },
+      g27: {
+        caption: 'Relative Clauses: เลือกตัวเชื่อมให้ถูกคน/สิ่งของ/เจ้าของ และจำกฎ ", which" ห้ามใช้ that หลังคอมมา!',
+        svg: `<svg class="ga-visual-svg" viewBox="0 0 680 144" role="img" aria-label="Relative Clauses Selector">
+          <rect x="12" y="14" width="124" height="58" rx="10" class="ga-svg-box is-tint"/><text x="74" y="38" text-anchor="middle" class="ga-svg-lbl">who / whom</text><text x="74" y="58" text-anchor="middle" class="ga-svg-sub">คน (S / O)</text>
+          <rect x="145" y="14" width="124" height="58" rx="10" class="ga-svg-box is-tint"/><text x="207" y="38" text-anchor="middle" class="ga-svg-lbl">which</text><text x="207" y="58" text-anchor="middle" class="ga-svg-sub">สิ่งของ / สัตว์</text>
+          <rect x="278" y="14" width="124" height="58" rx="10" class="ga-svg-box is-accent"/><text x="340" y="38" text-anchor="middle" class="ga-svg-lbl">whose + N</text><text x="340" y="58" text-anchor="middle" class="ga-svg-sub">แสดงความเป็นเจ้าของ</text>
+          <rect x="411" y="14" width="124" height="58" rx="10" class="ga-svg-box"/><text x="473" y="38" text-anchor="middle" class="ga-svg-lbl">where / when</text><text x="473" y="58" text-anchor="middle" class="ga-svg-sub">สถานที่ / เวลา</text>
+          <rect x="544" y="14" width="124" height="58" rx="10" class="ga-svg-box"/><text x="606" y="38" text-anchor="middle" class="ga-svg-lbl">that</text><text x="606" y="58" text-anchor="middle" class="ga-svg-sub">แทน who/which</text>
+          <rect x="12" y="84" width="320" height="48" rx="12" class="ga-svg-box"/>
+          <text x="172" y="104" text-anchor="middle" class="ga-svg-lbl">Defining (เจาะจง · ไม่มีคอมมา)</text>
+          <text x="172" y="122" text-anchor="middle" class="ga-svg-sub">The app that helps me learn English</text>
+          <rect x="348" y="84" width="320" height="48" rx="12" class="ga-svg-box is-accent"/>
+          <text x="508" y="104" text-anchor="middle" class="ga-svg-accent-txt">Non-defining (ขยายเพิ่ม · มี , ... ,)</text>
+          <text x="508" y="122" text-anchor="middle" class="ga-svg-sub">Bangkok, which is vibrant, ... (✕ ห้ามใช้ , that!)</text>
+        </svg>`
+      },
+      g28: {
+        caption: 'Reported Speech (Tense Backshift): เมื่อกริยานำเป็นอดีต (said / told) ถอย Tense ลง 1 ขั้น + เปลี่ยนคำเวลา',
+        svg: `<svg class="ga-visual-svg" viewBox="0 0 680 144" role="img" aria-label="Reported Speech Tense Backshift">
+          <rect x="16" y="14" width="190" height="32" rx="8" class="ga-svg-box"/><text x="111" y="35" text-anchor="middle" class="ga-svg-lbl">Direct: Present (V1 / is)</text>
+          <path d="M214 30 L262 30" class="ga-svg-arrow" marker-end="url(#gaArrow)"/>
+          <rect x="270" y="14" width="194" height="32" rx="8" class="ga-svg-box is-tint"/><text x="367" y="35" text-anchor="middle" class="ga-svg-lbl">Reported: Past (V2 / was)</text>
+          <rect x="480" y="14" width="184" height="114" rx="12" class="ga-svg-box is-accent"/>
+          <text x="572" y="38" text-anchor="middle" class="ga-svg-lbl">คำบอกเวลาเปลี่ยนตาม</text>
+          <text x="572" y="60" text-anchor="middle" class="ga-svg-sub">now → then</text>
+          <text x="572" y="80" text-anchor="middle" class="ga-svg-sub">today → that day</text>
+          <text x="572" y="100" text-anchor="middle" class="ga-svg-sub">tomorrow → the next day</text>
+          <text x="572" y="118" text-anchor="middle" class="ga-svg-sub">here → there</text>
+          <rect x="16" y="55" width="190" height="32" rx="8" class="ga-svg-box"/><text x="111" y="76" text-anchor="middle" class="ga-svg-lbl">Direct: Past (V2) / Perf.</text>
+          <path d="M214 71 L262 71" class="ga-svg-arrow" marker-end="url(#gaArrow)"/>
+          <rect x="270" y="55" width="194" height="32" rx="8" class="ga-svg-box is-tint"/><text x="367" y="76" text-anchor="middle" class="ga-svg-lbl">Reported: had + V3</text>
+          <rect x="16" y="96" width="190" height="32" rx="8" class="ga-svg-box"/><text x="111" y="117" text-anchor="middle" class="ga-svg-lbl">Direct: will / can / may</text>
+          <path d="M214 112 L262 112" class="ga-svg-arrow" marker-end="url(#gaArrow)"/>
+          <rect x="270" y="96" width="194" height="32" rx="8" class="ga-svg-box is-tint"/><text x="367" y="117" text-anchor="middle" class="ga-svg-lbl">Reported: would / could / might</text>
+        </svg>`
+      },
+      g29: {
+        caption: 'ไวยากรณ์ระดับสูง: Connectors (Clause vs Noun) · Parallelism (รูปคำสมมาตร) · Inversion (สลับกริยาช่วย)',
+        svg: `<svg class="ga-visual-svg" viewBox="0 0 680 144" role="img" aria-label="Connectors Parallelism and Inversion">
+          <rect x="14" y="14" width="318" height="58" rx="12" class="ga-svg-box is-tint"/>
+          <text x="173" y="37" text-anchor="middle" class="ga-svg-lbl">Because / Although + ประโยค (S + V)</text>
+          <text x="173" y="57" text-anchor="middle" class="ga-svg-sub">Because it rained · Although she was tired</text>
+          <rect x="348" y="14" width="318" height="58" rx="12" class="ga-svg-box is-accent"/>
+          <text x="507" y="37" text-anchor="middle" class="ga-svg-accent-txt">Because of / Despite + นาม / V-ing</text>
+          <text x="507" y="57" text-anchor="middle" class="ga-svg-sub">Because of the rain · Despite being tired</text>
+          <rect x="14" y="84" width="652" height="48" rx="12" class="ga-svg-box"/>
+          <text x="340" y="104" text-anchor="middle" class="ga-svg-lbl">Negative Inversion (เน้นอารมณ์): Never / Rarely / Not only + Aux + Subject + Verb</text>
+          <text x="340" y="122" text-anchor="middle" class="ga-svg-accent-txt">Never have I seen such a view! · Not only did she pass, but she also got top score.</text>
+        </svg>`
+      },
+      g30: {
+        caption: 'Top 6 กับดักภาษาไทยที่คนไทยพลาดบ่อยสุด — จำคู่ผิด vs ถูกนี้ไว้จบทุกสนามสอบ!',
+        svg: `<svg class="ga-visual-svg" viewBox="0 0 680 144" role="img" aria-label="Top 6 Thai English Grammar Traps">
+          <rect x="12" y="14" width="210" height="56" rx="10" class="ga-svg-box is-tint"/>
+          <text x="117" y="36" text-anchor="middle" class="ga-svg-lbl">1. ✕ discuss about</text>
+          <text x="117" y="56" text-anchor="middle" class="ga-svg-accent-txt">✓ discuss the plan (ไม่มี about)</text>
+          <rect x="235" y="14" width="210" height="56" rx="10" class="ga-svg-box is-tint"/>
+          <text x="340" y="36" text-anchor="middle" class="ga-svg-lbl">2. ✕ marry with him</text>
+          <text x="340" y="56" text-anchor="middle" class="ga-svg-accent-txt">✓ marry him / married to him</text>
+          <rect x="458" y="14" width="210" height="56" rx="10" class="ga-svg-box is-tint"/>
+          <text x="563" y="36" text-anchor="middle" class="ga-svg-lbl">3. ✕ Although... but</text>
+          <text x="563" y="56" text-anchor="middle" class="ga-svg-accent-txt">✓ เลือกใส่แค่ตัวเดียว!</text>
+          <rect x="12" y="80" width="210" height="56" rx="10" class="ga-svg-box is-accent"/>
+          <text x="117" y="102" text-anchor="middle" class="ga-svg-lbl">4. ✕ I very like it</text>
+          <text x="117" y="122" text-anchor="middle" class="ga-svg-accent-txt">✓ I really like it / ...very much</text>
+          <rect x="235" y="80" width="210" height="56" rx="10" class="ga-svg-box is-accent"/>
+          <text x="340" y="102" text-anchor="middle" class="ga-svg-lbl">5. ✕ informations</text>
+          <text x="340" y="122" text-anchor="middle" class="ga-svg-accent-txt">✓ information / advice (นับไม่ได้)</text>
+          <rect x="458" y="80" width="210" height="56" rx="10" class="ga-svg-box is-accent"/>
+          <text x="563" y="102" text-anchor="middle" class="ga-svg-lbl">6. ✕ I am boring</text>
+          <text x="563" y="122" text-anchor="middle" class="ga-svg-accent-txt">✓ I am bored (รู้สึกเบื่อ)</text>
+        </svg>`
       }
     };
     const item = map[lessonId];
@@ -22178,6 +22635,12 @@ document.addEventListener('DOMContentLoaded', () => {
     applyView(study, which === 'study');
     applyView(drill, which === 'drill');
     syncFocusMode();
+    if (OxNavHistory && OxNavHistory.pushGrammarSubView) {
+      OxNavHistory.pushGrammarSubView(which);
+    }
+    if (which === 'hub' && typeof window.__oxShowSwUpdateToastIfPending === 'function') {
+      window.__oxShowSwUpdateToastIfPending();
+    }
   }
 
   function renderGrammarHub() {
@@ -24673,6 +25136,455 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
   initGrammarAcademyBindings();
+
+  /* =========================================================
+   * Native PWA Back-Navigation Stack (popstate) & Modal Focus Trap / Restore
+   * ========================================================= */
+  OxNavHistory = (() => {
+    let seq = 0;
+    let handlingPop = false;
+    let lastNonFocusScreen = 'learn';
+    const FOCUSABLE_SEL = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const openerMap = new WeakMap();
+    const openModalStack = [];
+
+    const MODAL_CLOSE_PRIORITY = [
+      { id: 'modal', close: () => closeModal(false) },
+      { id: 'grammar-peek-modal', close: () => closeGrammarPeekModal() },
+      { id: 'grammar-exam-modal', close: () => closeGrammarExamModal() },
+      { id: 'shortcuts-modal', close: () => {
+        if (typeof window.__oxCloseShortcutsModal === 'function') window.__oxCloseShortcutsModal();
+        else {
+          const el = $('shortcuts-modal');
+          if (el) { el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); }
+        }
+      }},
+      { id: 'word-inspector-modal', close: () => closeWordInspector() },
+      { id: 'quick-search-modal', close: () => closeQuickSearch() },
+      { id: 'lesson-exit-modal', close: () => closeLessonExitConfirm() },
+      { id: 'quiz-setup-modal', close: () => {
+        if (quizSetupModal) {
+          quizSetupModal.classList.remove('open');
+          quizSetupModal.setAttribute('aria-hidden', 'true');
+        }
+      }},
+      { id: 'sync-modal', close: () => closeSyncModal() },
+      { id: 'xp-shop-modal', close: () => closeXpShopModal() },
+      { id: 'chest-modal', close: () => {
+        if (chestModal) {
+          chestModal.classList.remove('open');
+          chestModal.setAttribute('aria-hidden', 'true');
+        }
+      }},
+      { id: 'guidebook-modal', close: () => closeGuidebook() }
+    ];
+
+    function safeReplaceState(stateObj) {
+      try {
+        if (window.history && typeof window.history.replaceState === 'function') {
+          window.history.replaceState(stateObj, '');
+        }
+      } catch (_) { }
+    }
+
+    function safePushState(stateObj) {
+      if (handlingPop) return;
+      try {
+        if (window.history && typeof window.history.pushState === 'function') {
+          window.history.pushState(stateObj, '');
+        }
+      } catch (_) { }
+    }
+
+    function getFocusable(container) {
+      if (!container) return [];
+      return Array.from(container.querySelectorAll(FOCUSABLE_SEL)).filter((el) => {
+        if (el.closest('[hidden]')) return false;
+        const style = window.getComputedStyle(el);
+        return style.display !== 'none' && style.visibility !== 'hidden' && el.getClientRects().length > 0;
+      });
+    }
+
+    function getTopOpenModal() {
+      for (const entry of MODAL_CLOSE_PRIORITY) {
+        const el = $(entry.id);
+        if (el && el.classList.contains('open')) return { el, entry };
+      }
+      return null;
+    }
+
+    function onModalOpened(modalEl) {
+      if (!modalEl || !modalEl.id) return;
+      const active = document.activeElement;
+      if (active && active instanceof HTMLElement && !modalEl.contains(active) && active !== document.body) {
+        openerMap.set(modalEl, active);
+      }
+      if (!openModalStack.includes(modalEl)) openModalStack.push(modalEl);
+      const st = window.history && window.history.state;
+      if (!st || st.layer !== 'modal' || st.modalId !== modalEl.id) {
+        safePushState({ oxApp: true, layer: 'modal', modalId: modalEl.id, screen: currentScreen, seq: ++seq });
+      }
+      // Move focus into the modal cleanly on the next frame (after display/animation settles)
+      requestAnimationFrame(() => {
+        if (!modalEl.classList.contains('open')) return;
+        if (modalEl.contains(document.activeElement) && document.activeElement !== modalEl) return;
+        const panel = modalEl.querySelector('.modal-panel, .wi-panel, .ga-peek-panel, .ga-exam-modal-panel, .qs-panel, .gb-panel, .ox-shortcuts-panel') || modalEl;
+        const focusables = getFocusable(panel);
+        const target = modalEl.querySelector('[autofocus]') || focusables[0] || panel;
+        if (target instanceof HTMLElement) {
+          if (!target.hasAttribute('tabindex') && target === panel) target.setAttribute('tabindex', '-1');
+          try { target.focus({ preventScroll: true }); } catch (_) { try { target.focus(); } catch (__) { } }
+        }
+      });
+    }
+
+    function onModalClosed(modalEl) {
+      if (!modalEl) return;
+      const idx = openModalStack.indexOf(modalEl);
+      if (idx !== -1) openModalStack.splice(idx, 1);
+      const st = window.history && window.history.state;
+      if (!handlingPop && st && st.layer === 'modal' && st.modalId === modalEl.id) {
+        safeReplaceState({ oxApp: true, layer: 'screen', screen: currentScreen, seq });
+      }
+      if (!getTopOpenModal()) {
+        const opener = openerMap.get(modalEl);
+        openerMap.delete(modalEl);
+        if (opener && opener.isConnected && opener.getClientRects().length > 0) {
+          requestAnimationFrame(() => {
+            if (!getTopOpenModal() && opener.isConnected) {
+              try { opener.focus({ preventScroll: true }); } catch (_) { try { opener.focus(); } catch (__) { } }
+            }
+          });
+        }
+      }
+    }
+
+    function observeModals() {
+      const obs = new MutationObserver((mutations) => {
+        for (const m of mutations) {
+          if (m.type !== 'attributes' || m.attributeName !== 'class') continue;
+          const el = /** @type {HTMLElement} */ (m.target);
+          const wasOpen = openModalStack.includes(el);
+          const isOpen = el.classList.contains('open');
+          if (isOpen && !wasOpen) onModalOpened(el);
+          else if (!isOpen && wasOpen) onModalClosed(el);
+        }
+      });
+      document.querySelectorAll('.modal-overlay').forEach((el) => {
+        obs.observe(el, { attributes: true, attributeFilter: ['class'] });
+      });
+      return obs;
+    }
+
+    // Unified Modal Focus Trap (Tab/Shift+Tab) + Universal Esc Close
+    document.addEventListener('keydown', (e) => {
+      const top = getTopOpenModal();
+      if (!top) return;
+      if (e.key === 'Tab') {
+        const panel = top.el.querySelector('.modal-panel, .wi-panel, .ga-peek-panel, .ga-exam-modal-panel, .qs-panel, .gb-panel, .ox-shortcuts-panel') || top.el;
+        const focusables = getFocusable(panel);
+        if (focusables.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (e.shiftKey) {
+          if (active === first || !panel.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (active === last || !panel.contains(active)) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      } else if (e.key === 'Escape') {
+        // Close modals that do not already close on Escape via their own listener
+        const handledElsewhere = top.entry.id === 'quick-search-modal'
+          || top.entry.id === 'word-inspector-modal'
+          || top.entry.id === 'sync-modal'
+          || top.entry.id === 'modal'
+          || top.entry.id === 'guidebook-modal'
+          || top.entry.id === 'lesson-exit-modal';
+        if (!handledElsewhere) {
+          e.preventDefault();
+          top.entry.close();
+        }
+      }
+    });
+
+    // Hardware Back Button / Browser Back (popstate)
+    window.addEventListener('popstate', () => {
+      handlingPop = true;
+      try {
+        // 1. Topmost open modal closes first
+        const top = getTopOpenModal();
+        if (top) {
+          top.entry.close();
+          return;
+        }
+        // 2. Grammar Academy sub-views (Drill -> Study/Hub, Study -> Hub, Hub -> Previous/Quiz Hub)
+        if (currentScreen === 'grammar-academy') {
+          const drillEl = $('grammar-drill-view');
+          const studyEl = $('grammar-study-view');
+          if (drillEl && !drillEl.hidden) {
+            const d = typeof gaState !== 'undefined' ? gaState.drill : null;
+            if (d && d.isExam && !d.examFinished) {
+              // Re-push state so canceling exit keeps user safely inside the app
+              safePushState({ oxApp: true, layer: 'grammar-drill', screen: 'grammar-academy', seq: ++seq });
+            }
+            const exitBtn = $('btn-ga-drill-exit');
+            if (exitBtn) exitBtn.click();
+            else renderGrammarHub();
+            return;
+          }
+          if (studyEl && !studyEl.hidden) {
+            renderGrammarHub();
+            return;
+          }
+          showScreen(lastNonFocusScreen && lastNonFocusScreen !== 'grammar-academy' ? lastNonFocusScreen : 'quiz-hub');
+          return;
+        }
+        // 3. Focus Sessions return cleanly to their origin hub (showScreen handles full cleanup)
+        if (currentScreen === 'app') {
+          showScreen('welcome');
+          return;
+        }
+        if (currentScreen === 'quiz') {
+          showScreen('quiz-hub');
+          return;
+        }
+        if (currentScreen === 'lesson') {
+          showScreen('learn');
+          return;
+        }
+        // 4. Any non-learn primary screen returns to learn
+        if (currentScreen && currentScreen !== 'learn') {
+          showScreen('learn');
+        }
+      } finally {
+        handlingPop = false;
+      }
+    });
+
+    // Seed clean initial history entry
+    safeReplaceState({ oxApp: true, layer: 'screen', screen: currentScreen || 'learn', seq: 0 });
+    const modalObserver = observeModals();
+
+    return {
+      pushScreen(name) {
+        if (!FOCUS_SCREENS.has(name) && name !== 'grammar-academy') {
+          lastNonFocusScreen = name;
+        }
+        if (handlingPop) return;
+        const st = window.history && window.history.state;
+        if (st && st.layer === 'screen' && st.screen === name) return;
+        safePushState({ oxApp: true, layer: 'screen', screen: name, seq: ++seq });
+      },
+      pushGrammarSubView(which) {
+        if (handlingPop) return;
+        const layer = which === 'hub' ? 'screen' : `grammar-${which}`;
+        const st = window.history && window.history.state;
+        if (st && st.screen === 'grammar-academy' && st.layer === layer) return;
+        if (which === 'hub') {
+          safeReplaceState({ oxApp: true, layer: 'screen', screen: 'grammar-academy', seq });
+        } else {
+          safePushState({ oxApp: true, layer, screen: 'grammar-academy', seq: ++seq });
+        }
+      },
+      observeModal(modalEl) {
+        if (modalEl && modalObserver) {
+          modalObserver.observe(modalEl, { attributes: true, attributeFilter: ['class'] });
+        }
+      }
+    };
+  })();
+
+  // Handle PWA Manifest Shortcut deep links (?view=practice|grammar|dictionary)
+  (function handlePwaShortcutView() {
+    try {
+      const view = new URLSearchParams(window.location.search).get('view');
+      if (!view) return;
+      if (view === 'practice') showScreen('welcome');
+      else if (view === 'grammar') { showScreen('grammar-academy'); renderGrammarHub(); }
+      else if (view === 'dictionary') { showScreen('dictionary'); renderDictionary(); }
+    } catch (_) { }
+  })();
+
+  // Mobile Section Switchers for Profile & Dashboard (Workstream 3)
+  (function initMobileSectionSwitchers() {
+    const profTabs = $('prof-mobile-tabs');
+    const profScreen = $('profile-screen');
+    if (profTabs && profScreen) {
+      profTabs.addEventListener('click', (e) => {
+        const btn = e.target instanceof Element ? e.target.closest('[data-prof-tab]') : null;
+        if (!btn) return;
+        const tab = btn.getAttribute('data-prof-tab') || 'stats';
+        profScreen.setAttribute('data-mob-tab', tab);
+        profTabs.querySelectorAll('[data-prof-tab]').forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        SoundFX.tick();
+      });
+    }
+
+    const dashTabs = $('dash-mobile-subtabs');
+    const dashOverview = $('dash-overview');
+    if (dashTabs && dashOverview) {
+      dashTabs.addEventListener('click', (e) => {
+        const btn = e.target instanceof Element ? e.target.closest('[data-dash-tab]') : null;
+        if (!btn) return;
+        const tab = btn.getAttribute('data-dash-tab') || 'summary';
+        dashOverview.setAttribute('data-mob-tab', tab);
+        dashTabs.querySelectorAll('[data-dash-tab]').forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        SoundFX.tick();
+      });
+    }
+  })();
+
+  /* =========================================================
+   * Workstream 7: Smart Next-Action Strip & Desktop Shortcuts Modal (?)
+   * ========================================================= */
+  (function initZeroFrictionDelightUx() {
+    // 1. Smart Next-Action Strip ("ทำต่อจากตรงนี้")
+    let nextActionHandler = null;
+
+    function computeNextAction() {
+      // Priority 1: Active unfinished Flashcard session
+      if (session && Array.isArray(session.order) && session.index < session.order.length) {
+        return {
+          badge: 'ทำต่อจากตรงนี้',
+          text: `🃏 ทำต่อรอบ Flashcard ที่ค้างไว้ (${session.index}/${session.order.length} คำ)`,
+          run: () => {
+            SoundFX.nav();
+            showScreen('app');
+            renderCard();
+          }
+        };
+      }
+      // Priority 2: SRS due / review words
+      const counts = countStatuses();
+      const dueCount = typeof getDueReviewIndices === 'function'
+        ? getDueReviewIndices().length
+        : (counts.review || 0);
+      const pendingReview = Math.max(dueCount, counts.review || 0);
+      if (pendingReview > 0) {
+        return {
+          badge: 'ทบทวน SRS',
+          text: `🔥 มีคำศัพท์รอทบทวน ${pendingReview.toLocaleString()} คำ — แตะเพื่อฝึกทันที`,
+          run: () => {
+            SoundFX.nav();
+            if (typeof startSmartLearnDrill === 'function') startSmartLearnDrill('weak');
+            else $('btn-welcome-srs')?.click();
+          }
+        };
+      }
+      // Priority 3: In-progress Grammar Academy lesson (studied but not yet mastered)
+      if (typeof loadGrammarProgress === 'function' && typeof GRAMMAR_LESSONS !== 'undefined' && Array.isArray(GRAMMAR_LESSONS)) {
+        const gp = loadGrammarProgress();
+        const studied = Array.isArray(gp.studiedIds) ? gp.studiedIds : [];
+        const mastered = new Set(Array.isArray(gp.masteredIds) ? gp.masteredIds : []);
+        const pendingLessonId = [...studied].reverse().find(id => !mastered.has(id));
+        if (pendingLessonId) {
+          const lesson = GRAMMAR_LESSONS.find(l => l.id === pendingLessonId);
+          if (lesson) {
+            return {
+              badge: 'Grammar ค้างไว้',
+              text: `📘 ทำต่อบท ${lesson.title || lesson.id} — แตะเพื่อเปิดห้องเรียน`,
+              run: () => {
+                SoundFX.nav();
+                showScreen('grammar-academy');
+                openGrammarStudy(lesson.id);
+              }
+            };
+          }
+        }
+      }
+      return null;
+    }
+
+    function refreshSmartNextActionStrip() {
+      const action = computeNextAction();
+      nextActionHandler = action ? action.run : null;
+      const targets = [
+        { wrap: $('ox-next-action-strip'), badge: $('ox-next-action-badge'), text: $('ox-next-action-text') },
+        { wrap: $('ox-practice-next-strip'), badge: $('ox-practice-next-badge'), text: $('ox-practice-next-text') }
+      ];
+      targets.forEach(({ wrap, badge, text }) => {
+        if (!wrap) return;
+        if (!action) {
+          wrap.hidden = true;
+          return;
+        }
+        if (badge) badge.textContent = action.badge;
+        if (text) text.textContent = action.text;
+        wrap.hidden = false;
+      });
+    }
+
+    $('btn-ox-next-action')?.addEventListener('click', () => {
+      if (typeof nextActionHandler === 'function') nextActionHandler();
+    });
+    $('btn-ox-practice-next')?.addEventListener('click', () => {
+      if (typeof nextActionHandler === 'function') nextActionHandler();
+    });
+    /** @type {any} */ (window).__oxRefreshNextActionStrip = refreshSmartNextActionStrip;
+    refreshSmartNextActionStrip();
+
+    // 2. Desktop Keyboard Shortcuts Modal (?)
+    const shortcutsModal = $('shortcuts-modal');
+    function openShortcutsModal() {
+      if (!shortcutsModal) return;
+      shortcutsModal.classList.add('open');
+      shortcutsModal.setAttribute('aria-hidden', 'false');
+      SoundFX.popOpen();
+    }
+    function closeShortcutsModal() {
+      if (!shortcutsModal || !shortcutsModal.classList.contains('open')) return;
+      shortcutsModal.classList.remove('open');
+      shortcutsModal.setAttribute('aria-hidden', 'true');
+      SoundFX.popClose();
+    }
+    /** @type {any} */ (window).__oxCloseShortcutsModal = closeShortcutsModal;
+    if (OxNavHistory && OxNavHistory.observeModal && shortcutsModal) {
+      OxNavHistory.observeModal(shortcutsModal);
+    }
+
+    $('sidebar-shortcuts-btn')?.addEventListener('click', () => openShortcutsModal());
+    $('btn-shortcuts-close')?.addEventListener('click', () => closeShortcutsModal());
+    $('btn-shortcuts-done')?.addEventListener('click', () => closeShortcutsModal());
+    shortcutsModal?.addEventListener('click', (e) => {
+      if (e.target === shortcutsModal) closeShortcutsModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== '?' || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (window.innerWidth <= 960) return;
+      const ae = document.activeElement;
+      if (ae instanceof HTMLElement && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable)) {
+        return;
+      }
+      if (shortcutsModal?.classList.contains('open')) {
+        e.preventDefault();
+        closeShortcutsModal();
+        return;
+      }
+      // Do not open on top of another active modal
+      const anyOtherModalOpen = Array.from(document.querySelectorAll('.modal-overlay.open')).some(el => el.id !== 'shortcuts-modal');
+      if (anyOtherModalOpen) return;
+      e.preventDefault();
+      openShortcutsModal();
+    });
+  })();
 
   // Smart Boot Splash Real Readiness Gate: warm Web Speech voices & reveal immediately on first painted frame
   (function scheduleBootSplashDismissal() {
