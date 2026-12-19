@@ -231,6 +231,7 @@
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="styles-grammar-ux.css">
     <link rel="stylesheet" href="styles-polish.css">
+    <link rel="stylesheet" href="styles-learn-v2.css">
 
     <!-- Google Analytics 4 (Measurement ID synced with Firebase config) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-36GSY6NCFC"></script>
@@ -448,6 +449,49 @@
             <linearGradient id="oxg-shirt-lucy" x1="15%" y1="0%" x2="85%" y2="100%">
                 <stop offset="0%" stop-color="#fcd34d"/>
                 <stop offset="100%" stop-color="#d97706"/>
+            </linearGradient>
+
+            <!-- Learn V2 New Cast & Scene Gradients (Mali, Kai, Nina, Pip Robo) -->
+            <linearGradient id="oxg-skin-mali" x1="15%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stop-color="#fde6d2"/>
+                <stop offset="100%" stop-color="#f5b895"/>
+            </linearGradient>
+            <linearGradient id="oxg-shirt-mali" x1="15%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stop-color="#5eead4"/>
+                <stop offset="100%" stop-color="#0d9488"/>
+            </linearGradient>
+            <linearGradient id="oxg-mint" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#6ee7b7"/>
+                <stop offset="100%" stop-color="#10b981"/>
+            </linearGradient>
+            <linearGradient id="oxg-skin-kai" x1="15%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stop-color="#f8cfa8"/>
+                <stop offset="100%" stop-color="#d6935f"/>
+            </linearGradient>
+            <linearGradient id="oxg-shirt-kai" x1="15%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#2563eb"/>
+            </linearGradient>
+            <linearGradient id="oxg-skin-nina" x1="15%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stop-color="#ffe4d6"/>
+                <stop offset="100%" stop-color="#f5b89e"/>
+            </linearGradient>
+            <linearGradient id="oxg-shirt-nina" x1="15%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stop-color="#e879f9"/>
+                <stop offset="100%" stop-color="#a21caf"/>
+            </linearGradient>
+            <linearGradient id="oxg-berry" x1="15%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stop-color="#fb7185"/>
+                <stop offset="100%" stop-color="#be123c"/>
+            </linearGradient>
+            <linearGradient id="oxg-robo-body" x1="15%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stop-color="#f8fafc"/>
+                <stop offset="55%" stop-color="#e2e8f0"/>
+                <stop offset="100%" stop-color="#94a3b8"/>
+            </linearGradient>
+            <linearGradient id="oxg-robo-visor" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#1e293b"/>
+                <stop offset="100%" stop-color="#0f172a"/>
             </linearGradient>
 
             <!-- Props & FX -->
@@ -2517,6 +2561,14 @@
                                     <small>ดึงไฟล์เสียงคนจริงแยกสำเนียง US / UK อัตโนมัติเมื่อออนไลน์</small>
                                 </div>
                                 <button type="button" id="more-human-audio-btn" class="ox-switch" role="switch" aria-checked="false" aria-label="เปิดหรือปิดเสียงเจ้าของภาษา MP3"><span class="ox-switch-thumb"></span></button>
+                            </div>
+
+                            <div class="more-row ox-desktop-only-row" id="more-hover-speak-row">
+                                <div class="more-row-info">
+                                    <strong>ชี้เมาส์อ่านคำศัพท์อัตโนมัติ (Hover-to-Speak)</strong>
+                                    <small>ชี้เมาส์ที่คำภาษาอังกฤษในโจทย์เพื่อฟังเสียงทันที (เฉพาะคอมพิวเตอร์)</small>
+                                </div>
+                                <button type="button" id="prof-hover-speak-btn" class="ox-switch is-on" role="switch" aria-checked="true" aria-label="เปิดหรือปิดชี้เมาส์อ่านคำศัพท์อัตโนมัติ"><span class="ox-switch-thumb"></span></button>
                             </div>
 
                             <div class="more-row vertical">

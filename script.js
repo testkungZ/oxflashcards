@@ -181,7 +181,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const prefersReducedMotion = () =>
     document.documentElement.classList.contains('ox-reduce-motion') ||
     (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const isCalmMotionMode = () => document.documentElement.dataset.motionMode === 'calm';
+  const isCalmMotionMode = () =>
+    document.documentElement.dataset.motionMode === 'calm' ||
+    Boolean(document.body && document.body.classList.contains('ox-motion-calm'));
 
   /* ---------------------------------------------------------
      * Pillar 1: Native WAAPI Spring Physics (OxMotion)
@@ -1329,6 +1331,28 @@ document.addEventListener('DOMContentLoaded', () => {
   let listeningEnabled = storage.get('ox3k_listening_enabled', true) !== false;
   let speakingEnabled = storage.get('ox3k_speaking_enabled', true) !== false;
   let lessonSpeakingMutedUntil = 0;
+  const HOVER_SPEAK_KEY = 'ox3k_hover_speak_v1';
+  let hoverSpeakEnabled = storage.get(HOVER_SPEAK_KEY, true) !== false;
+  let hoverSpeakTimer = 0;
+  let hoverSpeakClearTimer = 0;
+  let lastHoverWord = '';
+  let lastHoverAt = 0;
+  let isMainSentenceSpeaking = false;
+  let mainSentenceGraceUntil = 0;
+  /** @type {any} */
+  let OxMascotChoreographer = null;
+
+  function cancelPendingHoverSpeak() {
+    if (hoverSpeakTimer) {
+      clearTimeout(hoverSpeakTimer);
+      hoverSpeakTimer = 0;
+    }
+    if (hoverSpeakClearTimer) {
+      clearTimeout(hoverSpeakClearTimer);
+      hoverSpeakClearTimer = 0;
+    }
+    document.querySelectorAll('.hint-word-btn.is-hover-speaking').forEach(b => b.classList.remove('is-hover-speaking'));
+  }
   let userProfile = (() => {
     const d = storage.get('ox3k_profile_v1', null);
     const joinedAt = (d && Number.isFinite(Number(d.joinedAt))) ? Number(d.joinedAt) : Date.now();
@@ -2165,6 +2189,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const isOff = mode === 'off';
     document.documentElement.classList.toggle('ox-reduce-motion', isOff);
     document.documentElement.dataset.motionMode = mode;
+    if (document.body) {
+      document.body.classList.toggle('ox-motion-calm', mode === 'calm');
+      document.body.classList.toggle('ox-motion-off', isOff);
+    }
     if (persist) {
       storage.set(STORAGE.motionMode, mode);
       storage.set('ox3k_reduce_motion', isOff);
@@ -2477,6 +2505,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // Invalidate any in-flight async dictionary fetch / TTS promise so it cannot play over the mic
       speakRequestSeq++;
+      if (typeof cancelPendingHoverSpeak === 'function') cancelPendingHoverSpeak();
       const hadTts = Boolean(typeof safeCancelSpeech === 'function' && safeCancelSpeech());
       if (typeof stopActiveAudioPlayback === 'function') stopActiveAudioPlayback();
       if (typeof flushTileSpeechQueue === 'function') flushTileSpeechQueue(true);
@@ -2989,6 +3018,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (prevScreen && prevScreen !== name && !FOCUS_SCREENS.has(prevScreen)) {
       screenScrollMap[prevScreen] = window.scrollY || 0;
     }
+    if (prevScreen && name !== prevScreen) {
+      cancelPendingHoverSpeak();
+    }
     if ((prevScreen === 'summary' || prevScreen === 'quiz-summary') && name !== prevScreen) {
       if (typeof cleanupSummaryScreens === 'function') cleanupSummaryScreens();
     }
@@ -3011,6 +3043,7 @@ document.addEventListener('DOMContentLoaded', () => {
       OxConfetti.stop();
     }
     if ((prevScreen === 'lesson' || prevScreen === 'app') && name !== prevScreen) {
+      cancelPendingHoverSpeak();
       safeCancelSpeech();
       stopActiveAudioPlayback();
       document.querySelectorAll('.lesson-word-hint-popover:not([hidden])').forEach((pop) => {
@@ -6559,15 +6592,20 @@ document.addEventListener('DOMContentLoaded', () => {
             currentSpeakingBtn.classList.remove('is-speaking');
             currentSpeakingBtn = null;
         }
+        isMainSentenceSpeaking = false;
+        mainSentenceGraceUntil = 0;
         document.querySelectorAll('.is-speaking').forEach(b => b.classList.remove('is-speaking'));
         document.querySelectorAll('#lesson-stage-body .lesson-cast-avatar.is-speaking-cast').forEach(av => av.classList.remove('is-speaking-cast'));
     }
 
     function setSpeakingState(btn, timeoutMs = 2800) {
         clearSpeakingState();
-        if (!btn) return;
-        currentSpeakingBtn = btn;
-        btn.classList.add('is-speaking');
+        isMainSentenceSpeaking = true;
+        mainSentenceGraceUntil = Date.now() + 450;
+        if (btn) {
+            currentSpeakingBtn = btn;
+            btn.classList.add('is-speaking');
+        }
         const lessonScreen = document.getElementById('lesson-screen');
         if (lessonScreen?.classList.contains('active')) {
             document.querySelectorAll('#lesson-stage-body .lesson-cast-avatar').forEach(av => av.classList.add('is-speaking-cast'));
@@ -6935,7 +6973,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 clearTimeout(startWatchdog);
                 startWatchdog = null;
             }
-            if (btn) setSpeakingState(btn, text.includes(' ') ? 4500 : 2800);
+            setSpeakingState(btn, text.includes(' ') ? 4500 : 2800);
         };
         utterance.onboundary = () => { started = true; };
         utterance.onend = () => cleanup();
@@ -7143,7 +7181,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 audio.src = audioUrl;
                 applyRate();
-                if (btn) setSpeakingState(btn, 3600);
+                setSpeakingState(btn, 3600);
                 if (reqSeq !== speakRequestSeq || myTok !== audioElToken) {
                     clearGuardTimer();
                     releaseDuck();
@@ -7332,6 +7370,91 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
+     * Desktop-Mouse-Only Hover-to-Speak Engine (6-Layer Safety Gate).
+     * NEVER calls OxSpeechRec.stop() and yields immediately to mic recording or full-sentence TTS.
+     */
+    const OxHoverSpeak = {
+        isEnabled() {
+            return Boolean(hoverSpeakEnabled);
+        },
+        setEnabled(val, persist = true) {
+            hoverSpeakEnabled = Boolean(val);
+            if (persist) storage.setBatched(HOVER_SPEAK_KEY, hoverSpeakEnabled);
+            if (!hoverSpeakEnabled) cancelPendingHoverSpeak();
+            return hoverSpeakEnabled;
+        },
+        cancelPending() {
+            cancelPendingHoverSpeak();
+        },
+        wasJustSpoken(word, withinMs = 650) {
+            const clean = String(word || '').replace(/^[\s"'(\[]+|[\s"')\]?!.,;:]+$/g, '').trim().toLowerCase();
+            return Boolean(clean && lastHoverWord === clean && (Date.now() - lastHoverAt) < withinMs);
+        },
+        speakWordHover(rawText, btnEl = null) {
+            // Gate 1: Enabled & not muted
+            if (!hoverSpeakEnabled || isSoundMuted) return false;
+            // Gate 2: Strict Mic Safety — NEVER touch or interrupt SpeechRecognition!
+            const recState = (typeof OxSpeechRec !== 'undefined' && OxSpeechRec && typeof OxSpeechRec.getState === 'function')
+                ? OxSpeechRec.getState()
+                : 'idle';
+            if (recordAudioSessionActive || recState === 'listening' || recState === 'starting') return false;
+            // Gate 3: Yield to active main sentence / MP3 audio playback
+            const audioElPlaying = Boolean(activeAudioEl && !activeAudioEl.paused && activeAudioEl.src && activeAudioEl.src !== SILENT_WAV_DATA_URI);
+            const synthBusy = Boolean(window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending));
+            if (audioElPlaying || (synthBusy && !wbTileSpeaking) || (isMainSentenceSpeaking && (synthBusy || Date.now() < mainSentenceGraceUntil))) return false;
+            // Gate 4: Sanitize word (never speak empty or punctuation-only tokens)
+            const clean = String(rawText || '').replace(/^[\s"'(\[]+|[\s"')\]?!.,;:]+$/g, '').trim();
+            if (!clean || !/[A-Za-z0-9]/.test(clean)) return false;
+            // Gate 5: Per-Word Cooldown (700ms)
+            const low = clean.toLowerCase();
+            const now = Date.now();
+            if (lastHoverWord === low && (now - lastHoverAt) < 700) return false;
+            lastHoverWord = low;
+            lastHoverAt = now;
+
+            // Visual highlight + curious mascot ear tilt
+            if (hoverSpeakClearTimer) {
+                clearTimeout(hoverSpeakClearTimer);
+                hoverSpeakClearTimer = 0;
+            }
+            document.querySelectorAll('.hint-word-btn.is-hover-speaking').forEach(b => b.classList.remove('is-hover-speaking'));
+            if (btnEl instanceof HTMLElement && btnEl.isConnected) {
+                btnEl.classList.add('is-hover-speaking');
+                hoverSpeakClearTimer = setTimeout(() => {
+                    hoverSpeakClearTimer = 0;
+                    btnEl.classList.remove('is-hover-speaking');
+                }, 750);
+            }
+            if (OxMascotChoreographer && typeof OxMascotChoreographer.onHoverWord === 'function') {
+                const hostStage = btnEl instanceof Element ? btnEl.closest('#lesson-stage-body') : $('lesson-stage-body');
+                if (hostStage) OxMascotChoreographer.onHoverWord(hostStage);
+            }
+
+            // Gate 6: Gentle silent-catch Web Speech dispatch (zero SoundFX.tick overlap, zero OxSpeechRec.stop)
+            try {
+                const targetAccent = resolveTargetAccent(null);
+                const synth = window.speechSynthesis;
+                if (wbTileSpeaking && synth && (synth.speaking || synth.pending) && !isMainSentenceSpeaking) {
+                    try { synth.cancel(); } catch (_) { }
+                    hoverSpeakTimer = setTimeout(() => {
+                        hoverSpeakTimer = 0;
+                        const liveRec = (typeof OxSpeechRec !== 'undefined' && OxSpeechRec && typeof OxSpeechRec.getState === 'function')
+                            ? OxSpeechRec.getState()
+                            : 'idle';
+                        if (!hoverSpeakEnabled || isSoundMuted || recordAudioSessionActive || liveRec === 'listening' || liveRec === 'starting') return;
+                        try { dispatchImmediateTileSpeech(clean, targetAccent); } catch (_) { }
+                    }, 18);
+                } else {
+                    dispatchImmediateTileSpeech(clean, targetAccent);
+                }
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+    };
+
+    /**
      * Promise-based sentence/dialogue TTS with normalization, SoundFX ducking, iOS/iPadOS silent-voice recovery, Chromium keep-alive, and cancellation.
      * @param {string} text
      * @param {Element|null} [btn]
@@ -7404,7 +7527,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const safetyMs = Math.max(4500, Math.min(25000, Math.round((normalized.length * 145) / Math.max(0.6, safeRate))));
             SoundFX.setDucking(true);
             duckActive = true;
-            if (btn) setSpeakingState(btn, safetyMs);
+            setSpeakingState(btn, safetyMs);
             safetyTimer = setTimeout(() => finish(false), safetyMs);
 
             if (typeof opts.isCancelled === 'function') {
@@ -7576,7 +7699,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const btn = targetBtn || (btnQuizSpeak && btnQuizSpeak.offsetParent !== null ? btnQuizSpeak : (btnSpeak && btnSpeak.offsetParent !== null ? btnSpeak : null));
-        if (btn) setSpeakingState(btn, clean.includes(' ') ? 4500 : 2800);
+        setSpeakingState(btn, clean.includes(' ') ? 4500 : 2800);
 
         const fallbackToDictOrSpeech = () => {
             if (reqSeq !== speakRequestSeq) return;
@@ -10954,8 +11077,41 @@ document.addEventListener('DOMContentLoaded', () => {
         saveLearnFreshness();
     }
 
+    /** Accurately count real English words in a sentence or masked cloze string. */
+    function countSentenceWords(str) {
+        const cleaned = String(str || '')
+            .replace(/______/g, ' word ')
+            .replace(/[^A-Za-z0-9'\s-]+/g, ' ')
+            .trim();
+        if (!cleaned) return 0;
+        return cleaned.split(/\s+/).filter(tok => /[A-Za-z0-9]/.test(tok)).length;
+    }
+
+    /** Shortest available complete sentence length for a vocabulary entry (used for Warm-Up Ramp). */
+    function minSentenceWordCount(w) {
+        if (!w) return 6;
+        const counts = [];
+        if (w.example) {
+            const c1 = countSentenceWords(w.example);
+            if (c1 > 0) counts.push(c1);
+        }
+        if (w.extraExample) {
+            const c2 = countSentenceWords(w.extraExample);
+            if (c2 > 0) counts.push(c2);
+        }
+        return counts.length > 0 ? Math.min(...counts) : 6;
+    }
+
+    const DIFF_TIER_META = {
+        1: { label: 'พื้นฐาน', badgeText: '🌱 พื้นฐาน', cls: 'is-tier-1' },
+        2: { label: 'ระดับกลาง', badgeText: '📘 ระดับกลาง', cls: 'is-tier-2' },
+        3: { label: 'เข้มข้น', badgeText: '🔥 เข้มข้น', cls: 'is-tier-3' },
+        4: { label: 'ระดับตำนาน', badgeText: '👑 ระดับตำนาน', cls: 'is-tier-4' }
+    };
+
     /**
-     * Calibrate stage difficulty cleanly into 4 progressive tiers (1=พื้นฐาน .. 4=ตำนาน/ตัดสิน).
+     * Layer A Adaptive Difficulty Profile: calibrates tier (1..4), continuous adaptiveLevel (1.0..4.5),
+     * and target sentence length budget (7 -> 9 -> 12 -> 16 words) from stage replays, round, and best accuracy.
      */
     function getDifficultyProfile(stage, opts = {}) {
         const totalRounds = opts.totalRounds || getStageTotalRounds(stage);
@@ -10965,6 +11121,27 @@ document.addEventListener('DOMContentLoaded', () => {
         const isVirtual = Boolean(stage && stage.isVirtual);
         const isBoss = Boolean(stage && stage.isBoss);
         const isReview = Boolean(stage && stage.nodeType === 'review');
+
+        const stageReplays = opts.stageReplays !== undefined
+            ? Math.max(0, Number(opts.stageReplays) || 0)
+            : Math.max(0, Number((stage && learnState && learnState.stageReplays && learnState.stageReplays[stage.id]) || 0));
+        const bestAcc = opts.bestAcc !== undefined
+            ? Math.max(0, Math.min(100, Number(opts.bestAcc) || 0))
+            : Math.max(0, Math.min(100, Number((stage && learnState && learnState.completedStages && learnState.completedStages[stage.id]?.bestAcc) || 0)));
+        const prevPlayCount = opts.prevPlayCount !== undefined
+            ? Math.max(0, Number(opts.prevPlayCount) || 0)
+            : stageReplays;
+
+        // Fresh Round 1 on a normal stage: strictly gentle Tier 1 short sentences (<= 7 words)
+        if (roundNum === 1 && prevPlayCount === 0 && stageReplays === 0 && mode === 'normal' && !isBoss && !isJump && !isVirtual && !isReview) {
+            return {
+                tier: 1,
+                adaptiveLevel: 1.0,
+                sentenceMaxWords: 7,
+                preferLonger: false,
+                ...(DIFF_TIER_META[1])
+            };
+        }
 
         let tier = 1;
         if (isVirtual) {
@@ -10979,13 +11156,41 @@ document.addEventListener('DOMContentLoaded', () => {
             tier = 1;
         }
 
-        const META = {
-            1: { label: 'พื้นฐาน', badgeText: '🌱 พื้นฐาน', cls: 'is-tier-1' },
-            2: { label: 'ระดับกลาง', badgeText: '📘 ระดับกลาง', cls: 'is-tier-2' },
-            3: { label: 'เข้มข้น', badgeText: '🔥 เข้มข้น', cls: 'is-tier-3' },
-            4: { label: 'ระดับตำนาน', badgeText: '👑 ระดับตำนาน', cls: 'is-tier-4' }
+        // Continuous adaptive score (1.0 .. 4.5) driven by replays, round progression, and best accuracy
+        let adaptiveScore = Number(tier);
+        if (stageReplays >= 1) adaptiveScore += Math.min(1.4, stageReplays * 0.36);
+        if (roundNum >= 2) adaptiveScore += Math.min(0.65, (roundNum - 1) * 0.28);
+        if (bestAcc >= 80) adaptiveScore += bestAcc >= 95 ? 0.6 : (bestAcc >= 90 ? 0.45 : 0.28);
+        if (mode === 'legendary' || isJump) adaptiveScore = Math.max(adaptiveScore, 4.2);
+        adaptiveScore = Math.min(4.5, Math.max(1.0, Number(adaptiveScore.toFixed(2))));
+
+        if (stageReplays >= 2 || bestAcc >= 85) {
+            tier = Math.min(4, Math.max(tier, Math.floor(adaptiveScore + 0.15)));
+        }
+
+        let sentenceMaxWords = 7;
+        let preferLonger = false;
+        if (adaptiveScore >= 3.35) {
+            sentenceMaxWords = 16;
+            preferLonger = true;
+        } else if (adaptiveScore >= 2.45) {
+            sentenceMaxWords = 12;
+            preferLonger = adaptiveScore >= 2.75 || stageReplays >= 2;
+        } else if (adaptiveScore >= 1.65) {
+            sentenceMaxWords = 9;
+            preferLonger = false;
+        } else {
+            sentenceMaxWords = 7;
+            preferLonger = false;
+        }
+
+        return {
+            tier,
+            adaptiveLevel: adaptiveScore,
+            sentenceMaxWords,
+            preferLonger,
+            ...(DIFF_TIER_META[tier] || DIFF_TIER_META[1])
         };
-        return { tier, ...(META[tier] || META[1]) };
     }
 
     /** Score word complexity + learner struggle to match stage difficulty tier. */
@@ -11710,7 +11915,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let oxOwlSvgSeq = 0;
 
-    // 5 Casts x 10 Rigged 2.5D Scenes for Learn Path Curve Pockets
+    // 9 Casts x 16 Rigged 2.5D Scenes for Learn Path Curve Pockets
     const OX_PATH_CAST_SCENES = [
       { castId: 'oxowl', sceneId: 'owl-books', name: 'OxOwl' },
       { castId: 'lin', sceneId: 'lin-tablet', name: 'Lin' },
@@ -11721,37 +11926,43 @@ document.addEventListener('DOMContentLoaded', () => {
       { castId: 'lin', sceneId: 'lin-kick', name: 'Lin' },
       { castId: 'teo', sceneId: 'teo-juggle', name: 'Teo' },
       { castId: 'oxowl', sceneId: 'owl-fly', name: 'OxOwl' },
-      { castId: 'vikram', sceneId: 'vikram-trophy', name: 'Vikram' }
+      { castId: 'vikram', sceneId: 'vikram-trophy', name: 'Vikram' },
+      { castId: 'mali', sceneId: 'mali-guitar', name: 'Mali' },
+      { castId: 'kai', sceneId: 'kai-skate', name: 'Kai' },
+      { castId: 'nina', sceneId: 'nina-compass', name: 'Nina' },
+      { castId: 'robo', sceneId: 'robo-rocket', name: 'Pip' },
+      { castId: 'lucy', sceneId: 'lucy-paint', name: 'Lucy' },
+      { castId: 'oxowl', sceneId: 'owl-meditate', name: 'OxOwl' }
     ];
 
     const OX_SCENE_PAIR_CYCLES = [
-      [[0, 1], [2, 3], [4, 5], [6, 7], [8, 9]],
-      [[5, 1], [7, 4], [2, 9], [0, 6], [3, 8]]
+      [[10, 11], [12, 13], [14, 15], [0, 1], [2, 3], [4, 5], [6, 7], [8, 9]],
+      [[13, 10], [11, 14], [15, 12], [5, 1], [7, 4], [2, 9], [0, 6], [3, 8]]
     ];
 
     /**
      * Deterministically pick upper (right pocket) and lower (left pocket) mascot scenes for a unit.
-     * Ensures upper and lower never share the same castId or sceneId, rotates across all 5 casts & 10 scenes,
+     * Ensures upper and lower never share the same castId or sceneId, rotates across all 9 casts & 16 scenes,
      * and applies gentle topic/node affinity without starving rotation.
      */
     function pickUnitMascotSlots(unit, secNum = 1) {
       const unitNum = Math.max(1, Number(unit?.unitNumber || 1));
       const secOffset = Math.max(0, Number(secNum || 1) - 1);
-      const flatIdx = (unitNum - 1) + secOffset * 2;
-      const cycle = OX_SCENE_PAIR_CYCLES[Math.floor(flatIdx / 5) % OX_SCENE_PAIR_CYCLES.length];
-      let [uIdx, lIdx] = cycle[flatIdx % 5];
+      const flatIdx = (unitNum - 1) + secOffset * 3;
+      const cycle = OX_SCENE_PAIR_CYCLES[Math.floor(flatIdx / 8) % OX_SCENE_PAIR_CYCLES.length];
+      let [uIdx, lIdx] = cycle[flatIdx % 8];
 
       const nodes = Array.isArray(unit?.nodes) ? unit.nodes : [];
       const hasUpperAudio = nodes.slice(0, 4).some(n => n && n.nodeType === 'audio');
       const hasLowerBoss = nodes.slice(4).some(n => n && (n.nodeType === 'boss' || n.isBoss));
 
       // Gentle affinity swap only when it preserves distinct castId and doesn't collapse rotation
-      if (hasUpperAudio && (flatIdx % 5 === 2) && unit?.topicId === 'society') {
+      if (hasUpperAudio && (flatIdx % 8 === 5) && unit?.topicId === 'society') {
         uIdx = 5; // owl-music
-        if (lIdx === 5 || OX_PATH_CAST_SCENES[lIdx].castId === 'oxowl') lIdx = 4;
-      } else if (hasLowerBoss && (flatIdx % 5 === 4)) {
+        if (lIdx === 5 || OX_PATH_CAST_SCENES[lIdx].castId === 'oxowl') lIdx = 10;
+      } else if (hasLowerBoss && (flatIdx % 8 === 7)) {
         lIdx = 9; // vikram-trophy near boss node
-        if (OX_PATH_CAST_SCENES[uIdx].castId === 'vikram') uIdx = 8;
+        if (OX_PATH_CAST_SCENES[uIdx].castId === 'vikram') uIdx = 13;
       }
 
       let upper = OX_PATH_CAST_SCENES[uIdx];
@@ -12313,6 +12524,351 @@ document.addEventListener('DOMContentLoaded', () => {
             </g>`;
           break;
         }
+        case 'mali-guitar': {
+          body = `
+            <ellipse class="ox-shadow" cx="90" cy="164" rx="42" ry="7.5" fill="url(#oxg-shadow)"/>
+            <g class="ox-fx-1">
+              <path d="M138 56v-18l12-4v18" stroke="#10b981" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="134" cy="57" r="4.2" fill="#10b981"/>
+              <circle cx="146" cy="53" r="4.2" fill="#10b981"/>
+            </g>
+            <g class="ox-fx-2">
+              <path d="M32 62v-16l10-3" stroke="#f59e0b" stroke-width="2.6" stroke-linecap="round"/>
+              <circle cx="28" cy="63" r="4" fill="#f59e0b"/>
+            </g>
+            <g class="ox-rig-root">
+              <g class="ox-leg-l">
+                <rect x="67" y="122" width="13" height="29" rx="6.5" fill="#134e4a"/>
+                <rect x="63" y="146" width="21" height="10" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+              </g>
+              <g class="ox-leg-r">
+                <rect x="94" y="122" width="13" height="29" rx="6.5" fill="#0f766e"/>
+                <rect x="92" y="146" width="21" height="10" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+              </g>
+              <g class="ox-torso">
+                <rect x="62" y="82" width="50" height="44" rx="19" fill="url(#oxg-shirt-mali)" stroke="#0f766e" stroke-width="1.6"/>
+                <path d="M72 88c8-3 22-3 30 0" stroke="rgba(255,255,255,0.42)" stroke-width="2.4" stroke-linecap="round"/>
+              </g>
+              <g class="ox-arm-l">
+                <path d="M62 94l-14 14" stroke="url(#oxg-shirt-mali)" stroke-width="12" stroke-linecap="round"/>
+                <circle cx="48" cy="108" r="5.5" fill="url(#oxg-skin-mali)" stroke="#d97757" stroke-width="1.2"/>
+              </g>
+              <g class="ox-prop">
+                <path d="M44 106l42-14" stroke="#92400e" stroke-width="6.5" stroke-linecap="round"/>
+                <ellipse cx="94" cy="108" rx="19" ry="14" transform="rotate(-16 94 108)" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.6"/>
+                <circle cx="92" cy="108" r="5.5" fill="#78350f"/>
+                <line x1="56" y1="102" x2="104" y2="110" stroke="#fef3c7" stroke-width="1.4"/>
+              </g>
+              <g class="ox-arm-r">
+                <path d="M111 92c5 8 1 16-10 18" stroke="url(#oxg-shirt-mali)" stroke-width="12" stroke-linecap="round"/>
+                <circle cx="101" cy="110" r="5.5" fill="url(#oxg-skin-mali)" stroke="#d97757" stroke-width="1.2"/>
+              </g>
+              <g class="ox-head">
+                <path d="M58 58c0-20 12-30 29-30s29 10 29 30v14c0 5-5 8-9 5l-5-4H72l-5 4c-4 3-9 0-9-5V58Z" fill="#273449" stroke="#64748b" stroke-width="1.4"/>
+                <rect x="64" y="36" width="46" height="46" rx="22" fill="url(#oxg-skin-mali)" stroke="#d97757" stroke-width="1.5"/>
+                <path d="M64 50c0-13 10-19 23-19s23 6 23 19c-6-5-14-7-23-7s-17 2-23 7Z" fill="#273449" stroke="#475569" stroke-width="1.1"/>
+                <ellipse cx="104" cy="37" rx="7.5" ry="4.5" transform="rotate(18 104 37)" fill="url(#oxg-mint)" stroke="#047857" stroke-width="1.2"/>
+                <circle cx="104" cy="37" r="2.6" fill="#fef08a"/>
+                <g class="ox-eyes">
+                  <path d="M74 58c3-4.5 8-4.5 11 0" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>
+                  <path d="M92 58c3-4.5 8-4.5 11 0" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>
+                </g>
+                <circle cx="70" cy="65" r="3.8" fill="#fda4af" opacity="0.78"/>
+                <circle cx="104" cy="65" r="3.8" fill="#fda4af" opacity="0.78"/>
+                <g class="ox-mouth">
+                  <path d="M81 67c4 5 10 5 14 0" stroke="#9f1239" stroke-width="2.5" stroke-linecap="round"/>
+                </g>
+              </g>
+            </g>`;
+          break;
+        }
+        case 'kai-skate': {
+          const inner = `
+            <ellipse class="ox-shadow" cx="90" cy="166" rx="48" ry="7" fill="url(#oxg-shadow)"/>
+            <g class="ox-fx-1">
+              <path d="M16 118h22M12 134h26M22 148h16" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" opacity="0.82"/>
+            </g>
+            <g class="ox-fx-2">
+              <path d="M148 44l2.2-5.5 2.2 5.5 5.5 2.2-5.5 2.2-2.2 5.5-2.2-5.5-5.5-2.2 5.5-2.2Z" fill="url(#oxg-gold)"/>
+            </g>
+            <g class="ox-rig-root">
+              <g class="ox-prop">
+                <rect x="44" y="142" width="92" height="10" rx="5" fill="url(#oxg-berry)" stroke="#9f1239" stroke-width="1.5"/>
+                <g class="ox-wheel-spin">
+                  <circle cx="64" cy="156" r="7.5" fill="#1e293b" stroke="#0f172a" stroke-width="1.2"/>
+                  <circle cx="64" cy="156" r="3" fill="#38bdf8"/>
+                </g>
+                <g class="ox-wheel-spin">
+                  <circle cx="116" cy="156" r="7.5" fill="#1e293b" stroke="#0f172a" stroke-width="1.2"/>
+                  <circle cx="116" cy="156" r="3" fill="#38bdf8"/>
+                </g>
+              </g>
+              <g class="ox-leg-l">
+                <path d="M76 115l-10 24" stroke="#1e3a8a" stroke-width="13" stroke-linecap="round"/>
+                <rect x="55" y="134" width="22" height="10" rx="5" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.3"/>
+              </g>
+              <g class="ox-leg-r">
+                <path d="M100 115l12 24" stroke="#1e40af" stroke-width="13" stroke-linecap="round"/>
+                <rect x="103" y="134" width="22" height="10" rx="5" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.3"/>
+              </g>
+              <g class="ox-arm-l">
+                <path d="M64 84l-22-10" stroke="url(#oxg-shirt-kai)" stroke-width="12" stroke-linecap="round"/>
+                <circle cx="40" cy="73" r="5.8" fill="url(#oxg-skin-kai)" stroke="#b45309" stroke-width="1.2"/>
+              </g>
+              <g class="ox-arm-r">
+                <path d="M114 84l24-6" stroke="url(#oxg-shirt-kai)" stroke-width="12" stroke-linecap="round"/>
+                <circle cx="140" cy="77" r="5.8" fill="url(#oxg-skin-kai)" stroke="#b45309" stroke-width="1.2"/>
+              </g>
+              <g class="ox-torso">
+                <rect x="64" y="76" width="50" height="44" rx="18" fill="url(#oxg-shirt-kai)" stroke="#1d4ed8" stroke-width="1.6"/>
+                <path d="M74 82h30" stroke="rgba(255,255,255,0.42)" stroke-width="2.4" stroke-linecap="round"/>
+                <line x1="89" y1="78" x2="89" y2="118" stroke="#bae6fd" stroke-width="2.4" stroke-linecap="round"/>
+              </g>
+              <g class="ox-head">
+                <path d="M64 46c0-17 11-26 25-26s25 9 25 26" stroke="#475569" stroke-width="6.5" stroke-linecap="round"/>
+                <rect x="66" y="32" width="46" height="46" rx="22" fill="url(#oxg-skin-kai)" stroke="#b45309" stroke-width="1.5"/>
+                <path d="M65 44l7-14 10 6 11-11 9 8 11-4 2 16c-7-5-16-7-26-7s-17 2-24 6Z" fill="#273449" stroke="#64748b" stroke-width="1.3" stroke-linejoin="round"/>
+                <rect x="59" y="45" width="10" height="19" rx="5" fill="url(#oxg-book-purple)" stroke="#3b0764" stroke-width="1.4"/>
+                <rect x="109" y="45" width="10" height="19" rx="5" fill="url(#oxg-book-purple)" stroke="#3b0764" stroke-width="1.4"/>
+                <g class="ox-eyes">
+                  <circle cx="80" cy="54" r="3.6" fill="#0f172a"/>
+                  <circle cx="99" cy="54" r="3.6" fill="#0f172a"/>
+                  <circle cx="81.3" cy="52.6" r="1.3" fill="#ffffff"/>
+                  <circle cx="100.3" cy="52.6" r="1.3" fill="#ffffff"/>
+                </g>
+                <g class="ox-mouth">
+                  <path d="M82 64c5 6 12 6 17 0Z" fill="#e11d48" stroke="#9f1239" stroke-width="1.4" stroke-linejoin="round"/>
+                </g>
+              </g>
+            </g>`;
+          body = wrapDir(inner, true);
+          break;
+        }
+        case 'nina-compass': {
+          const inner = `
+            <ellipse class="ox-shadow" cx="88" cy="164" rx="40" ry="7.5" fill="url(#oxg-shadow)"/>
+            <g class="ox-fx-1">
+              <path d="M142 36l2.4-6 2.4 6 6 2.4-6 2.4-2.4 6-2.4-6-6-2.4 6-2.4Z" fill="url(#oxg-gold)"/>
+            </g>
+            <g class="ox-fx-2">
+              <circle cx="34" cy="48" r="3.2" fill="#e879f9" opacity="0.88"/>
+              <circle cx="152" cy="76" r="2.6" fill="#38bdf8" opacity="0.85"/>
+            </g>
+            <g class="ox-rig-root">
+              <g class="ox-leg-l">
+                <rect x="66" y="120" width="13" height="30" rx="6.5" fill="#4c1d95"/>
+                <rect x="62" y="145" width="21" height="10" rx="5" fill="#fdf2f8" stroke="#d8b4fe" stroke-width="1.3"/>
+              </g>
+              <g class="ox-leg-r">
+                <rect x="92" y="120" width="13" height="30" rx="6.5" fill="#581c87"/>
+                <rect x="89" y="145" width="21" height="10" rx="5" fill="#fdf2f8" stroke="#d8b4fe" stroke-width="1.3"/>
+              </g>
+              <g class="ox-arm-l">
+                <rect x="46" y="88" width="13" height="25" rx="6.5" fill="url(#oxg-shirt-nina)" stroke="#86198f" stroke-width="1.3"/>
+                <circle cx="52.5" cy="114" r="5.5" fill="url(#oxg-skin-nina)" stroke="#c2785c" stroke-width="1.1"/>
+              </g>
+              <g class="ox-torso">
+                <rect x="60" y="80" width="50" height="44" rx="19" fill="url(#oxg-shirt-nina)" stroke="#86198f" stroke-width="1.6"/>
+                <rect x="65" y="77" width="40" height="11" rx="5.5" fill="url(#oxg-berry)" stroke="#9f1239" stroke-width="1.3"/>
+                <path d="M94 86l5 16" stroke="url(#oxg-berry)" stroke-width="8" stroke-linecap="round"/>
+              </g>
+              <g class="ox-arm-r">
+                <path d="M108 92l20-8" stroke="url(#oxg-shirt-nina)" stroke-width="12" stroke-linecap="round"/>
+                <g class="ox-prop">
+                  <circle cx="136" cy="80" r="15" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.6"/>
+                  <circle cx="136" cy="80" r="11" fill="#fffbeb"/>
+                  <g class="ox-compass-needle">
+                    <path d="M136 70l3.5 10h-7l3.5-10Z" fill="#ef4444"/>
+                    <path d="M136 90l3.5-10h-7l3.5 10Z" fill="#1e293b"/>
+                    <circle cx="136" cy="80" r="2.2" fill="#f59e0b"/>
+                  </g>
+                </g>
+              </g>
+              <g class="ox-head">
+                <path d="M57 54c0-18 11-27 28-27s28 9 28 27c0 12-4 22-11 25H68c-7-3-11-13-11-25Z" fill="#5c3a21"/>
+                <rect x="63" y="34" width="44" height="45" rx="21" fill="url(#oxg-skin-nina)" stroke="#c2785c" stroke-width="1.5"/>
+                <path d="M62 47c2-12 12-18 23-18s21 6 23 18c-7-5-14-7-23-7s-16 2-23 7Z" fill="#5c3a21"/>
+                <ellipse cx="83" cy="27" rx="25" ry="10" transform="rotate(-10 83 27)" fill="url(#oxg-berry)" stroke="#9f1239" stroke-width="1.4"/>
+                <circle cx="81" cy="17" r="3" fill="#be123c"/>
+                <g class="ox-eyes">
+                  <circle cx="77" cy="55" r="3.6" fill="#0f172a"/>
+                  <circle cx="95" cy="55" r="3.6" fill="#0f172a"/>
+                  <circle cx="78.2" cy="53.6" r="1.3" fill="#ffffff"/>
+                  <circle cx="96.2" cy="53.6" r="1.3" fill="#ffffff"/>
+                </g>
+                <circle cx="70" cy="62" r="3.6" fill="#fda4af" opacity="0.72"/>
+                <circle cx="101" cy="62" r="3.6" fill="#fda4af" opacity="0.72"/>
+                <g class="ox-mouth">
+                  <path d="M80 65c4 4 8 4 12 0" stroke="#9f1239" stroke-width="2.4" stroke-linecap="round"/>
+                </g>
+              </g>
+            </g>`;
+          body = wrapDir(inner, true);
+          break;
+        }
+        case 'robo-rocket': {
+          body = `
+            <ellipse class="ox-shadow" cx="90" cy="164" rx="34" ry="7" fill="url(#oxg-shadow)"/>
+            <g class="ox-fx-1">
+              <path d="M30 46l2.4-6 2.4 6 6 2.4-6 2.4-2.4 6-2.4-6-6-2.4 6-2.4Z" fill="url(#oxg-gold)"/>
+              <circle cx="150" cy="54" r="3.4" fill="#38bdf8"/>
+              <circle cx="144" cy="116" r="2.8" fill="#6ee7b7"/>
+            </g>
+            <g class="ox-rig-root">
+              <g class="ox-jet-flame">
+                <path d="M74 134c0 12 5 22 8 22s8-10 8-22Z" fill="#38bdf8"/>
+                <path d="M77 134c0 8 3 14 5 14s5-6 5-14Z" fill="#fef08a"/>
+                <path d="M90 134c0 12 5 22 8 22s8-10 8-22Z" fill="#38bdf8"/>
+                <path d="M93 134c0 8 3 14 5 14s5-6 5-14Z" fill="#fef08a"/>
+              </g>
+              <g class="ox-leg-l">
+                <rect x="73" y="120" width="14" height="16" rx="5" fill="#475569" stroke="#1e293b" stroke-width="1.3"/>
+              </g>
+              <g class="ox-leg-r">
+                <rect x="93" y="120" width="14" height="16" rx="5" fill="#475569" stroke="#1e293b" stroke-width="1.3"/>
+              </g>
+              <g class="ox-arm-l">
+                <path d="M58 92c-12-4-17-12-16-22" stroke="url(#oxg-robo-body)" stroke-width="12" stroke-linecap="round"/>
+                <circle cx="42" cy="68" r="6" fill="url(#oxg-mint)" stroke="#047857" stroke-width="1.3"/>
+              </g>
+              <g class="ox-arm-r">
+                <path d="M122 92c12-4 17-12 16-22" stroke="url(#oxg-robo-body)" stroke-width="12" stroke-linecap="round"/>
+                <circle cx="138" cy="68" r="6" fill="url(#oxg-mint)" stroke="#047857" stroke-width="1.3"/>
+              </g>
+              <g class="ox-torso">
+                <rect x="60" y="82" width="60" height="42" rx="18" fill="url(#oxg-robo-body)" stroke="#475569" stroke-width="1.7"/>
+                <rect x="74" y="92" width="32" height="18" rx="9" fill="url(#oxg-robo-visor)"/>
+                <circle cx="84" cy="101" r="3.4" fill="#38bdf8"/>
+                <circle cx="96" cy="101" r="3.4" fill="#6ee7b7"/>
+              </g>
+              <g class="ox-head">
+                <g class="ox-antenna">
+                  <line x1="90" y1="34" x2="90" y2="20" stroke="#475569" stroke-width="3.2" stroke-linecap="round"/>
+                  <circle cx="90" cy="17" r="5.5" fill="url(#oxg-mint)" stroke="#047857" stroke-width="1.4"/>
+                </g>
+                <rect x="57" y="34" width="66" height="50" rx="22" fill="url(#oxg-robo-body)" stroke="#475569" stroke-width="1.8"/>
+                <path d="M68 40c10-4 34-4 44 0" stroke="rgba(255,255,255,0.75)" stroke-width="2.6" stroke-linecap="round"/>
+                <rect x="65" y="45" width="50" height="29" rx="12" fill="url(#oxg-robo-visor)" stroke="#334155" stroke-width="1.4"/>
+                <g class="ox-eyes">
+                  <path d="M74 59c3-5 8-5 11 0" stroke="#38bdf8" stroke-width="3.4" stroke-linecap="round"/>
+                  <path d="M95 59c3-5 8-5 11 0" stroke="#38bdf8" stroke-width="3.4" stroke-linecap="round"/>
+                </g>
+                <g class="ox-mouth">
+                  <path d="M84 66c3 3.5 9 3.5 12 0" stroke="#6ee7b7" stroke-width="2.6" stroke-linecap="round"/>
+                </g>
+              </g>
+            </g>`;
+          break;
+        }
+        case 'lucy-paint': {
+          const inner = `
+            <ellipse class="ox-shadow" cx="88" cy="164" rx="40" ry="7.5" fill="url(#oxg-shadow)"/>
+            <g class="ox-fx-1">
+              <circle cx="148" cy="48" r="5.5" fill="#fb7185"/>
+              <circle cx="158" cy="64" r="3.8" fill="#38bdf8"/>
+            </g>
+            <g class="ox-fx-2">
+              <circle cx="136" cy="34" r="4.2" fill="#facc15"/>
+              <circle cx="32" cy="54" r="3.6" fill="#a855f7"/>
+            </g>
+            <g class="ox-rig-root">
+              <g class="ox-leg-l">
+                <rect x="66" y="119" width="13" height="31" rx="6.5" fill="#92400e"/>
+                <rect x="62" y="145" width="21" height="10" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+              </g>
+              <g class="ox-leg-r">
+                <rect x="92" y="119" width="13" height="31" rx="6.5" fill="#78350f"/>
+                <rect x="89" y="145" width="21" height="10" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+              </g>
+              <g class="ox-arm-l">
+                <path d="M62 94l-16 8" stroke="url(#oxg-shirt-lucy)" stroke-width="12" stroke-linecap="round"/>
+                <ellipse cx="42" cy="104" rx="13" ry="9" fill="#fef3c7" stroke="#d97706" stroke-width="1.4"/>
+                <circle cx="38" cy="102" r="2.6" fill="#ef4444"/>
+                <circle cx="45" cy="100" r="2.6" fill="#3b82f6"/>
+                <circle cx="47" cy="107" r="2.6" fill="#22c55e"/>
+              </g>
+              <g class="ox-torso">
+                <rect x="61" y="81" width="49" height="43" rx="19" fill="url(#oxg-shirt-lucy)" stroke="#b45309" stroke-width="1.6"/>
+                <path d="M74 83c6 5 16 5 22 0" stroke="#fef3c7" stroke-width="3.2" stroke-linecap="round"/>
+              </g>
+              <g class="ox-arm-r">
+                <path d="M108 90l22-18" stroke="url(#oxg-shirt-lucy)" stroke-width="12" stroke-linecap="round"/>
+                <circle cx="130" cy="72" r="5.5" fill="url(#oxg-skin-lucy)" stroke="#d97706" stroke-width="1.2"/>
+                <g class="ox-prop">
+                  <line x1="126" y1="76" x2="148" y2="50" stroke="#92400e" stroke-width="4.2" stroke-linecap="round"/>
+                  <path d="M145 48c5-6 12-5 11 2-1 5-6 8-11 4Z" fill="url(#oxg-berry)" stroke="#9f1239" stroke-width="1.2"/>
+                </g>
+              </g>
+              <g class="ox-head">
+                <circle cx="63" cy="34" r="9.5" fill="#273449" stroke="#64748b" stroke-width="1.3"/>
+                <circle cx="107" cy="34" r="9.5" fill="#273449" stroke="#64748b" stroke-width="1.3"/>
+                <rect x="63" y="34" width="44" height="46" rx="21" fill="url(#oxg-skin-lucy)" stroke="#d97706" stroke-width="1.5"/>
+                <path d="M63 49c0-13 10-20 22-20s22 7 22 20c-6-5-13-7-22-7s-16 2-22 7Z" fill="#273449"/>
+                <g class="ox-eyes">
+                  <circle cx="77" cy="56" r="3.6" fill="#0f172a"/>
+                  <circle cx="94" cy="56" r="3.6" fill="#0f172a"/>
+                  <circle cx="78.2" cy="54.6" r="1.3" fill="#ffffff"/>
+                  <circle cx="95.2" cy="54.6" r="1.3" fill="#ffffff"/>
+                </g>
+                <circle cx="70" cy="64" r="3.6" fill="#fda4af" opacity="0.78"/>
+                <circle cx="101" cy="64" r="3.6" fill="#fda4af" opacity="0.78"/>
+                <g class="ox-mouth">
+                  <path d="M79 66c4 5 10 5 14 0" stroke="#9f1239" stroke-width="2.4" stroke-linecap="round"/>
+                </g>
+              </g>
+            </g>`;
+          body = wrapDir(inner, true);
+          break;
+        }
+        case 'owl-meditate': {
+          body = `
+            <ellipse class="ox-shadow" cx="90" cy="162" rx="38" ry="7" fill="url(#oxg-shadow)"/>
+            <g class="ox-meditate-ring">
+              <circle cx="90" cy="84" r="60" stroke="#38bdf8" stroke-width="2.2" stroke-dasharray="8 10" opacity="0.55"/>
+              <circle cx="90" cy="24" r="4.2" fill="url(#oxg-gold)"/>
+              <circle cx="150" cy="84" r="3.6" fill="#6ee7b7"/>
+              <circle cx="30" cy="84" r="3.6" fill="#c084fc"/>
+            </g>
+            <g class="ox-fx-2">
+              <path d="M138 38l2-5 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="url(#oxg-gold)"/>
+              <path d="M36 42l1.8-4.5 1.8 4.5 4.5 1.8-4.5 1.8-1.8 4.5-1.8-4.5-4.5-1.8 4.5-1.8Z" fill="#38bdf8"/>
+            </g>
+            <g class="ox-rig-root">
+              <g class="ox-leg-l">
+                <ellipse cx="75" cy="130" rx="13" ry="6.5" fill="url(#oxg-owl-beak)" stroke="#b45309" stroke-width="1.3"/>
+              </g>
+              <g class="ox-leg-r">
+                <ellipse cx="105" cy="130" rx="13" ry="6.5" fill="url(#oxg-owl-beak)" stroke="#b45309" stroke-width="1.3"/>
+              </g>
+              <g class="ox-wing-l">
+                <path d="M54 88c-15 6-18 22-6 29 7 4 13-2 12-15Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.5"/>
+              </g>
+              <g class="ox-wing-r">
+                <path d="M126 88c15 6 18 22 6 29-7 4-13-2-12-15Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.5"/>
+              </g>
+              <g class="ox-torso">
+                <rect x="53" y="45" width="74" height="86" rx="37" fill="url(#oxg-owl-body)" stroke="#15803d" stroke-width="1.8"/>
+                <path d="M64 52c11-5 41-5 52 0" stroke="rgba(255,255,255,0.42)" stroke-width="2.6" stroke-linecap="round"/>
+                <ellipse cx="90" cy="104" rx="23" ry="18" fill="url(#oxg-owl-belly)"/>
+              </g>
+              <g class="ox-head">
+                <path d="M60 47c-5-8-8-13-4-17 4-2 11 3 15 9Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.4"/>
+                <path d="M120 47c5-8 8-13 4-17-4-2-11 3-15 9Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.4"/>
+                <g class="ox-eyes">
+                  <circle cx="75" cy="70" r="13" fill="#ffffff" stroke="#15803d" stroke-width="1.4"/>
+                  <circle cx="105" cy="70" r="13" fill="#ffffff" stroke="#15803d" stroke-width="1.4"/>
+                  <path d="M68 71c4 4 10 4 14 0" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                  <path d="M98 71c4 4 10 4 14 0" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                </g>
+                <circle cx="60" cy="81" r="4.4" fill="#fda4af" opacity="0.72"/>
+                <circle cx="120" cy="81" r="4.4" fill="#fda4af" opacity="0.72"/>
+                <g class="ox-mouth">
+                  <path d="M84 79h12l-6 8-6-8Z" fill="url(#oxg-owl-beak)" stroke="#b45309" stroke-width="1.2" stroke-linejoin="round"/>
+                </g>
+              </g>
+            </g>`;
+          break;
+        }
         case 'lucy-cheer':
         default: {
           const inner = `
@@ -12389,8 +12945,9 @@ document.addEventListener('DOMContentLoaded', () => {
       if (mode === 'cast') {
         const badgeHtml = opts.badgeHtml || '';
         const sparklesSvg = opts.sparklesSvg || '';
+        const poseCls = opts.pose ? ` ${escapeHtml(opts.pose)}` : '';
         const eyesSvg = isHappy
-          ? `<g>
+          ? `<g class="ox-eyes">
             <circle cx="43" cy="48" r="10.8" fill="#ffffff" stroke="#15803d" stroke-width="1.2"/>
             <circle cx="67" cy="48" r="10.8" fill="#ffffff" stroke="#15803d" stroke-width="1.2"/>
             <path d="M37 49c3-5 9-5 12 0" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round" fill="none"/>
@@ -12405,19 +12962,26 @@ document.addEventListener('DOMContentLoaded', () => {
             <circle cx="68" cy="46.8" r="1.9" fill="#ffffff"/>
             <circle cx="42" cy="51.2" r="0.9" fill="#ffffff" opacity="0.8"/>
             <circle cx="64.4" cy="51.2" r="0.9" fill="#ffffff" opacity="0.8"/>
-            ${isRetry ? '<path d="M35 39l13 3M75 39l-13 3" stroke="#14532d" stroke-width="2.5" stroke-linecap="round"/>' : ''}
+            ${isRetry ? '<path d="M35 42l13-3M75 42l-13-3" stroke="#14532d" stroke-width="2.5" stroke-linecap="round"/>' : ''}
           </g>`;
         const beakMouth = isHappy
-          ? '<path class="ox-mouth" d="M47 57c5 7 11 7 16 0Z" fill="url(#oxg-owl-beak)" stroke="#b45309" stroke-width="1.8" stroke-linejoin="round"/>'
+          ? '<g class="ox-mouth"><path d="M47 57c5 7 11 7 16 0Z" fill="url(#oxg-owl-beak)" stroke="#b45309" stroke-width="1.8" stroke-linejoin="round"/></g>'
           : isRetry
-            ? '<path class="ox-mouth" d="M49 62c4-2.5 8-2.5 12 0" stroke="#b45309" stroke-width="2.4" stroke-linecap="round" fill="none"/>'
-            : '<path class="ox-mouth" d="M50 57.5h10l-5 6.5-5-6.5Z" fill="url(#oxg-owl-beak)" stroke="#b45309" stroke-width="1.1" stroke-linejoin="round"/>';
-        return `${badgeHtml}<svg class="ox-mascot-svg" width="94" height="108" viewBox="0 0 110 124" fill="none" aria-hidden="true">
+            ? '<g class="ox-mouth"><path d="M49 62c4-2.5 8-2.5 12 0" stroke="#b45309" stroke-width="2.4" stroke-linecap="round" fill="none"/></g>'
+            : '<g class="ox-mouth"><path d="M50 57.5h10l-5 6.5-5-6.5Z" fill="url(#oxg-owl-beak)" stroke="#b45309" stroke-width="1.1" stroke-linejoin="round"/></g>';
+        const retryBulb = isRetry
+          ? `<g class="ox-prop-fx ox-idea-bulb">
+              <circle cx="94" cy="22" r="8" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.2"/>
+              <rect x="91" y="29" width="6" height="4" rx="1.5" fill="#64748b"/>
+              <path d="M94 9v3M105 18h3M102 11l2-2" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round"/>
+            </g>`
+          : '<g class="ox-prop-fx"></g>';
+        return `${badgeHtml}<svg class="ox-mascot-svg${poseCls}" width="94" height="108" viewBox="0 0 110 124" fill="none" aria-hidden="true">
           ${sparklesSvg}
           <ellipse class="ox-shadow" cx="55" cy="115" rx="28" ry="6" fill="url(#oxg-shadow)"/>
           <g class="ox-body-float">
-            <rect x="40" y="96" width="10" height="15" rx="5" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.1"/>
-            <rect x="60" y="96" width="10" height="15" rx="5" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.1"/>
+            <g class="ox-leg-l"><rect x="40" y="96" width="10" height="15" rx="5" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.1"/></g>
+            <g class="ox-leg-r"><rect x="60" y="96" width="10" height="15" rx="5" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.1"/></g>
             <g class="ox-wing-l">
               <path d="M26 55c-11 6-12 24-2 29 5 2.5 8-4 7-15Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.3"/>
               <path d="M25 61c-5 4-5.5 14-0.5 17" stroke="#86efac" stroke-width="1.6" stroke-linecap="round" opacity="0.55"/>
@@ -12426,17 +12990,22 @@ document.addEventListener('DOMContentLoaded', () => {
               <path d="M84 55c11 6 12 24 2 29-5 2.5-8-4-7-15Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.3"/>
               <path d="M85 61c5 4 5.5 14 0.5 17" stroke="#86efac" stroke-width="1.6" stroke-linecap="round" opacity="0.55"/>
             </g>
-            <path d="M31 28c-5-6-8-10-6-13 3-2 9 3 13 8Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.2"/>
-            <path d="M79 28c5-6 8-10 6-13-3-2-9 3-13 8Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.2"/>
-            <rect x="26" y="25" width="58" height="76" rx="29" fill="url(#oxg-owl-body)" stroke="#15803d" stroke-width="1.5"/>
-            <path d="M36 31c10-5 28-5 38 0" stroke="rgba(255,255,255,0.42)" stroke-width="2.4" stroke-linecap="round"/>
-            <ellipse cx="55" cy="79" rx="18" ry="15" fill="url(#oxg-owl-belly)"/>
-            <path d="M33 27c0-11.5 44-11.5 44 0" fill="url(#oxg-owl-wing)"/>
-            <path d="M47 22c3 4 5 5 8 5s5-1 8-5" stroke="#86efac" stroke-width="1.5" stroke-linecap="round" opacity="0.5"/>
-            ${eyesSvg}
-            <circle cx="33" cy="57" r="3.8" fill="#fda4af" opacity="${isHappy ? '0.88' : '0.65'}"/>
-            <circle cx="77" cy="57" r="3.8" fill="#fda4af" opacity="${isHappy ? '0.88' : '0.65'}"/>
-            ${beakMouth}
+            <g class="ox-torso">
+              <rect x="26" y="25" width="58" height="76" rx="29" fill="url(#oxg-owl-body)" stroke="#15803d" stroke-width="1.5"/>
+              <path d="M36 31c10-5 28-5 38 0" stroke="rgba(255,255,255,0.42)" stroke-width="2.4" stroke-linecap="round"/>
+              <ellipse cx="55" cy="79" rx="18" ry="15" fill="url(#oxg-owl-belly)"/>
+            </g>
+            <g class="ox-head">
+              <path d="M31 28c-5-6-8-10-6-13 3-2 9 3 13 8Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.2"/>
+              <path d="M79 28c5-6 8-10 6-13-3-2-9 3-13 8Z" fill="url(#oxg-owl-wing)" stroke="#14532d" stroke-width="1.2"/>
+              <path d="M33 27c0-11.5 44-11.5 44 0" fill="url(#oxg-owl-wing)"/>
+              <path d="M47 22c3 4 5 5 8 5s5-1 8-5" stroke="#86efac" stroke-width="1.5" stroke-linecap="round" opacity="0.5"/>
+              ${eyesSvg}
+              <circle cx="33" cy="57" r="3.8" fill="#fda4af" opacity="${isHappy ? '0.88' : '0.65'}"/>
+              <circle cx="77" cy="57" r="3.8" fill="#fda4af" opacity="${isHappy ? '0.88' : '0.65'}"/>
+              ${beakMouth}
+            </g>
+            ${retryBulb}
           </g>
         </svg>`;
       }
@@ -13734,19 +14303,24 @@ document.addEventListener('DOMContentLoaded', () => {
         return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 
-    // 1. Cast SVG Characters (Full-Figure 2.5D Expressive Vector Mascots x 3 Moods: calm | happy | retry)
+    // 1. Cast SVG Characters (Full-Figure 2.5D Expressive Vector Mascots: 9 Casts x 3 Moods: calm | happy | retry)
     const OX_CAST_PALETTES = [
         { id: 'oxowl', name: 'OxOwl', skin: 'url(#oxg-owl-body)', accent: '#16a34a', shirt: 'url(#oxg-book-blue)', pants: '#0369a1', shoes: '#1e293b', isOwl: true },
         { id: 'lin', name: 'Lin', skin: 'url(#oxg-skin-lin)', skinStroke: '#d97706', accent: '#f59e0b', shirt: 'url(#oxg-shirt-lin)', shirtStroke: '#b91c1c', pants: '#1e293b', shoes: '#ffffff', headband: 'url(#oxg-gold)', isOwl: false },
         { id: 'teo', name: 'Teo', skin: 'url(#oxg-skin-teo)', skinStroke: '#c2410c', accent: '#ea580c', shirt: 'url(#oxg-shirt-teo)', shirtStroke: '#3730a3', pants: '#312e81', shoes: '#f1f5f9', glasses: true, collar: '#e0e7ff' },
         { id: 'vikram', name: 'Vikram', skin: 'url(#oxg-skin-vikram)', skinStroke: '#b45309', accent: '#0ea5e9', shirt: 'url(#oxg-shirt-vikram)', shirtStroke: '#be185d', pants: '#0284c7', shoes: '#334155', turban: 'url(#oxg-turban-vikram)', beard: '#1e293b' },
-        { id: 'lucy', name: 'Lucy', skin: 'url(#oxg-skin-lucy)', skinStroke: '#d97706', accent: '#d97706', shirt: 'url(#oxg-shirt-lucy)', shirtStroke: '#b45309', pants: '#78350f', shoes: '#ffffff', buns: '#1e293b' }
+        { id: 'lucy', name: 'Lucy', skin: 'url(#oxg-skin-lucy)', skinStroke: '#d97706', accent: '#d97706', shirt: 'url(#oxg-shirt-lucy)', shirtStroke: '#b45309', pants: '#78350f', shoes: '#ffffff', buns: '#273449' },
+        { id: 'mali', name: 'Mali', skin: 'url(#oxg-skin-mali)', skinStroke: '#d97757', accent: '#10b981', shirt: 'url(#oxg-shirt-mali)', shirtStroke: '#0f766e', pants: '#134e4a', shoes: '#ffffff', bobHair: '#273449', jasmineBow: 'url(#oxg-mint)', hoodieStrings: true },
+        { id: 'kai', name: 'Kai', skin: 'url(#oxg-skin-kai)', skinStroke: '#b45309', accent: '#2563eb', shirt: 'url(#oxg-shirt-kai)', shirtStroke: '#1d4ed8', pants: '#1e3a8a', shoes: '#f8fafc', spikyHair: '#273449', headphones: true },
+        { id: 'nina', name: 'Nina', skin: 'url(#oxg-skin-nina)', skinStroke: '#c2785c', accent: '#be123c', shirt: 'url(#oxg-shirt-nina)', shirtStroke: '#86198f', pants: '#4c1d95', shoes: '#fdf2f8', wavyHair: '#5c3a21', beret: 'url(#oxg-berry)', scarf: 'url(#oxg-berry)' },
+        { id: 'robo', name: 'Pip', skin: 'url(#oxg-robo-body)', skinStroke: '#475569', accent: '#38bdf8', shirt: 'url(#oxg-robo-body)', shirtStroke: '#475569', pants: '#334155', shoes: '#1e293b', isRobo: true }
     ];
 
-    function renderCastAvatar(castIdx = 0, mood = 'calm', reactText = '') {
+    function renderCastAvatar(castIdx = 0, mood = 'calm', reactText = '', pose = '') {
         const p = OX_CAST_PALETTES[Math.abs(castIdx) % OX_CAST_PALETTES.length];
         const isHappy = mood === 'happy';
         const isRetry = mood === 'retry';
+        const poseCls = pose ? ` ${escapeHtml(pose)}` : '';
         const badgeHtml = reactText
             ? `<span class="ox-cast-react-badge">${escapeHtml(reactText)}</span>`
             : '';
@@ -13758,9 +14332,78 @@ document.addEventListener('DOMContentLoaded', () => {
         <circle cx="10" cy="60" r="2.5" fill="#fb923c"/>
        </g>`
             : '';
+        const retryBulbSvg = isRetry
+            ? `<g class="ox-prop-fx ox-idea-bulb">
+        <circle cx="94" cy="21" r="7.5" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.2"/>
+        <rect x="91" y="28" width="6" height="3.8" rx="1.4" fill="#64748b"/>
+        <path d="M94 9v3M104 17h3M102 10l2-2" stroke="#f59e0b" stroke-width="1.7" stroke-linecap="round"/>
+       </g>`
+            : '<g class="ox-prop-fx"></g>';
 
         if (p.isOwl) {
-            return renderOxOwlSvg({ mode: 'cast', mood, badgeHtml, sparklesSvg });
+            return renderOxOwlSvg({ mode: 'cast', mood, badgeHtml, sparklesSvg, pose });
+        }
+
+        if (p.isRobo) {
+            const visorEyes = isHappy
+                ? `<g class="ox-eyes">
+            <path d="M37 46c3-5 8-5 11 0" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M62 46c3-5 8-5 11 0" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="34" cy="52" r="2.1" fill="#f472b6" opacity="0.9"/>
+            <circle cx="76" cy="52" r="2.1" fill="#f472b6" opacity="0.9"/>
+           </g>`
+                : isRetry
+                    ? `<g class="ox-eyes">
+                <rect x="38" y="42" width="9" height="8" rx="3" fill="#38bdf8"/>
+                <rect x="63" y="42" width="9" height="8" rx="3" fill="#38bdf8"/>
+                <circle cx="43.5" cy="44.5" r="1.5" fill="#ffffff"/>
+                <circle cx="68.5" cy="44.5" r="1.5" fill="#ffffff"/>
+                <path d="M36 41l11-2M74 41l-11-2" stroke="#6ee7b7" stroke-width="2" stroke-linecap="round"/>
+               </g>`
+                    : `<g class="ox-eyes">
+                <rect x="38" y="42" width="9" height="9" rx="3.5" fill="#38bdf8"/>
+                <rect x="63" y="42" width="9" height="9" rx="3.5" fill="#38bdf8"/>
+                <circle cx="44" cy="44.5" r="1.6" fill="#ffffff"/>
+                <circle cx="69" cy="44.5" r="1.6" fill="#ffffff"/>
+               </g>`;
+            const roboMouth = isHappy
+                ? '<g class="ox-mouth"><path d="M46 55c5 5 13 5 18 0" stroke="#6ee7b7" stroke-width="2.6" stroke-linecap="round"/></g>'
+                : isRetry
+                    ? '<g class="ox-mouth"><path d="M48 56c4-2.2 10-2.2 14 0" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/></g>'
+                    : '<g class="ox-mouth"><path d="M48 55c4 2.8 10 2.8 14 0" stroke="#6ee7b7" stroke-width="2.4" stroke-linecap="round"/></g>';
+            const roboArms = isHappy
+                ? `<g class="ox-wing-l"><rect x="17" y="54" width="12" height="25" rx="6" fill="url(#oxg-robo-body)" stroke="#475569" stroke-width="1.3"/><circle cx="23" cy="54" r="4.5" fill="url(#oxg-mint)" stroke="#047857" stroke-width="1.1"/></g>
+                   <g class="ox-wing-r"><rect x="81" y="54" width="12" height="25" rx="6" fill="url(#oxg-robo-body)" stroke="#475569" stroke-width="1.3"/><circle cx="87" cy="54" r="4.5" fill="url(#oxg-mint)" stroke="#047857" stroke-width="1.1"/></g>`
+                : `<g class="ox-wing-l"><rect x="18" y="70" width="12" height="23" rx="6" fill="url(#oxg-robo-body)" stroke="#475569" stroke-width="1.3"/><circle cx="24" cy="93" r="4.5" fill="url(#oxg-mint)" stroke="#047857" stroke-width="1.1"/></g>
+                   <g class="ox-wing-r"><rect x="80" y="70" width="12" height="23" rx="6" fill="url(#oxg-robo-body)" stroke="#475569" stroke-width="1.3"/><circle cx="86" cy="93" r="4.5" fill="url(#oxg-mint)" stroke="#047857" stroke-width="1.1"/></g>`;
+
+            return `${badgeHtml}<svg class="ox-mascot-svg${poseCls}" width="94" height="108" viewBox="0 0 110 124" fill="none" aria-hidden="true">
+      ${sparklesSvg}
+      <ellipse class="ox-shadow" cx="55" cy="115" rx="26" ry="6" fill="url(#oxg-shadow)"/>
+      <g class="ox-body-float">
+        <g class="ox-leg-l"><rect x="38" y="96" width="12" height="16" rx="5" fill="#475569" stroke="#1e293b" stroke-width="1.2"/></g>
+        <g class="ox-leg-r"><rect x="60" y="96" width="12" height="16" rx="5" fill="#475569" stroke="#1e293b" stroke-width="1.2"/></g>
+        ${roboArms}
+        <g class="ox-torso">
+          <rect x="30" y="66" width="50" height="34" rx="16" fill="url(#oxg-robo-body)" stroke="#475569" stroke-width="1.5"/>
+          <rect x="42" y="75" width="26" height="14" rx="7" fill="url(#oxg-robo-visor)"/>
+          <circle cx="50" cy="82" r="2.8" fill="#38bdf8"/>
+          <circle cx="60" cy="82" r="2.8" fill="${isRetry ? '#fbbf24' : '#6ee7b7'}"/>
+        </g>
+        <g class="ox-head">
+          <g class="ox-antenna">
+            <line x1="55" y1="24" x2="55" y2="12" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="55" cy="10" r="4.8" fill="${isRetry ? 'url(#oxg-gold)' : 'url(#oxg-mint)'}" stroke="${isRetry ? '#b45309' : '#047857'}" stroke-width="1.2"/>
+          </g>
+          <rect x="27" y="23" width="56" height="44" rx="19" fill="url(#oxg-robo-body)" stroke="#475569" stroke-width="1.6"/>
+          <path d="M36 28c10-3 28-3 38 0" stroke="rgba(255,255,255,0.75)" stroke-width="2.4" stroke-linecap="round"/>
+          <rect x="33" y="33" width="44" height="27" rx="11" fill="url(#oxg-robo-visor)" stroke="#334155" stroke-width="1.3"/>
+          ${visorEyes}
+          ${roboMouth}
+        </g>
+        ${retryBulbSvg}
+      </g>
+    </svg>`;
         }
 
         const humanEyes = isHappy
@@ -13775,25 +14418,43 @@ document.addEventListener('DOMContentLoaded', () => {
         <circle cx="67.3" cy="44.5" r="1.4" fill="#ffffff"/>
         <circle cx="42.8" cy="47.5" r="0.7" fill="#ffffff" opacity="0.75"/>
         <circle cx="64.8" cy="47.5" r="0.7" fill="#ffffff" opacity="0.75"/>
-        ${isRetry ? '<path d="M38 38.5l10 2.5M72 38.5l-10 2.5" stroke="#7c2d12" stroke-width="2.2" stroke-linecap="round"/>' : ''}
+        ${isRetry ? '<path d="M38 41l10-2.5M72 41l-10-2.5" stroke="#7c2d12" stroke-width="2.2" stroke-linecap="round"/>' : ''}
        </g>`;
         const mouthSvg = isHappy
-            ? '<path class="ox-mouth" d="M44 58c6 8 16 8 22 0Z" fill="#e11d48" stroke="#9f1239" stroke-width="1.8" stroke-linejoin="round"/>'
+            ? '<g class="ox-mouth"><path d="M44 58c6 8 16 8 22 0Z" fill="#e11d48" stroke="#9f1239" stroke-width="1.8" stroke-linejoin="round"/></g>'
             : isRetry
-                ? '<path class="ox-mouth" d="M47 63c4-3 12-3 16 0" stroke="#7c2d12" stroke-width="2.4" stroke-linecap="round" fill="none"/>'
-                : '<path class="ox-mouth" d="M48 60c5 3.5 9 3.5 14 0" stroke="#7c2d12" stroke-width="2.4" stroke-linecap="round" fill="none"/>';
+                ? '<g class="ox-mouth"><path d="M47 63c4-3 12-3 16 0" stroke="#7c2d12" stroke-width="2.4" stroke-linecap="round" fill="none"/></g>'
+                : '<g class="ox-mouth"><path d="M48 60c5 3.5 9 3.5 14 0" stroke="#7c2d12" stroke-width="2.4" stroke-linecap="round" fill="none"/></g>';
+        const backHairSvg = p.bobHair
+            ? `<path d="M29 44c0-18 11-27 26-27s26 9 26 27v13c0 5-4 8-8 5l-4-3H41l-4 3c-4 3-8 0-8-5V44Z" fill="${p.bobHair}" stroke="#64748b" stroke-width="1.3"/>`
+            : p.wavyHair
+                ? `<path d="M28 45c0-17 11-26 27-26s27 9 27 26c0 12-4 21-11 24H39c-7-3-11-12-11-24Z" fill="${p.wavyHair}" stroke="#78350f" stroke-width="1.2"/>`
+                : '';
         const headwear = p.turban
             ? `<ellipse cx="55" cy="24" rx="23" ry="13.5" fill="${p.turban}" stroke="#0369a1" stroke-width="1.4"/>
                <path d="M38 22c10-6 24-6 34 0" stroke="rgba(255,255,255,0.45)" stroke-width="2.2" stroke-linecap="round"/>
                <circle cx="55" cy="17.5" r="4.5" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1"/>`
             : p.headband
-                ? `<path d="M34 33c0-13 9-19 21-19s21 6 21 19Z" fill="#0f172a"/>
+                ? `<path d="M34 33c0-13 9-19 21-19s21 6 21 19Z" fill="#273449" stroke="#64748b" stroke-width="1.2"/>
                    <rect x="33" y="29" width="44" height="7" rx="3.5" fill="${p.headband}" stroke="#b45309" stroke-width="1.1"/>`
                 : p.buns
-                    ? `<circle cx="35" cy="21" r="8.5" fill="${p.buns}"/>
-                       <circle cx="75" cy="21" r="8.5" fill="${p.buns}"/>
+                    ? `<circle cx="35" cy="21" r="8.5" fill="${p.buns}" stroke="#64748b" stroke-width="1.3"/>
+                       <circle cx="75" cy="21" r="8.5" fill="${p.buns}" stroke="#64748b" stroke-width="1.3"/>
                        <path d="M34 38c0-13 9-20 21-20s21 7 21 20c-5-5-12-7-21-7s-16 2-21 7Z" fill="${p.buns}"/>`
-                    : `<path d="M34 38c0-13 9-20 21-20s21 7 21 20c-5-5-12-7-21-7s-16 2-21 7Z" fill="#1e293b"/>`;
+                    : p.jasmineBow
+                        ? `<path d="M33 38c0-13 9-19 22-19s22 6 22 19c-6-5-13-7-22-7s-16 2-22 7Z" fill="${p.bobHair || '#273449'}"/>
+                           <ellipse cx="73" cy="24" rx="7" ry="4.4" transform="rotate(18 73 24)" fill="${p.jasmineBow}" stroke="#047857" stroke-width="1.1"/>
+                           <circle cx="73" cy="24" r="2.4" fill="#fef08a"/>`
+                        : p.spikyHair
+                            ? `<path d="M32 37c0-15 10-23 23-23s23 8 23 23" stroke="#64748b" stroke-width="5.5" stroke-linecap="round"/>
+                               <path d="M33 35l6-12 9 5 9-9 8 7 10-4 2 14c-6-4-14-6-22-6s-15 2-22 5Z" fill="${p.spikyHair}" stroke="#64748b" stroke-width="1.2" stroke-linejoin="round"/>
+                               <rect x="27" y="36" width="9" height="17" rx="4.5" fill="url(#oxg-book-purple)" stroke="#3b0764" stroke-width="1.2"/>
+                               <rect x="74" y="36" width="9" height="17" rx="4.5" fill="url(#oxg-book-purple)" stroke="#3b0764" stroke-width="1.2"/>`
+                            : p.beret
+                                ? `<path d="M33 37c2-11 11-17 22-17s20 6 22 17c-6-4-13-6-22-6s-16 2-22 6Z" fill="${p.wavyHair || '#5c3a21'}"/>
+                                   <ellipse cx="53" cy="19" rx="23" ry="9.5" transform="rotate(-9 53 19)" fill="${p.beret}" stroke="#9f1239" stroke-width="1.3"/>
+                                   <circle cx="51" cy="10.5" r="2.8" fill="#be123c"/>`
+                                : `<path d="M34 38c0-13 9-20 21-20s21 7 21 20c-5-5-12-7-21-7s-16 2-21 7Z" fill="#273449" stroke="#64748b" stroke-width="1.2"/>`;
         const beardSvg = p.beard
             ? `<path d="M35 53c0 17 9 27 20 27s20-10 20-27c-5 5-12 8-20 8s-15-3-20-8Z" fill="${p.beard}"/>`
             : '';
@@ -13804,52 +14465,231 @@ document.addEventListener('DOMContentLoaded', () => {
          <line x1="39" y1="49" x2="46" y2="43" stroke="rgba(255,255,255,0.75)" stroke-width="1.8" stroke-linecap="round"/>
          <line x1="63" y1="49" x2="70" y2="43" stroke="rgba(255,255,255,0.75)" stroke-width="1.8" stroke-linecap="round"/>`
             : '';
+        const torsoAccSvg = p.scarf
+            ? `<rect x="37" y="63" width="36" height="9" rx="4.5" fill="${p.scarf}" stroke="#9f1239" stroke-width="1.1"/>
+               <path d="M62 71l4 13" stroke="${p.scarf}" stroke-width="7" stroke-linecap="round"/>`
+            : p.hoodieStrings
+                ? `<path d="M47 68v11M63 68v11" stroke="#ecfdf5" stroke-width="2.2" stroke-linecap="round"/>`
+                : p.collar
+                    ? `<path d="M44 65l11 10 11-10" stroke="${p.collar}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`
+                    : '';
         const armsSvg = isHappy
             ? `<g class="ox-wing-l"><rect x="17" y="54" width="13" height="28" rx="6.5" fill="${p.shirt}" stroke="${p.shirtStroke || '#1e293b'}" stroke-width="1.3"/></g>
          <g class="ox-wing-r"><rect x="80" y="54" width="13" height="28" rx="6.5" fill="${p.shirt}" stroke="${p.shirtStroke || '#1e293b'}" stroke-width="1.3"/></g>`
             : `<g class="ox-wing-l"><rect x="19" y="70" width="13" height="24" rx="6.5" fill="${p.shirt}" stroke="${p.shirtStroke || '#1e293b'}" stroke-width="1.3"/></g>
          <g class="ox-wing-r"><rect x="78" y="70" width="13" height="24" rx="6.5" fill="${p.shirt}" stroke="${p.shirtStroke || '#1e293b'}" stroke-width="1.3"/></g>`;
 
-        return `${badgeHtml}<svg class="ox-mascot-svg" width="94" height="108" viewBox="0 0 110 124" fill="none" aria-hidden="true">
+        return `${badgeHtml}<svg class="ox-mascot-svg${poseCls}" width="94" height="108" viewBox="0 0 110 124" fill="none" aria-hidden="true">
       ${sparklesSvg}
       <ellipse class="ox-shadow" cx="55" cy="115" rx="28" ry="6" fill="url(#oxg-shadow)"/>
       <g class="ox-body-float">
-        <rect x="37" y="96" width="13" height="17" rx="5" fill="${p.pants || '#334155'}"/>
-        <rect x="60" y="96" width="13" height="17" rx="5" fill="${p.pants || '#334155'}"/>
-        <rect x="34" y="109" width="17" height="7" rx="3.5" fill="${p.shoes || '#1e293b'}" stroke="#cbd5e1" stroke-width="1"/>
-        <rect x="59" y="109" width="17" height="7" rx="3.5" fill="${p.shoes || '#1e293b'}" stroke="#cbd5e1" stroke-width="1"/>
+        <g class="ox-leg-l">
+          <rect x="37" y="96" width="13" height="17" rx="5" fill="${p.pants || '#334155'}"/>
+          <rect x="34" y="109" width="17" height="7" rx="3.5" fill="${p.shoes || '#1e293b'}" stroke="#cbd5e1" stroke-width="1"/>
+        </g>
+        <g class="ox-leg-r">
+          <rect x="60" y="96" width="13" height="17" rx="5" fill="${p.pants || '#334155'}"/>
+          <rect x="59" y="109" width="17" height="7" rx="3.5" fill="${p.shoes || '#1e293b'}" stroke="#cbd5e1" stroke-width="1"/>
+        </g>
         ${armsSvg}
-        <rect x="29" y="64" width="52" height="36" rx="18" fill="${p.shirt}" stroke="${p.shirtStroke || '#1e293b'}" stroke-width="1.4"/>
-        <path d="M38 69c9-3 25-3 34 0" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-linecap="round"/>
-        ${p.collar ? `<path d="M44 65l11 10 11-10" stroke="${p.collar}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
-        <circle cx="32" cy="46" r="4.5" fill="${p.skin}" stroke="${p.skinStroke || '#b45309'}" stroke-width="1.1"/>
-        <circle cx="78" cy="46" r="4.5" fill="${p.skin}" stroke="${p.skinStroke || '#b45309'}" stroke-width="1.1"/>
-        <rect x="33" y="21" width="44" height="46" rx="21" fill="${p.skin}" stroke="${p.skinStroke || '#b45309'}" stroke-width="1.4"/>
-        ${headwear}
-        ${humanEyes}
-        ${glassesSvg}
-        <circle cx="38" cy="54" r="3.6" fill="#fda4af" opacity="${isHappy ? '0.88' : '0.52'}"/>
-        <circle cx="72" cy="54" r="3.6" fill="#fda4af" opacity="${isHappy ? '0.88' : '0.52'}"/>
-        ${beardSvg}
-        ${mouthSvg}
+        <g class="ox-torso">
+          <rect x="29" y="64" width="52" height="36" rx="18" fill="${p.shirt}" stroke="${p.shirtStroke || '#1e293b'}" stroke-width="1.4"/>
+          <path d="M38 69c9-3 25-3 34 0" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-linecap="round"/>
+          ${torsoAccSvg}
+        </g>
+        <g class="ox-head">
+          ${backHairSvg}
+          ${p.headphones ? '' : `<circle cx="32" cy="46" r="4.5" fill="${p.skin}" stroke="${p.skinStroke || '#b45309'}" stroke-width="1.1"/><circle cx="78" cy="46" r="4.5" fill="${p.skin}" stroke="${p.skinStroke || '#b45309'}" stroke-width="1.1"/>`}
+          <rect x="33" y="21" width="44" height="46" rx="21" fill="${p.skin}" stroke="${p.skinStroke || '#b45309'}" stroke-width="1.4"/>
+          ${headwear}
+          ${humanEyes}
+          ${glassesSvg}
+          <circle cx="38" cy="54" r="3.6" fill="#fda4af" opacity="${isHappy ? '0.88' : '0.52'}"/>
+          <circle cx="72" cy="54" r="3.6" fill="#fda4af" opacity="${isHappy ? '0.88' : '0.52'}"/>
+          ${beardSvg}
+          ${mouthSvg}
+        </g>
+        ${retryBulbSvg}
       </g>
     </svg>`;
     }
 
+    // 1.5 Multi-Pose 60fps Mascot Choreographer (5 Idle · 3 Micro · 4 Celebrate · 3 Retry)
+    OxMascotChoreographer = (() => {
+        const IDLE_POSES = ['pose-wave', 'pose-think', 'pose-groove', 'pose-peek', 'pose-nod'];
+        const CELEBRATE_POSES = ['celebrate-hop', 'celebrate-fistpump', 'celebrate-spin', 'celebrate-rocket'];
+        const RETRY_POSES = ['retry-pat', 'retry-bulb', 'retry-cheer'];
+        const ALL_POSE_CLASSES = [...IDLE_POSES, ...CELEBRATE_POSES, ...RETRY_POSES, 'is-hover-curious', 'is-picking'];
+        const TAP_QUIPS = ['สู้ๆ นะ! ✨', 'คุณทำได้! 💪', 'ลองออกเสียงดูสิ 🗣️', 'เก่งขึ้นทุกวัน! 🌟', 'ลุยต่อเลย! 🚀', 'ชี้คำฟังเสียงได้นะ 🔊', 'ไปต่อเลย! ⚡'];
+        let lastIdlePose = '';
+        let lastTapPose = '';
+        let quipPtr = 0;
+        let hoverCuriousTimer = 0;
+
+        const clearPoses = (el) => {
+            if (!(el instanceof HTMLElement)) return;
+            el.classList.remove(...ALL_POSE_CLASSES);
+        };
+
+        return {
+            IDLE_POSES,
+            CELEBRATE_POSES,
+            RETRY_POSES,
+            pickIdlePose(stepIndex = 0, castIdx = 0) {
+                const rawIdx = Math.abs((Number(stepIndex) || 0) * 2 + (Number(castIdx) || 0)) % IDLE_POSES.length;
+                let chosen = IDLE_POSES[rawIdx];
+                if (chosen === lastIdlePose) {
+                    chosen = IDLE_POSES[(rawIdx + 1) % IDLE_POSES.length];
+                }
+                lastIdlePose = chosen;
+                return chosen;
+            },
+            applyIdlePose(stageBody, stepIndex = 0, castIdx = 0) {
+                if (!stageBody) return '';
+                const avatars = stageBody.querySelectorAll('.lesson-cast-avatar');
+                if (!avatars.length) return '';
+                let firstPose = '';
+                avatars.forEach((av, idx) => {
+                    if (!(av instanceof HTMLElement)) return;
+                    if (av.classList.contains('mood-happy') || av.classList.contains('mood-retry')) return;
+                    clearPoses(av);
+                    const pose = this.pickIdlePose((Number(stepIndex) || 0) + idx, (Number(castIdx) || 0) + idx);
+                    av.classList.add(pose);
+                    av.dataset.idlePose = pose;
+                    if (!firstPose) firstPose = pose;
+                });
+                return firstPose;
+            },
+            onHoverWord(stageBody) {
+                if (!stageBody || prefersReducedMotion()) return;
+                if (hoverCuriousTimer) {
+                    clearTimeout(hoverCuriousTimer);
+                    hoverCuriousTimer = 0;
+                }
+                const avatars = stageBody.querySelectorAll('.lesson-cast-avatar:not(.mood-happy):not(.mood-retry)');
+                avatars.forEach((av) => {
+                    if (!(av instanceof HTMLElement)) return;
+                    av.classList.remove('is-hover-curious');
+                    void av.offsetWidth;
+                    av.classList.add('is-hover-curious');
+                });
+                hoverCuriousTimer = setTimeout(() => {
+                    hoverCuriousTimer = 0;
+                    stageBody.querySelectorAll('.lesson-cast-avatar.is-hover-curious').forEach(av => av.classList.remove('is-hover-curious'));
+                }, 680);
+            },
+            onOptionPick(stageBody) {
+                if (!stageBody || prefersReducedMotion()) return;
+                stageBody.querySelectorAll('.lesson-cast-avatar:not(.mood-happy):not(.mood-retry)').forEach((av) => {
+                    if (!(av instanceof HTMLElement)) return;
+                    OxMotion.pulseClass(av, 'is-picking', 195);
+                });
+            },
+            onFeedback(stageBody, { isCorrect, combo = 0, stepIndex = 0, isSkip = false, reactLabel = '' } = {}) {
+                if (!stageBody) return '';
+                const reduced = prefersReducedMotion();
+                const calm = isCalmMotionMode();
+                let pose = '';
+                if (isCorrect) {
+                    if (reduced || calm) {
+                        pose = 'celebrate-hop';
+                    } else if (combo >= 5) {
+                        pose = 'celebrate-rocket';
+                    } else if (combo >= 3) {
+                        pose = 'celebrate-spin';
+                    } else {
+                        pose = (Math.abs(stepIndex) % 2 === 0) ? 'celebrate-hop' : 'celebrate-fistpump';
+                    }
+                } else {
+                    pose = RETRY_POSES[Math.abs((Number(stepIndex) || 0) + (isSkip ? 1 : 0)) % RETRY_POSES.length];
+                }
+
+                stageBody.querySelectorAll('.lesson-cast-avatar').forEach((av, idx) => {
+                    if (!(av instanceof HTMLElement)) return;
+                    const cIdx = Number(av.dataset.castIdx ?? idx);
+                    const mood = isCorrect ? 'happy' : 'retry';
+                    av.innerHTML = renderCastAvatar(cIdx, mood, idx === 0 ? reactLabel : '', pose);
+                    clearPoses(av);
+                    av.classList.remove('mood-happy', 'mood-retry', 'is-listening-nod');
+                    av.classList.add(isCorrect ? 'mood-happy' : 'mood-retry', pose);
+                    av.dataset.feedbackPose = pose;
+                    if (!reduced) OxMotion.springPop(av);
+                });
+                return pose;
+            },
+            onMascotTap(avatarEl) {
+                if (!(avatarEl instanceof HTMLElement)) return;
+                const cIdx = Number(avatarEl.dataset.castIdx || 0);
+                const mood = avatarEl.classList.contains('mood-happy') ? 'happy' : (avatarEl.classList.contains('mood-retry') ? 'retry' : 'calm');
+                const quip = TAP_QUIPS[quipPtr++ % TAP_QUIPS.length];
+                const pool = mood === 'happy'
+                    ? (isCalmMotionMode() ? ['celebrate-hop', 'celebrate-fistpump'] : CELEBRATE_POSES)
+                    : (mood === 'retry' ? RETRY_POSES : IDLE_POSES);
+                const candidates = pool.filter(p => p !== lastTapPose);
+                const chosen = candidates[Math.floor(Math.random() * candidates.length)] || pool[0];
+                lastTapPose = chosen;
+                clearPoses(avatarEl);
+                avatarEl.innerHTML = renderCastAvatar(cIdx, mood, quip, chosen);
+                avatarEl.classList.add(chosen);
+                avatarEl.dataset.idlePose = chosen;
+                SoundFX.mascot();
+                if (!prefersReducedMotion()) OxMotion.springPop(avatarEl);
+            }
+        };
+    })();
+
     function renderClozeSceneSvg(wordObj, opts = {}) {
         const text = `${wordObj?.word || ''} ${wordObj?.example || ''}`.toLowerCase();
         const topic = wordObj?.topic || '';
-        // 1. Food & Drink Model (Animated steam + liquid sparkle)
-        if (/\b(water|bottle|drink|juice|milk|coffee|tea|cup|eat|cook|breakfast|dinner|lunch)\b/.test(text) || topic === 'food') {
+        const forceScene = opts?.sceneOverride || '';
+        // 1. Tech & Digital Model (2.5D glowing laptop + 3-layer pulsing Wi-Fi waves)
+        if (forceScene === 'tech' || /\b(computer|phone|internet|online|digital|app|email|website|data|screen|code|tech|technology|device|network|video|robot|machine|system|software|laptop|click|wifi)\b/.test(text)) {
+            return `<svg class="ox-cloze-scene-svg ox-scene-tech" width="84" height="96" viewBox="0 0 96 108" fill="none" aria-hidden="true">
+                <ellipse cx="48" cy="96" rx="32" ry="5" fill="url(#oxg-shadow)"/>
+                <g class="ox-wifi-wave is-w3"><path d="M31 24c10-9 24-9 34 0" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round"/></g>
+                <g class="ox-wifi-wave is-w2"><path d="M36 30c7-6 17-6 24 0" stroke="#0ea5e9" stroke-width="2.6" stroke-linecap="round"/></g>
+                <g class="ox-wifi-wave"><path d="M41 36c4-3.5 10-3.5 14 0" stroke="#0284c7" stroke-width="2.6" stroke-linecap="round"/></g>
+                <circle cx="48" cy="40" r="2.4" fill="#38bdf8"/>
+                <g class="ox-scene-float">
+                    <rect x="20" y="45" width="56" height="36" rx="6" fill="url(#oxg-robo-visor)" stroke="#334155" stroke-width="1.8"/>
+                    <rect x="25" y="50" width="46" height="26" rx="3" fill="url(#oxg-screen)"/>
+                    <line x1="31" y1="58" x2="54" y2="58" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+                    <line x1="31" y1="65" x2="46" y2="65" stroke="rgba(255,255,255,0.78)" stroke-width="2.4" stroke-linecap="round"/>
+                    <path d="M12 81h72l-5 8H17l-5-8Z" fill="url(#oxg-robo-body)" stroke="#475569" stroke-width="1.5" stroke-linejoin="round"/>
+                    <rect x="41" y="83" width="14" height="3" rx="1.5" fill="#64748b"/>
+                </g>
+            </svg>`;
+        }
+        // 2. Shopping & Money Model (2.5D berry bag + bouncing spinning gold coin)
+        if (forceScene === 'shopping' || /\b(buy|shop|store|price|pay|cost|money|coin|market|sell|cheap|expensive|cash|card|spend|mall|bill|discount|bag|purchase|receipt|wallet)\b/.test(text)) {
+            return `<svg class="ox-cloze-scene-svg ox-scene-shopping" width="84" height="96" viewBox="0 0 96 108" fill="none" aria-hidden="true">
+                <ellipse cx="48" cy="97" rx="30" ry="5" fill="url(#oxg-shadow)"/>
+                <g class="ox-coin-spin">
+                    <circle cx="67" cy="28" r="11" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.6"/>
+                    <circle cx="67" cy="28" r="7" stroke="#fef08a" stroke-width="1.4"/>
+                    <path d="M67 23v10" stroke="#92400e" stroke-width="2" stroke-linecap="round"/>
+                </g>
+                <g class="ox-scene-float">
+                    <path d="M34 40c0-11 28-11 28 0" stroke="#9f1239" stroke-width="3.6" stroke-linecap="round"/>
+                    <path d="M22 40h52l5 48a6 6 0 0 1-6 6H23a6 6 0 0 1-6-6l5-48Z" fill="url(#oxg-berry)" stroke="#9f1239" stroke-width="1.7" stroke-linejoin="round"/>
+                    <path d="M28 48h40" stroke="rgba(255,255,255,0.42)" stroke-width="2.4" stroke-linecap="round"/>
+                    <circle cx="36" cy="48" r="2.4" fill="#fff1f2"/>
+                    <circle cx="60" cy="48" r="2.4" fill="#fff1f2"/>
+                    <path d="M40 66l6 6 12-13" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+            </svg>`;
+        }
+        // 3. Food & Drink Model (Animated steam + liquid sparkle)
+        if (forceScene === 'drink' || /\b(water|bottle|drink|juice|milk|coffee|tea|cup|eat|cook|breakfast|dinner|lunch|food|meal|cake|fruit)\b/.test(text) || topic === 'food') {
             return `<svg class="ox-cloze-scene-svg ox-scene-drink" width="84" height="96" viewBox="0 0 96 108" fill="none" aria-hidden="true">
-                <ellipse cx="48" cy="100" rx="28" ry="5" fill="rgba(15,23,42,0.1)"/>
+                <ellipse cx="48" cy="100" rx="28" ry="5" fill="url(#oxg-shadow)"/>
                 <g class="ox-steam-group">
                     <path class="ox-steam-wisp" d="M36 17c-3-4 2-7 0-11" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" opacity="0.75"/>
                     <path class="ox-steam-wisp is-delay" d="M52 15c-3-4 2-7 0-11" stroke="#818cf8" stroke-width="2.4" stroke-linecap="round" opacity="0.75"/>
                 </g>
                 <g class="ox-scene-float">
                     <rect x="37" y="18" width="22" height="8" rx="3" fill="#0284c7"/>
-                    <path d="M35 27h26l6 13v49a10 10 0 0 1-10 10H39a10 10 0 0 1-10-10V40l6-13Z" fill="#bae6fd"/>
+                    <path d="M35 27h26l6 13v49a10 10 0 0 1-10 10H39a10 10 0 0 1-10-10V40l6-13Z" fill="#bae6fd" stroke="#0284c7" stroke-width="1.4"/>
                     <path d="M29 52h38v36a10 10 0 0 1-10 10H39a10 10 0 0 1-10-10V52Z" fill="#38bdf8"/>
                     <rect x="29" y="58" width="38" height="16" fill="#0ea5e9" opacity="0.82"/>
                     <rect x="34" y="40" width="6" height="44" rx="3" fill="rgba(255,255,255,0.48)"/>
@@ -13858,8 +14698,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 </g>
             </svg>`;
         }
-        // 2. Travel & Transit Model (Bouncing vehicle + spinning wheels + scrolling road)
-        if (topic === 'travel' || /\b(car|bus|train|ticket|road|trip|plane|taxi|station|drive|airport|bike)\b/.test(text)) {
+        // 4. Travel & Transit Model (Bouncing vehicle + spinning wheels + scrolling road)
+        if (forceScene === 'travel' || topic === 'travel' || /\b(car|bus|train|ticket|road|trip|plane|taxi|station|drive|airport|bike|hotel|city|map)\b/.test(text)) {
             return `<svg class="ox-cloze-scene-svg ox-scene-travel" width="84" height="96" viewBox="0 0 96 108" fill="none" aria-hidden="true">
                 <rect x="10" y="88" width="76" height="5" rx="2.5" fill="rgba(15,23,42,0.14)"/>
                 <g class="ox-road-dashes">
@@ -13868,8 +14708,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     <rect x="66" y="89.5" width="12" height="2" rx="1" fill="#ffffff" opacity="0.75"/>
                 </g>
                 <g class="ox-car-bounce">
-                    <rect x="16" y="42" width="64" height="36" rx="12" fill="#38bdf8"/>
-                    <rect x="22" y="28" width="52" height="22" rx="9" fill="#0ea5e9"/>
+                    <rect x="16" y="42" width="64" height="36" rx="12" fill="#38bdf8" stroke="#0369a1" stroke-width="1.5"/>
+                    <rect x="22" y="28" width="52" height="22" rx="9" fill="#0ea5e9" stroke="#0369a1" stroke-width="1.4"/>
                     <rect x="27" y="33" width="42" height="13" rx="5" fill="#e0f2fe"/>
                     <rect x="22" y="58" width="12" height="7" rx="3.5" fill="#fef08a"/>
                     <rect x="62" y="58" width="12" height="7" rx="3.5" fill="#fef08a"/>
@@ -13886,12 +14726,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 </g>
             </svg>`;
         }
-        // 3. Nature & Weather Model (Rotating sun rays + drifting cloud + leaf)
-        if (topic === 'nature' || /\b(sun|rain|tree|weather|flower|sky|wind|cloud|mountain|ocean|river|forest|garden)\b/.test(text)) {
+        // 5. Nature & Weather Model (Rotating sun rays + drifting cloud + leaf)
+        if (forceScene === 'nature' || topic === 'nature' || /\b(sun|rain|tree|weather|flower|sky|wind|cloud|mountain|ocean|river|forest|garden|animal|bird)\b/.test(text)) {
             return `<svg class="ox-cloze-scene-svg ox-scene-nature" width="84" height="96" viewBox="0 0 96 108" fill="none" aria-hidden="true">
-                <ellipse cx="48" cy="96" rx="30" ry="5" fill="rgba(15,23,42,0.1)"/>
+                <ellipse cx="48" cy="96" rx="30" ry="5" fill="url(#oxg-shadow)"/>
                 <g class="ox-sun-spin">
-                    <circle cx="62" cy="30" r="13" fill="#fbbf24"/>
+                    <circle cx="62" cy="30" r="13" fill="url(#oxg-gold)"/>
                     <path d="M62 10v5M62 45v5M42 30h5M77 30h5M48 16l3.5 3.5M72.5 40.5L76 44M76 16l-3.5 3.5M51.5 40.5L48 44" stroke="#f59e0b" stroke-width="2.6" stroke-linecap="round"/>
                 </g>
                 <g class="ox-cloud-drift">
@@ -13904,39 +14744,39 @@ document.addEventListener('DOMContentLoaded', () => {
                 </g>
             </svg>`;
         }
-        // 4. Body & Health Model (Beating heart + pulse ring)
-        if (topic === 'body' || /\b(heart|health|doctor|sleep|run|exercise|fit|sick|hospital|strong|hand|eye)\b/.test(text)) {
+        // 6. Body & Health Model (Beating heart + pulse ring)
+        if (forceScene === 'health' || topic === 'body' || /\b(heart|health|doctor|sleep|exercise|fit|sick|hospital|strong|hand|eye|medicine|pain|body)\b/.test(text)) {
             return `<svg class="ox-cloze-scene-svg ox-scene-health" width="84" height="96" viewBox="0 0 96 108" fill="none" aria-hidden="true">
-                <ellipse cx="48" cy="96" rx="28" ry="5" fill="rgba(244,63,94,0.14)"/>
+                <ellipse cx="48" cy="96" rx="28" ry="5" fill="url(#oxg-shadow)"/>
                 <circle class="ox-pulse-ring" cx="48" cy="54" r="28" stroke="#fda4af" stroke-width="2.5" opacity="0.65"/>
                 <g class="ox-heart-beat">
-                    <path d="M48 81s-24-15-24-32c0-9 7-16 15.5-16 4.8 0 8.5 2.4 8.5 5.8 0-3.4 3.7-5.8 8.5-5.8C65 33 72 40 72 49c0 17-24 32-24 32Z" fill="#f43f5e"/>
+                    <path d="M48 81s-24-15-24-32c0-9 7-16 15.5-16 4.8 0 8.5 2.4 8.5 5.8 0-3.4 3.7-5.8 8.5-5.8C65 33 72 40 72 49c0 17-24 32-24 32Z" fill="url(#oxg-berry)" stroke="#9f1239" stroke-width="1.5"/>
                     <path d="M32 54h8l4-8 6 15 5-10 3 3h7" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
                 </g>
             </svg>`;
         }
-        // 5. Home & Shopping Model (Cozy house + warm window glow + chimney smoke)
-        if (topic === 'home' || /\b(home|house|room|door|money|buy|shop|kitchen|bed|clean|chair|table|apartment)\b/.test(text)) {
+        // 7. Home Model (Cozy house + warm window glow + chimney smoke)
+        if (forceScene === 'home' || topic === 'home' || /\b(home|house|room|door|kitchen|bed|clean|chair|table|apartment|window|floor|roof)\b/.test(text)) {
             return `<svg class="ox-cloze-scene-svg ox-scene-home" width="84" height="96" viewBox="0 0 96 108" fill="none" aria-hidden="true">
-                <ellipse cx="48" cy="96" rx="32" ry="5" fill="rgba(15,23,42,0.1)"/>
+                <ellipse cx="48" cy="96" rx="32" ry="5" fill="url(#oxg-shadow)"/>
                 <path class="ox-steam-wisp" d="M65 26c-3-4 2-7 0-11" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
                 <g class="ox-scene-float">
                     <rect x="60" y="29" width="9" height="15" rx="2" fill="#64748b"/>
-                    <path d="M16 50 48 24l32 26H16Z" fill="#f97316"/>
-                    <rect x="24" y="49" width="48" height="41" rx="6" fill="#fef3c7" stroke="#fb923c" stroke-width="2.5"/>
+                    <path d="M16 50 48 24l32 26H16Z" fill="#f97316" stroke="#c2410c" stroke-width="1.5" stroke-linejoin="round"/>
+                    <rect x="24" y="49" width="48" height="41" rx="6" fill="#fef3c7" stroke="#fb923c" stroke-width="2.2"/>
                     <rect x="41" y="65" width="14" height="25" rx="3" fill="#b45309"/>
                     <rect class="ox-window-glow" x="29" y="57" width="9" height="9" rx="2" fill="#fde047" stroke="#f59e0b" stroke-width="1.5"/>
                     <rect class="ox-window-glow" x="58" y="57" width="9" height="9" rx="2" fill="#fde047" stroke="#f59e0b" stroke-width="1.5"/>
                 </g>
             </svg>`;
         }
-        // 6. Work & Education Model (Floating book + golden spark)
-        if (topic === 'work' || topic === 'education' || /\b(book|study|read|school|office|work|learn|class|paper|write|desk)\b/.test(text)) {
+        // 8. Work & Education Model (Floating book + golden spark)
+        if (forceScene === 'study' || topic === 'work' || topic === 'education' || /\b(book|study|read|school|office|work|learn|class|paper|write|desk|exam|job|career|student)\b/.test(text)) {
             return `<svg class="ox-cloze-scene-svg ox-scene-study" width="84" height="96" viewBox="0 0 96 108" fill="none" aria-hidden="true">
-                <ellipse cx="48" cy="96" rx="30" ry="5" fill="rgba(99,102,241,0.15)"/>
-                <path class="ox-cast-sparkles" d="M74 20l2-5 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#facc15"/>
+                <ellipse cx="48" cy="96" rx="30" ry="5" fill="url(#oxg-shadow)"/>
+                <path class="ox-cast-sparkles" d="M74 20l2-5 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="url(#oxg-gold)"/>
                 <g class="ox-scene-float">
-                    <rect x="20" y="28" width="56" height="58" rx="9" fill="#6366f1"/>
+                    <rect x="20" y="28" width="56" height="58" rx="9" fill="url(#oxg-shirt-teo)" stroke="#3730a3" stroke-width="1.6"/>
                     <rect x="26" y="33" width="44" height="48" rx="6" fill="#eef2ff"/>
                     <line x1="34" y1="46" x2="62" y2="46" stroke="#818cf8" stroke-width="4" stroke-linecap="round"/>
                     <line x1="34" y1="58" x2="58" y2="58" stroke="#a5b4fc" stroke-width="4" stroke-linecap="round"/>
@@ -13944,7 +14784,83 @@ document.addEventListener('DOMContentLoaded', () => {
                 </g>
             </svg>`;
         }
-        // 7. Communication & Cast Avatar Model
+        // 9. Feelings & Mind Model (Floating heart + twinkling star + emotion cloud)
+        if (forceScene === 'feelings' || topic === 'feelings' || /\b(feel|happy|sad|angry|love|fear|hope|mind|mood|smile|cry|worry|dream|proud|afraid|excited|kind|calm|emotion)\b/.test(text)) {
+            return `<svg class="ox-cloze-scene-svg ox-scene-feelings" width="84" height="96" viewBox="0 0 96 108" fill="none" aria-hidden="true">
+                <ellipse cx="48" cy="96" rx="28" ry="5" fill="url(#oxg-shadow)"/>
+                <g class="ox-emo-float">
+                    <path d="M27 26l2-5 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="0.9"/>
+                </g>
+                <g class="ox-emo-float is-delay">
+                    <path d="M68 41s-11-7-11-14.5c0-4 3-7 6.8-7 2.2 0 3.7 1.1 4.2 2.5.5-1.4 2-2.5 4.2-2.5 3.8 0 6.8 3 6.8 7 0 7.5-11 14.5-11 14.5Z" fill="url(#oxg-berry)" stroke="#9f1239" stroke-width="1.2"/>
+                </g>
+                <g class="ox-scene-float">
+                    <path d="M22 76h50a13 13 0 0 0 2-26 18 18 0 0 0-35-4 14 14 0 0 0-17 30Z" fill="url(#oxg-shirt-nina)" stroke="#86198f" stroke-width="1.7"/>
+                    <circle cx="40" cy="60" r="2.8" fill="#ffffff"/>
+                    <circle cx="56" cy="60" r="2.8" fill="#ffffff"/>
+                    <path d="M43 66c3 3.5 7 3.5 10 0" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+                </g>
+            </svg>`;
+        }
+        // 10. Society & People Model (2.5D Globe + bouncing chat bubble)
+        if (forceScene === 'society' || topic === 'society' || topic === 'people' || /\b(world|news|people|community|public|law|government|culture|talk|friend|speak|group|meeting|global|social|family|team)\b/.test(text)) {
+            return `<svg class="ox-cloze-scene-svg ox-scene-society" width="84" height="96" viewBox="0 0 96 108" fill="none" aria-hidden="true">
+                <ellipse cx="48" cy="97" rx="28" ry="5" fill="url(#oxg-shadow)"/>
+                <g class="ox-globe-chat">
+                    <rect x="52" y="16" width="32" height="21" rx="9" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.4"/>
+                    <path d="M59 37l-4 7 9-5" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.2" stroke-linejoin="round"/>
+                    <circle cx="62" cy="26.5" r="2" fill="#78350f"/>
+                    <circle cx="68" cy="26.5" r="2" fill="#78350f"/>
+                    <circle cx="74" cy="26.5" r="2" fill="#78350f"/>
+                </g>
+                <g class="ox-scene-float">
+                    <circle cx="44" cy="63" r="25" fill="url(#oxg-screen)" stroke="#0369a1" stroke-width="1.8"/>
+                    <ellipse cx="44" cy="63" rx="12" ry="25" stroke="rgba(255,255,255,0.65)" stroke-width="1.8"/>
+                    <line x1="20" y1="63" x2="68" y2="63" stroke="rgba(255,255,255,0.65)" stroke-width="1.8"/>
+                    <path d="M29 50c7 3 23 3 30 0M29 76c7-3 23-3 30 0" stroke="rgba(255,255,255,0.55)" stroke-width="1.6"/>
+                    <path d="M35 48c5 2 9 8 7 15-2 6-8 6-11 2" fill="url(#oxg-mint)" opacity="0.88"/>
+                </g>
+            </svg>`;
+        }
+        // 11. Actions & Energy Model (Dynamic 2.5D lightning + running energy + speed lines)
+        if (forceScene === 'actions' || topic === 'actions' || /\b(move|jump|fast|quick|go|walk|run|push|pull|build|create|make|start|try|play|win|race|action|power|do|get|give|take)\b/.test(text)) {
+            return `<svg class="ox-cloze-scene-svg ox-scene-actions" width="84" height="96" viewBox="0 0 96 108" fill="none" aria-hidden="true">
+                <ellipse cx="48" cy="96" rx="30" ry="5" fill="url(#oxg-shadow)"/>
+                <g class="ox-speed-streak">
+                    <path d="M12 42h18M8 56h22" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                </g>
+                <g class="ox-speed-streak is-delay">
+                    <path d="M14 70h16" stroke="#10b981" stroke-width="2.8" stroke-linecap="round"/>
+                </g>
+                <g class="ox-scene-float">
+                    <circle cx="54" cy="54" r="28" fill="url(#oxg-shirt-kai)" stroke="#1d4ed8" stroke-width="1.8"/>
+                    <path d="M58 31L39 58h13l-4 19 20-27H55l3-19Z" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.6" stroke-linejoin="round"/>
+                    <path d="M38 35c7-5 19-6 28-2" stroke="rgba(255,255,255,0.45)" stroke-width="2.4" stroke-linecap="round"/>
+                </g>
+            </svg>`;
+        }
+        // 12. Time & Basics Model (2.5D Alarm Clock + rotating hand + ringing bells)
+        if (forceScene === 'time' || topic === 'basics' || /\b(time|clock|hour|minute|day|week|month|year|morning|night|today|tomorrow|early|late|always|never|schedule|wait|soon|now|first|second)\b/.test(text)) {
+            return `<svg class="ox-cloze-scene-svg ox-scene-time" width="84" height="96" viewBox="0 0 96 108" fill="none" aria-hidden="true">
+                <ellipse cx="48" cy="97" rx="28" ry="5" fill="url(#oxg-shadow)"/>
+                <g class="ox-scene-float">
+                    <g class="ox-clock-bell">
+                        <path d="M23 36a11 11 0 0 1 16-14l-16 14Z" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.5" stroke-linejoin="round"/>
+                        <path d="M73 36a11 11 0 0 0-16-14l16 14Z" fill="url(#oxg-gold)" stroke="#b45309" stroke-width="1.5" stroke-linejoin="round"/>
+                        <line x1="48" y1="24" x2="48" y2="30" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+                        <rect x="42" y="21" width="12" height="4" rx="2" fill="#475569"/>
+                    </g>
+                    <line x1="33" y1="82" x2="26" y2="91" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+                    <line x1="63" y1="82" x2="70" y2="91" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+                    <circle cx="48" cy="58" r="28" fill="url(#oxg-shirt-mali)" stroke="#0f766e" stroke-width="1.8"/>
+                    <circle cx="48" cy="58" r="21" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+                    <line x1="48" y1="58" x2="58" y2="58" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                    <line class="ox-clock-hand" x1="48" y1="58" x2="48" y2="42" stroke="#e11d48" stroke-width="2.6" stroke-linecap="round"/>
+                    <circle cx="48" cy="58" r="3" fill="#0f766e"/>
+                </g>
+            </svg>`;
+        }
+        // Fallback: Cast Avatar Model
         const rawCast = opts?.castIdx;
         const cIdx = (rawCast !== undefined && rawCast !== null && Number.isFinite(Number(rawCast)))
             ? Number(rawCast)
@@ -14078,14 +14994,63 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         stageBody.querySelectorAll('.hint-word-btn').forEach(btn => {
+            if (!(btn instanceof HTMLElement)) return;
+
+            // Desktop-Mouse-Only Hover-to-Speak wiring (zero touch ghost hover, debounced 175ms)
+            if (btn.dataset.hoverSpeakWired !== '1') {
+                btn.dataset.hoverSpeakWired = '1';
+                btn.addEventListener('pointerenter', (e) => {
+                    if (e.pointerType !== 'mouse') return;
+                    if (!hoverSpeakEnabled || isSoundMuted) return;
+                    if (hoverSpeakTimer) {
+                        clearTimeout(hoverSpeakTimer);
+                        hoverSpeakTimer = 0;
+                    }
+                    const token = btn.dataset.hintToken || '';
+                    if (!token) return;
+                    const info = getWordHintInfo(token);
+                    const speakTarget = info?.speakWord || token;
+                    hoverSpeakTimer = setTimeout(() => {
+                        hoverSpeakTimer = 0;
+                        if (!btn.isConnected) return;
+                        OxHoverSpeak.speakWordHover(speakTarget, btn);
+                    }, 175);
+                });
+                const stopHover = () => {
+                    if (hoverSpeakTimer) {
+                        clearTimeout(hoverSpeakTimer);
+                        hoverSpeakTimer = 0;
+                    }
+                    btn.classList.remove('is-hover-speaking');
+                };
+                btn.addEventListener('pointerleave', stopHover);
+                btn.addEventListener('pointercancel', stopHover);
+                btn.addEventListener('pointerdown', stopHover, { passive: true });
+            }
+
+            if (btn.dataset.hintClickWired === '1') return;
+            btn.dataset.hintClickWired = '1';
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
+                cancelPendingHoverSpeak();
                 const token = btn.dataset.hintToken || '';
                 const info = getWordHintInfo(token);
+                const speakTarget = info?.speakWord || token;
+                const isAudioOnly = btn.dataset.hintAudioOnly === '1';
                 const alreadyActive = btn.classList.contains('is-active');
 
-                // Always speak the tapped sentence word immediately in real time across all platforms
-                if (token) speakWordBankTile(info?.speakWord || token);
+                // Anti-Spoiler Audio-Only word: speak pronunciation, NEVER open Thai translation popover!
+                if (isAudioOnly) {
+                    closePopover();
+                    if (speakTarget) speakWordBankTile(speakTarget);
+                    if (!prefersReducedMotion()) OxMotion.springPop(btn);
+                    return;
+                }
+
+                // Coexistence: avoid stuttering duplicate speech if Hover-to-Speak just spoke this exact word within 650ms
+                if (speakTarget && !OxHoverSpeak.wasJustSpoken(speakTarget, 650)) {
+                    speakWordBankTile(speakTarget);
+                }
 
                 closePopover();
                 if (alreadyActive || !info) return;
@@ -15223,30 +16188,56 @@ document.addEventListener('DOMContentLoaded', () => {
         return null;
     }
 
-    function pickWordSentenceVariant(wordObj, variantSalt = 0) {
+    function pickWordSentenceVariant(wordObj, variantSalt = 0, opts = {}) {
         if (!wordObj) return { en: '', th: '', source: 'example', tag: '' };
         const variants = [];
         if (wordObj.example) {
+            const en = String(wordObj.example);
             variants.push({
-                en: String(wordObj.example),
+                en,
                 th: String(wordObj.exampleTranslation || wordObj.translation || ''),
                 source: 'example',
-                tag: ''
+                tag: '',
+                wc: countSentenceWords(en)
             });
         }
         if (wordObj.extraExample && wordObj.extraExampleTranslation) {
+            const en2 = String(wordObj.extraExample);
             variants.push({
-                en: String(wordObj.extraExample),
+                en: en2,
                 th: String(wordObj.extraExampleTranslation),
                 source: 'extraExample',
-                tag: 'ประโยคตัวอย่างเสริม'
+                tag: 'ประโยคตัวอย่างเสริม',
+                wc: countSentenceWords(en2)
             });
         }
         if (variants.length === 0) return { en: '', th: '', source: 'example', tag: '' };
+
+        // Sort shortest -> longest without ever truncating any sentence
+        variants.sort((a, b) => a.wc - b.wc);
+        const maxWords = Number(opts?.maxWords) > 0 ? Number(opts.maxWords) : 0;
+        const preferLonger = Boolean(opts?.preferLonger);
+
+        if (preferLonger) {
+            const withinCap = maxWords > 0 ? variants.filter(v => v.wc <= maxWords) : variants;
+            const pool = withinCap.length > 0 ? withinCap : variants;
+            const desc = [...pool].sort((a, b) => (b.wc - a.wc) || (b.source === 'extraExample' ? 1 : -1));
+            return desc[0];
+        }
+
+        if (maxWords > 0) {
+            const fit = variants.filter(v => v.wc <= maxWords);
+            if (fit.length > 0) {
+                return fit[Math.abs(variantSalt) % fit.length];
+            }
+            // All sentences exceed maxWords: pick the shortest complete sentence (never truncate!)
+            return variants[0];
+        }
+
         return variants[Math.abs(variantSalt) % variants.length];
     }
 
-    function findBestClozeVariant(wordObj, variantSalt = 0) {
+    function findBestClozeVariant(wordObj, variantSalt = 0, opts = {}) {
         if (!wordObj || !wordObj.word) return null;
         const candidates = [];
         const ex1 = findClozeMatch(wordObj, wordObj.example);
@@ -15255,7 +16246,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 ...ex1,
                 source: 'example',
                 thText: String(wordObj.exampleTranslation || wordObj.translation || ''),
-                tag: ''
+                tag: '',
+                wc: countSentenceWords(ex1.masked)
             });
         }
         if (wordObj.extraExample) {
@@ -15265,7 +16257,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     ...ex2,
                     source: 'extraExample',
                     thText: String(wordObj.extraExampleTranslation || wordObj.translation || ''),
-                    tag: 'ประโยคตัวอย่างเสริม'
+                    tag: 'ประโยคตัวอย่างเสริม',
+                    wc: countSentenceWords(ex2.masked)
                 });
             }
         }
@@ -15282,12 +16275,41 @@ document.addEventListener('DOMContentLoaded', () => {
                         source: 'collocation',
                         thText: `วลีใช้คู่กันของ "${wordObj.translation}"${wordObj.grammarPattern ? ` · ${wordObj.grammarPattern}` : ''}`,
                         tag: 'เติมคำในวลีคู่กัน (Collocation)',
-                        rawColloc: col
+                        rawColloc: col,
+                        wc: countSentenceWords(match.masked)
                     });
                 }
             });
         }
         if (candidates.length === 0) return null;
+
+        const maxWords = Number(opts?.maxWords) > 0 ? Number(opts.maxWords) : 0;
+        const preferLonger = Boolean(opts?.preferLonger);
+
+        if (preferLonger) {
+            const sentenceCands = candidates.filter(c => c.source !== 'collocation');
+            const basePool = sentenceCands.length > 0 ? sentenceCands : candidates;
+            const withinCap = maxWords > 0 ? basePool.filter(c => c.wc <= maxWords) : basePool;
+            const pool = withinCap.length > 0 ? withinCap : basePool;
+            pool.sort((a, b) => (b.wc - a.wc) || (b.source === 'extraExample' ? 1 : -1));
+            return pool[0];
+        }
+
+        if (maxWords > 0) {
+            const fitSentences = candidates.filter(c => c.source !== 'collocation' && c.wc <= maxWords);
+            if (fitSentences.length > 0) {
+                fitSentences.sort((a, b) => a.wc - b.wc);
+                return fitSentences[Math.abs(variantSalt) % fitSentences.length];
+            }
+            const fitAny = candidates.filter(c => c.wc <= maxWords);
+            if (fitAny.length > 0) {
+                fitAny.sort((a, b) => a.wc - b.wc);
+                return fitAny[Math.abs(variantSalt) % fitAny.length];
+            }
+            const sortedAll = [...candidates].sort((a, b) => a.wc - b.wc);
+            return sortedAll[0];
+        }
+
         return candidates[Math.abs(variantSalt) % candidates.length];
     }
 
@@ -15850,18 +16872,29 @@ document.addEventListener('DOMContentLoaded', () => {
     return best;
   }
 
-  function pickSpeakTargetForWord(wordObj, saltVal = 0) {
+  function pickSpeakTargetForWord(wordObj, saltVal = 0, opts = {}) {
     if (!wordObj) return { en: '', th: '' };
-    const candidates = [
-      pickWordSentenceVariant(wordObj, saltVal),
-      pickWordSentenceVariant(wordObj, saltVal + 1)
-    ];
+    const maxWords = Number(opts?.maxWords) > 0 ? Number(opts.maxWords) : 10;
+    const preferLonger = Boolean(opts?.preferLonger);
+    const primary = pickWordSentenceVariant(wordObj, saltVal, { maxWords, preferLonger });
+    const secondary = pickWordSentenceVariant(wordObj, saltVal + 1, { maxWords, preferLonger });
+    const candidates = [primary, secondary];
     for (const v of candidates) {
       const en = String(v?.en || '').trim();
       if (!en) continue;
-      const wc = en.split(/\s+/).filter(Boolean).length;
-      if (wc >= 2 && wc <= 10) {
+      const wc = countSentenceWords(en);
+      if (wc >= 2 && wc <= maxWords) {
         return { en, th: String(v.th || wordObj.translation || '').trim() };
+      }
+    }
+    // If maxWords is tight (e.g. warm-up <= 7), try short collocation before falling back to headword
+    if (maxWords <= 7 && Array.isArray(wordObj.collocations) && wordObj.collocations.length > 0) {
+      const shortCol = wordObj.collocations.find(c => {
+        const wc = countSentenceWords(c);
+        return wc >= 2 && wc <= maxWords;
+      });
+      if (shortCol) {
+        return { en: String(shortCol).trim(), th: String(wordObj.translation || '').trim() };
       }
     }
     return {
@@ -15906,55 +16939,63 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
-  function collectCompleteListeningPhrases(w, difficultyTier = 1) {
+  function collectCompleteListeningPhrases(w, difficultyTier = 1, opts = {}) {
     if (!w) return [];
-    const maxTokens = difficultyTier >= 3 ? 10 : (difficultyTier === 2 ? 7 : 6);
-    const minTokens = difficultyTier >= 3 ? 3 : 2;
+    const optMax = Number(opts?.maxWords) > 0 ? Number(opts.maxWords) : 0;
+    const preferLonger = Boolean(opts?.preferLonger);
+    const maxTokens = optMax > 0 ? Math.min(12, optMax) : (difficultyTier >= 3 ? 10 : (difficultyTier === 2 ? 7 : 6));
+    const minTokens = (difficultyTier >= 3 && !opts?.forceShort) ? 3 : 2;
     const candidates = [];
     if (w.example) {
       const exToks = tokenizeEnglishSentence(w.example);
       if (exToks.length >= minTokens && exToks.length <= maxTokens) {
-        candidates.push({ tokens: exToks, note: w.exampleTranslation || w.translation });
+        candidates.push({ tokens: exToks, note: w.exampleTranslation || w.translation, source: 'example' });
       }
     }
     if (w.extraExample) {
       const ex2Toks = tokenizeEnglishSentence(w.extraExample);
       if (ex2Toks.length >= minTokens && ex2Toks.length <= maxTokens) {
-        candidates.push({ tokens: ex2Toks, note: w.extraExampleTranslation || w.translation });
+        candidates.push({ tokens: ex2Toks, note: w.extraExampleTranslation || w.translation, source: 'extraExample' });
       }
     }
     if (Array.isArray(w.collocations)) {
       w.collocations.forEach(c => {
         const toks = tokenizeEnglishSentence(c);
         if (toks.length >= 2 && toks.length <= maxTokens) {
-          candidates.push({ tokens: toks, note: `${w.translation} (วลีคู่กัน)` });
+          candidates.push({ tokens: toks, note: `${w.translation} (วลีคู่กัน)`, source: 'collocation' });
         }
       });
     }
+    candidates.sort((a, b) => preferLonger ? (b.tokens.length - a.tokens.length) : (a.tokens.length - b.tokens.length));
     return candidates;
   }
 
-  function buildListeningStepData(wordIdx, distractorPool, salt = 0, difficultyTier = 1) {
+  function buildListeningStepData(wordIdx, distractorPool, salt = 0, difficultyTier = 1, opts = {}) {
     const w = wordsData[wordIdx];
-    const phraseCandidates = collectCompleteListeningPhrases(w, difficultyTier);
+    const preferLonger = Boolean(opts?.preferLonger);
+    const phraseCandidates = collectCompleteListeningPhrases(w, difficultyTier, opts);
     // If primary sentence slightly exceeded Tier limit without collocations, allow complete sentence up to 9 tokens rather than truncating mid-sentence
     if (phraseCandidates.length === 0 && w.example) {
       const fullToks = tokenizeEnglishSentence(w.example);
       if (fullToks.length >= 2 && fullToks.length <= 9) {
-        phraseCandidates.push({ tokens: fullToks, note: w.exampleTranslation || w.translation });
+        phraseCandidates.push({ tokens: fullToks, note: w.exampleTranslation || w.translation, source: 'example' });
       }
     }
     if (phraseCandidates.length === 0 && w.extraExample) {
       const fullToks2 = tokenizeEnglishSentence(w.extraExample);
       if (fullToks2.length >= 2 && fullToks2.length <= 9) {
-        phraseCandidates.push({ tokens: fullToks2, note: w.extraExampleTranslation || w.translation });
+        phraseCandidates.push({ tokens: fullToks2, note: w.extraExampleTranslation || w.translation, source: 'extraExample' });
       }
     }
     if (phraseCandidates.length === 0) {
       const wordToks = tokenizeEnglishSentence(w.word);
-      phraseCandidates.push({ tokens: wordToks.length ? wordToks : [w.word], note: w.translation });
+      phraseCandidates.push({ tokens: wordToks.length ? wordToks : [w.word], note: w.translation, source: 'word' });
     }
-    const chosenCand = phraseCandidates[Math.floor(Math.random() * phraseCandidates.length)];
+    const chosenCand = preferLonger
+      ? phraseCandidates[0]
+      : (Number(opts?.maxWords) > 0 && Number(opts.maxWords) <= 7
+        ? phraseCandidates[0]
+        : phraseCandidates[Math.floor(Math.random() * phraseCandidates.length)]);
     const tokens = chosenCand.tokens;
     const wb = createWordBankData(tokens, wordIdx, distractorPool, false, salt);
     return {
@@ -16185,10 +17226,28 @@ document.addEventListener('DOMContentLoaded', () => {
    * @param {number} [replaySalt]
    * @param {number[]} [pool]
    */
-  function pickDialogueForStep(w, unit, pos, stageOffset, usedDialogues, stageId, replaySalt, pool) {
+  function pickDialogueForStep(w, unit, pos, stageOffset, usedDialogues, stageId, replaySalt, pool, opts = {}) {
     ensureLearnFreshnessSynced();
     const topicList = OX_DIALOGUES_BY_TOPIC[unit.topicId] || OX_DIALOGUES_BY_TOPIC.basics;
     const salt = replaySalt || 0;
+    const maxWords = Number(opts?.maxWords) > 0 ? Number(opts.maxWords) : 0;
+    const preferLonger = Boolean(opts?.preferLonger);
+    const fitsDialogueBudget = (d) => !maxWords || preferLonger || countSentenceWords(d?.promptEn) <= maxWords;
+    const pickFromDialoguePool = (list) => {
+      if (!list || list.length === 0) return null;
+      if (preferLonger) {
+        const sorted = [...list].sort((a, b) => countSentenceWords(b?.promptEn) - countSentenceWords(a?.promptEn));
+        const top = sorted.slice(0, Math.min(4, sorted.length));
+        return top[Math.floor(Math.random() * top.length)];
+      }
+      if (maxWords > 0) {
+        const shortList = list.filter(fitsDialogueBudget);
+        if (shortList.length > 0) {
+          return shortList[Math.floor(Math.random() * shortList.length)];
+        }
+      }
+      return list[Math.floor(Math.random() * list.length)];
+    };
     const recentList = stageId && Array.isArray(learnFreshness.recentStageDialogues[stageId]) ? learnFreshness.recentStageDialogues[stageId] : [];
     const recentSet = new Set(recentList);
     const globalRecentDlgSet = new Set(learnFreshness.recentGlobalDialogues);
@@ -16225,6 +17284,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const buildMicroDialogue = () => {
       if (!w || !w.word) return null;
+      if (maxWords > 0 && maxWords <= 7 && !preferLonger) return null;
       const wordStr = String(w.word).trim();
       const targetRe = new RegExp(`\\b${escapeRegExpStr(wordStr)}\\b`, 'i');
       const useExtra = (salt % 2 === 1) && w.extraExample && w.extraExampleTranslation;
@@ -16263,28 +17323,28 @@ document.addEventListener('DOMContentLoaded', () => {
       topicRotated.push(topicList[((unit.unitNumber || 1) + stageOffset + salt * 3 + pos + k) % topicList.length]);
     }
 
-    // Step 0: Immediately surface newly added / updated dialogues for this topic first
+    // Step 0: Immediately surface newly added / updated dialogues for this topic first (respecting sentence length budget)
     if (pendingNewDlgSet.size > 0) {
-      const brandNewTopicPool = topicList.filter(d => d && pendingNewDlgSet.has(d.promptEn) && !usedDialogues.has(d.promptEn) && !hasHighTokenOverlap(d));
+      const brandNewTopicPool = topicList.filter(d => d && pendingNewDlgSet.has(d.promptEn) && !usedDialogues.has(d.promptEn) && !hasHighTokenOverlap(d) && fitsDialogueBudget(d));
       if (brandNewTopicPool.length > 0) {
         const wordAligned = targetRe ? brandNewTopicPool.find(d => targetRe.test(`${d.promptEn} ${d.answerEn}`)) : null;
-        const chosenNew = wordAligned || brandNewTopicPool[Math.floor(Math.random() * brandNewTopicPool.length)];
+        const chosenNew = wordAligned || pickFromDialoguePool(brandNewTopicPool) || brandNewTopicPool[0];
         return recordChoice(chosenNew, Boolean(wordAligned));
       }
     }
 
-    // Step 1: Prefer an unseen + globally-fresh curated dialogue in this topic matching targetWord
+    // Step 1: Prefer an unseen + globally-fresh curated dialogue in this topic matching targetWord (within word budget)
     if (targetRe) {
-      const freshTopicMatch = topicRotated.find(d => isFreshCurated(d) && targetRe.test(`${d.promptEn} ${d.answerEn}`));
+      const freshTopicMatch = topicRotated.find(d => isFreshCurated(d) && fitsDialogueBudget(d) && targetRe.test(`${d.promptEn} ${d.answerEn}`));
       if (freshTopicMatch) return recordChoice(freshTopicMatch, true);
 
-      // Step 2: Check across all topics for a fresh dialogue using targetWord
+      // Step 2: Check across all topics for a fresh dialogue using targetWord (within word budget)
       const allLists = Object.values(OX_DIALOGUES_BY_TOPIC);
       for (let li = 0; li < allLists.length; li++) {
         const list = allLists[(li + salt) % allLists.length];
         for (let di = 0; di < list.length; di++) {
           const cand = list[(di + salt + pos) % list.length];
-          if (isFreshCurated(cand) && targetRe.test(`${cand.promptEn} ${cand.answerEn}`)) {
+          if (isFreshCurated(cand) && fitsDialogueBudget(cand) && targetRe.test(`${cand.promptEn} ${cand.answerEn}`)) {
             return recordChoice(cand, true);
           }
         }
@@ -16302,31 +17362,34 @@ document.addEventListener('DOMContentLoaded', () => {
     // Step 4: Randomly draw from globally-unseen topic dialogues so all 40-60+ items circulate evenly
     const freshTopicPool = topicList.filter(isFreshCurated);
     if (freshTopicPool.length > 0) {
-      const pick = freshTopicPool[Math.floor(Math.random() * freshTopicPool.length)];
-      return recordChoice(pick, false);
+      const pick = pickFromDialoguePool(freshTopicPool);
+      if (pick) return recordChoice(pick, false);
     }
 
     // Step 5: Filter by stage-fresh if the global recency window covered the whole topic
     const stageFreshPool = topicList.filter(isStageFreshCurated);
     if (stageFreshPool.length > 0) {
-      const pick = stageFreshPool[Math.floor(Math.random() * stageFreshPool.length)];
-      return recordChoice(pick, false);
+      const pick = pickFromDialoguePool(stageFreshPool);
+      if (pick) return recordChoice(pick, false);
     }
 
     // Step 6: Try synthesized micro-dialogue if recent curated dialogues were already seen
     const microFallback = buildMicroDialogue();
     if (microFallback) return recordChoice(microFallback, true);
 
-    // Step 7: Least recently seen unused curated dialogue in topic (prevents sticking to index 0)
+    // Step 7: Least recently seen unused curated dialogue in topic (respecting sentence length budget first)
     const unusedPool = topicList.filter(isUnusedCurated);
     if (unusedPool.length > 0) {
+      const budgetedUnused = unusedPool.filter(fitsDialogueBudget);
+      const pool7 = budgetedUnused.length > 0 ? budgetedUnused : unusedPool;
       const globalOrder = learnFreshness.recentGlobalDialogues;
-      unusedPool.sort((a, b) => globalOrder.indexOf(a.promptEn) - globalOrder.indexOf(b.promptEn));
-      const leastRecentSlice = unusedPool.slice(0, Math.min(4, unusedPool.length));
+      pool7.sort((a, b) => globalOrder.indexOf(a.promptEn) - globalOrder.indexOf(b.promptEn));
+      const leastRecentSlice = pool7.slice(0, Math.min(4, pool7.length));
       const pick = leastRecentSlice[Math.floor(Math.random() * leastRecentSlice.length)];
       return recordChoice(pick, false);
     }
-    return recordChoice(topicRotated[0], false);
+    const shortFallback = topicRotated.find(fitsDialogueBudget);
+    return recordChoice(shortFallback || topicRotated[0], false);
   }
 
   function buildLessonSteps(stage, unit, roundOpts = {}) {
@@ -16337,10 +17400,42 @@ document.addEventListener('DOMContentLoaded', () => {
       totalRounds,
       roundNum,
       mode: roundOpts.mode,
-      isJumpTestForUnitId: roundOpts.isJumpTestForUnitId
+      isJumpTestForUnitId: roundOpts.isJumpTestForUnitId,
+      stageReplays: roundOpts.stageReplays,
+      prevPlayCount: roundOpts.prevPlayCount,
+      bestAcc: roundOpts.bestAcc
     });
     const difficultyTier = diffProfile.tier;
-    const pool = selectStageWordPool(stage, unit, 10, roundNum, totalRounds, replaySalt, difficultyTier);
+    const rawPool = selectStageWordPool(stage, unit, 10, roundNum, totalRounds, replaySalt, difficultyTier);
+    // Warm-Up Sentence Ramp: shortest & clearest sentences first (pos 0-2), building smoothly to challenge peak (pos 7-9)
+    const pool = rawPool
+      .map(idx => ({
+        idx,
+        rampScore: minSentenceWordCount(wordsData[idx]) * 4
+          + scoreWordDifficultyForLearn(wordsData[idx]) * 0.22
+          + Math.random() * 1.1
+      }))
+      .sort((a, b) => a.rampScore - b.rampScore)
+      .map(x => x.idx);
+
+    const getStepSentOpts = (pos) => {
+      if (pos <= 2) {
+        return {
+          maxWords: Math.min(diffProfile.sentenceMaxWords || 7, 7),
+          preferLonger: false
+        };
+      }
+      if (pos <= 6) {
+        return {
+          maxWords: diffProfile.sentenceMaxWords || 9,
+          preferLonger: Boolean(diffProfile.preferLonger)
+        };
+      }
+      return {
+        maxWords: Math.min(16, (diffProfile.sentenceMaxWords || 7) + 2),
+        preferLonger: difficultyTier >= 2 || Boolean(diffProfile.preferLonger)
+      };
+    };
 
     const steps = [];
     // Show intro cards only on Round 1 of fresh normal lesson stages (not replays) so replays stay snappy
@@ -16470,25 +17565,27 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Repair any mode slot whose word isn't eligible (e.g., single-token Thai or hyphen/long spelling) by swapping with an eligible slot
-    const isWordEligibleForMode = (w, modeName, salt) => {
+    const isWordEligibleForMode = (w, modeName, salt, sentOpts) => {
       if (!w) return false;
-      if (modeName === 'order_en_to_th') return getThaiSentenceTokens(w, pickWordSentenceVariant(w, salt).th).length >= 2;
-      if (modeName === 'order_th_to_en') return tokenizeEnglishSentence(pickWordSentenceVariant(w, salt + 1).en).length >= 2;
-      if (modeName === 'sentence_cloze_inline') return Boolean(findBestClozeVariant(w, salt));
+      if (modeName === 'order_en_to_th') return getThaiSentenceTokens(w, pickWordSentenceVariant(w, salt, sentOpts).th).length >= 2;
+      if (modeName === 'order_th_to_en') return tokenizeEnglishSentence(pickWordSentenceVariant(w, salt + 1, sentOpts).en).length >= 2;
+      if (modeName === 'sentence_cloze_inline') return Boolean(findBestClozeVariant(w, salt, sentOpts));
       if (modeName === 'spelling_context') return !w.word.includes(' ') && w.word.length <= 13;
-      if (modeName === 'listening_word_bank') return collectCompleteListeningPhrases(w, difficultyTier).length > 0 || tokenizeEnglishSentence(w.example || '').length >= 2;
+      if (modeName === 'listening_word_bank') return collectCompleteListeningPhrases(w, difficultyTier, sentOpts).length > 0 || tokenizeEnglishSentence(w.example || '').length >= 2;
       if (modeName === 'speak_repeat') return speakingAllowed && Boolean(w.word);
       return true;
     };
     for (let p = 0; p < plannedModes.length; p++) {
       const m = plannedModes[p];
       const distSaltP = roundNum * 17 + p + replaySalt * 13;
-      if (!isWordEligibleForMode(wordsData[pool[p]], m, distSaltP)) {
+      const sentOptsP = getStepSentOpts(p);
+      if (!isWordEligibleForMode(wordsData[pool[p]], m, distSaltP, sentOptsP)) {
         for (let q = 0; q < plannedModes.length; q++) {
           if (q === p) continue;
           const altMode = plannedModes[q];
           const distSaltQ = roundNum * 17 + q + replaySalt * 13;
-          if (isWordEligibleForMode(wordsData[pool[q]], m, distSaltQ) && isWordEligibleForMode(wordsData[pool[p]], altMode, distSaltP)) {
+          const sentOptsQ = getStepSentOpts(q);
+          if (isWordEligibleForMode(wordsData[pool[q]], m, distSaltQ, sentOptsQ) && isWordEligibleForMode(wordsData[pool[p]], altMode, distSaltP, sentOptsP)) {
             plannedModes[p] = altMode;
             plannedModes[q] = m;
             break;
@@ -16501,6 +17598,8 @@ document.addEventListener('DOMContentLoaded', () => {
     pool.forEach((idx, pos) => {
       const w = wordsData[idx];
       const distSalt = roundNum * 17 + pos + replaySalt * 13 + sessionSaltJitter;
+      const stepSentOpts = getStepSentOpts(pos);
+      const stepCastIdx = (pos + stageOffset) % OX_CAST_PALETTES.length;
       let desired = plannedModes[pos] || 'choice_bubble_match';
 
       if (desired === 'spelling_context' && (w.word.includes(' ') || w.word.length > 13)) {
@@ -16508,7 +17607,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       if (desired === 'listening_word_bank') {
-        steps.push({ ...buildListeningStepData(idx, distractorPool, distSalt, difficultyTier), castIdx: pos });
+        steps.push({ ...buildListeningStepData(idx, distractorPool, distSalt, difficultyTier, stepSentOpts), castIdx: stepCastIdx, _stepMaxWords: stepSentOpts.maxWords });
         return;
       }
 
@@ -16516,13 +17615,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!speakingAllowed) {
           desired = 'choice_bubble_match';
         } else {
-          const tgt = pickSpeakTargetForWord(w, distSalt);
+          const tgt = pickSpeakTargetForWord(w, distSalt, stepSentOpts);
           steps.push({
             type: 'speak_repeat',
             wordIdx: idx,
             targetEn: tgt.en,
             targetTh: tgt.th,
-            castIdx: pos,
+            castIdx: stepCastIdx,
+            _stepMaxWords: stepSentOpts.maxWords,
             attempts: 0,
             maxAttempts: 3,
             bestAcc: 0,
@@ -16536,7 +17636,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       if (desired === 'dialogue_complete' && topicDialogues.length > 0 && usedDialogues.size < topicDialogues.length) {
-        const picked = pickDialogueForStep(w, unit, pos, stageOffset, usedDialogues, stage.id, replaySalt, pool);
+        const picked = pickDialogueForStep(w, unit, pos, stageOffset, usedDialogues, stage.id, replaySalt, pool, stepSentOpts);
         const dlg = picked.dlg;
         if (dlg && dlg.promptEn) usedDialogues.add(dlg.promptEn);
         const allDists = Array.isArray(dlg.distractors) ? dlg.distractors.filter(Boolean) : [];
@@ -16552,14 +17652,15 @@ document.addEventListener('DOMContentLoaded', () => {
           choiceTexts: order.map(o => o.txt),
           correctChoiceIdx,
           selectedChoice: null,
-          castIdx: pos,
+          castIdx: stepCastIdx,
+          _stepMaxWords: stepSentOpts.maxWords,
           requeued: false
         });
         return;
       }
 
       if (desired === 'order_en_to_th') {
-        const sentVar = pickWordSentenceVariant(w, distSalt);
+        const sentVar = pickWordSentenceVariant(w, distSalt, stepSentOpts);
         const thToks = getThaiSentenceTokens(w, sentVar.th);
         if (thToks.length >= 2 && sentVar.en) {
           const wb = createWordBankData(thToks, idx, distractorPool, true, distSalt);
@@ -16575,7 +17676,8 @@ document.addEventListener('DOMContentLoaded', () => {
             chosenIds: [],
             keyboardVal: '',
             _useKeyboard: false,
-            castIdx: pos,
+            castIdx: stepCastIdx,
+            _stepMaxWords: stepSentOpts.maxWords,
             requeued: false
           });
           return;
@@ -16584,7 +17686,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       if (desired === 'order_th_to_en') {
-        const sentVar = pickWordSentenceVariant(w, distSalt + 1);
+        const sentVar = pickWordSentenceVariant(w, distSalt + 1, stepSentOpts);
         const enToks = tokenizeEnglishSentence(sentVar.en);
         if (enToks.length >= 2 && sentVar.th) {
           const wb = createWordBankData(enToks, idx, distractorPool, false, distSalt);
@@ -16600,7 +17702,8 @@ document.addEventListener('DOMContentLoaded', () => {
             chosenIds: [],
             keyboardVal: '',
             _useKeyboard: false,
-            castIdx: pos,
+            castIdx: stepCastIdx,
+            _stepMaxWords: stepSentOpts.maxWords,
             requeued: false
           });
           return;
@@ -16609,7 +17712,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       if (desired === 'sentence_cloze_inline') {
-        const cloze = findBestClozeVariant(w, distSalt);
+        const cloze = findBestClozeVariant(w, distSalt, stepSentOpts);
         if (cloze) {
           const isBaseForm = cloze.surface.toLowerCase() === w.word.toLowerCase();
           const forceTyped = difficultyTier >= 3 && (!isBaseForm || Math.random() < (difficultyTier >= 4 ? 0.65 : 0.45));
@@ -16627,7 +17730,8 @@ document.addEventListener('DOMContentLoaded', () => {
               selectedChoice: null,
               keyboardVal: '',
               _useKeyboard: false,
-              castIdx: pos,
+              castIdx: stepCastIdx,
+              _stepMaxWords: stepSentOpts.maxWords,
               requeued: false
             });
             return;
@@ -16645,7 +17749,8 @@ document.addEventListener('DOMContentLoaded', () => {
             keyboardVal: '',
             _useKeyboard: true,
             hintRevealCount: 0,
-            castIdx: pos,
+            castIdx: stepCastIdx,
+            _stepMaxWords: stepSentOpts.maxWords,
             requeued: false
           });
           return;
@@ -16654,7 +17759,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       if (desired === 'spelling_context') {
-        const cloze = findBestClozeVariant(w, distSalt + 1);
+        const cloze = findBestClozeVariant(w, distSalt + 1, stepSentOpts);
         steps.push({
           type: 'spelling_context',
           wordIdx: idx,
@@ -16664,7 +17769,8 @@ document.addEventListener('DOMContentLoaded', () => {
           clozeContextTag: cloze ? cloze.tag : '',
           keyboardVal: '',
           hintRevealCount: 0,
-          castIdx: pos,
+          castIdx: stepCastIdx,
+          _stepMaxWords: stepSentOpts.maxWords,
           requeued: false
         });
         return;
@@ -16736,7 +17842,8 @@ document.addEventListener('DOMContentLoaded', () => {
             selectedLeftId: null,
             selectedRightId: null,
             mistakesCount: 0,
-            castIdx: pos,
+            castIdx: stepCastIdx,
+            _stepMaxWords: stepSentOpts.maxWords,
             requeued: false
           });
           return;
@@ -16763,7 +17870,8 @@ document.addEventListener('DOMContentLoaded', () => {
         wordIdx: idx,
         options: shuffle([idx, ...dist]),
         selectedChoice: null,
-        castIdx: pos,
+        castIdx: stepCastIdx,
+        _stepMaxWords: stepSentOpts.maxWords,
         requeued: false
       });
     });
@@ -16808,9 +17916,15 @@ document.addEventListener('DOMContentLoaded', () => {
         : (mode === 'legendary' || mode === 'practice' || opts.isJumpTestForUnitId ? totalRounds : Math.min(totalRounds, doneRounds + 1)));
 
     const prevPlayCount = Number(sessionStageReplayCounter[stageId] || 0);
+    const prevStoredReplays = (!stage.isVirtual && learnState.stageReplays)
+      ? Math.max(0, Number(learnState.stageReplays[stageId] || 0))
+      : 0;
+    const prevBestAcc = (!stage.isVirtual && learnState.completedStages && learnState.completedStages[stageId])
+      ? Math.max(0, Number(learnState.completedStages[stageId].bestAcc || 0))
+      : 0;
     sessionStageReplayCounter[stageId] = prevPlayCount + 1;
     if (!stage.isVirtual && learnState.stageReplays) {
-      learnState.stageReplays[stageId] = (learnState.stageReplays[stageId] || 0) + 1;
+      learnState.stageReplays[stageId] = prevStoredReplays + 1;
       saveLearnState(false);
     }
     const modeSalt = mode === 'legendary' ? 5 : (mode === 'practice' ? 3 : 0);
@@ -16820,16 +17934,24 @@ document.addEventListener('DOMContentLoaded', () => {
       totalRounds,
       roundNum,
       mode,
-      isJumpTestForUnitId: opts.isJumpTestForUnitId
+      isJumpTestForUnitId: opts.isJumpTestForUnitId,
+      stageReplays: prevStoredReplays,
+      prevPlayCount,
+      bestAcc: prevBestAcc
     });
     const difficultyTier = diffProfile.tier;
     const steps = buildLessonSteps(stage, unit, {
       roundNum,
       replaySalt,
       mode,
-      isJumpTestForUnitId: opts.isJumpTestForUnitId
+      isJumpTestForUnitId: opts.isJumpTestForUnitId,
+      stageReplays: prevStoredReplays,
+      prevPlayCount,
+      bestAcc: prevBestAcc
     });
     const uniqueQuestionCount = steps.filter(s => !s.isIntro).length || 1;
+    const distractorPool = unit.wordIndices.length >= 8 ? unit.wordIndices : steps.map(s => s.wordIdx);
+    const stageOffset = Math.max(0, (unit.nodes || []).indexOf(stage)) + (roundNum - 1) * 5 + replaySalt * 3;
 
     activeLesson = {
       stage,
@@ -16840,6 +17962,11 @@ document.addEventListener('DOMContentLoaded', () => {
       totalRounds,
       difficultyTier,
       diffProfile,
+      distractorPool,
+      stageOffset,
+      liveAdaptiveDelta: 0,
+      consecutiveWrong: 0,
+      escalatedCount: 0,
       isJumpTestForUnitId: opts.isJumpTestForUnitId || null,
       queue: steps,
       index: 0,
@@ -17153,6 +18280,7 @@ document.addEventListener('DOMContentLoaded', () => {
             step._kbdBuffer = '';
             step.chosenIds.push(id);
             SoundFX.tilePick();
+            if (OxMascotChoreographer) OxMascotChoreographer.onOptionPick(container);
             if (!isThaiTarget && !isSoundMuted && step.type !== 'listening_word_bank') {
               const tok = step.bankItems.find(b => b.id === id);
               if (tok) speakWordBankTile(tok.text);
@@ -17204,8 +18332,11 @@ document.addEventListener('DOMContentLoaded', () => {
   let lessonTransitionTimer = 0;
   function transitionToNextLessonStep() {
     if (!activeLesson || activeLesson._isTransitioning) return;
+    cancelPendingHoverSpeak();
     OxSpeechRec.stop(true);
     activeLesson._isTransitioning = true;
+    speakRequestSeq++;
+    clearSpeakingState();
     safeCancelSpeech();
     stopActiveAudioPlayback();
     const body = $('lesson-stage-body');
@@ -17229,12 +18360,27 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!activeLesson) return;
     activeLesson._isTransitioning = false;
     clearTimeout(lessonTransitionTimer);
+    cancelPendingHoverSpeak();
     flushTileSpeechQueue(false);
     const body = $('lesson-stage-body');
     const accPill = $('lesson-acc-pill');
     const comboPill = $('lesson-combo-pill');
     if (!body) return;
     body.classList.remove('is-step-exiting');
+
+    const applyStepV2Decorations = (curStep) => {
+      if (!curStep || !body) return;
+      if (curStep._adaptiveBadge && !body.querySelector('.lesson-adaptive-badge')) {
+        const existingTag = body.querySelector('.lesson-prompt-tag');
+        const easedCls = curStep._adaptiveEased ? ' is-eased' : '';
+        const badgeHtml = `<span class="lesson-adaptive-badge${easedCls}">${escapeHtml(curStep._adaptiveBadge)}</span>`;
+        if (existingTag) existingTag.insertAdjacentHTML('afterend', badgeHtml);
+        else body.insertAdjacentHTML('afterbegin', badgeHtml);
+      }
+      if (OxMascotChoreographer) {
+        OxMascotChoreographer.applyIdlePose(body, activeLesson.index, curStep.castIdx || 0);
+      }
+    };
 
     if (activeLesson.index >= activeLesson.queue.length) {
       finishActiveLesson();
@@ -17441,7 +18587,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="lesson-intro-card">
                     <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
                         <div>
-                            <h2 class="lesson-question-word">${escapeHtml(w.word)}</h2>
+                            <h2 class="lesson-question-word"><button type="button" class="hint-word-btn is-audio-only" data-hint-token="${escapeHtml(w.word)}" data-hint-audio-only="1" title="ชี้หรือแตะเพื่อฟังเสียง">${escapeHtml(w.word)}</button></h2>
                             <div style="color:var(--text-muted); font-size:0.9rem; margin-top:4px;">${phoneticParts}</div>
                             ${metaBadges ? `<div class="lesson-intro-badges">${metaBadges}</div>` : ''}
                         </div>
@@ -17493,6 +18639,7 @@ document.addEventListener('DOMContentLoaded', () => {
         advanceIntro();
       });
       wireHintButtons(body);
+      applyStepV2Decorations(step);
       speakWordOverride(w.word, false, introSpkBtn);
       return;
     }
@@ -17613,6 +18760,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
       });
       syncLessonCheckButton();
+      applyStepV2Decorations(step);
       return;
     }
 
@@ -17648,6 +18796,7 @@ document.addEventListener('DOMContentLoaded', () => {
       spk?.addEventListener('click', () => speakWordOverride(step.targetSurface || w.word, true, spk));
       body.querySelector('.lesson-speak-slow-btn')?.addEventListener('click', (e) => speakWordOverride(step.targetSurface || w.word, true, e.currentTarget, { rate: 0.62 }));
       wireHintButtons(body);
+      applyStepV2Decorations(step);
       return;
     }
 
@@ -17704,12 +18853,17 @@ document.addEventListener('DOMContentLoaded', () => {
             OxMotion.springPop(replyBubble);
           }
           OxMotion.springPop(btn);
-          const av = body.querySelector('.lesson-cast-avatar');
-          if (av instanceof HTMLElement) OxMotion.pulseClass(av, 'is-listening-nod', 320);
+          if (OxMascotChoreographer) {
+            OxMascotChoreographer.onOptionPick(body);
+          } else {
+            const av = body.querySelector('.lesson-cast-avatar');
+            if (av instanceof HTMLElement) OxMotion.pulseClass(av, 'is-listening-nod', 320);
+          }
           SoundFX.tick();
           syncLessonCheckButton();
         });
       });
+      applyStepV2Decorations(step);
       return;
     }
 
@@ -17774,8 +18928,12 @@ document.addEventListener('DOMContentLoaded', () => {
               OxMotion.springPop(slotEl);
             }
             OxMotion.springPop(btn);
-            const av = body.querySelector('.lesson-cast-avatar');
-            if (av instanceof HTMLElement) OxMotion.pulseClass(av, 'is-listening-nod', 320);
+            if (OxMascotChoreographer) {
+              OxMascotChoreographer.onOptionPick(body);
+            } else {
+              const av = body.querySelector('.lesson-cast-avatar');
+              if (av instanceof HTMLElement) OxMotion.pulseClass(av, 'is-listening-nod', 320);
+            }
             SoundFX.tick();
             if (!isSoundMuted && wordsData[optIdx]?.word) {
               speakWordBankTile(wordsData[optIdx].word);
@@ -17784,6 +18942,7 @@ document.addEventListener('DOMContentLoaded', () => {
           });
         });
       }
+      applyStepV2Decorations(step);
       return;
     }
 
@@ -17920,13 +19079,23 @@ document.addEventListener('DOMContentLoaded', () => {
                   retryHintEl.textContent = `เกือบได้แล้ว! ความแม่นยำ ${evalRes.accuracy}% — ลองพูดอีกครั้งนะ (เหลือ ${left} ครั้ง)`;
                   retryHintEl.hidden = false;
                 }
-                const av = body.querySelector('.lesson-cast-avatar');
-                if (av instanceof HTMLElement) {
-                  const cIdx = Number(av.dataset.castIdx ?? step.castIdx ?? 0);
-                  av.innerHTML = renderCastAvatar(cIdx, 'retry', 'อีกนิดเดียว!');
-                  av.classList.remove('mood-happy');
-                  av.classList.add('mood-retry');
-                  OxMotion.springPop(av);
+                if (OxMascotChoreographer) {
+                  OxMascotChoreographer.onFeedback(body, {
+                    isCorrect: false,
+                    combo: 0,
+                    stepIndex: activeLesson.index + (step.attempts || 0),
+                    isSkip: false,
+                    reactLabel: 'อีกนิดเดียว!'
+                  });
+                } else {
+                  const av = body.querySelector('.lesson-cast-avatar');
+                  if (av instanceof HTMLElement) {
+                    const cIdx = Number(av.dataset.castIdx ?? step.castIdx ?? 0);
+                    av.innerHTML = renderCastAvatar(cIdx, 'retry', 'อีกนิดเดียว!');
+                    av.classList.remove('mood-happy');
+                    av.classList.add('mood-retry');
+                    OxMotion.springPop(av);
+                  }
                 }
                 syncLessonCheckButton();
               } else {
@@ -17963,6 +19132,7 @@ document.addEventListener('DOMContentLoaded', () => {
           });
         });
       }
+      applyStepV2Decorations(step);
       return;
     }
 
@@ -17992,6 +19162,7 @@ document.addEventListener('DOMContentLoaded', () => {
       slowBtn?.addEventListener('click', () => speakWordOverride(step.audioText, true, slowBtn, { rate: 0.62 }));
       speakWordOverride(step.audioText, false, normBtn, { rate: 0.92 });
       mountWordBankWidget(body, step, w, false);
+      applyStepV2Decorations(step);
       return;
     }
 
@@ -18023,6 +19194,7 @@ document.addEventListener('DOMContentLoaded', () => {
         wireHintButtons(body);
       }
       mountWordBankWidget(body, step, w, isThaiTarget);
+      applyStepV2Decorations(step);
       return;
     }
 
@@ -18041,26 +19213,26 @@ document.addEventListener('DOMContentLoaded', () => {
       const clueHtml = activeLesson.difficultyTier <= 1 && step.angleThClue
         ? `<span class="lesson-angle-clue">ใบ้ความหมาย: ${escapeHtml(step.angleThClue)}</span>`
         : '';
-      bubbleText = `<div class="lesson-angle-meta"><span class="lesson-angle-pill">📖 ${escapeHtml(w.partOfSpeech || 'Definition')}</span>${clueHtml}</div><span class="lesson-angle-headline">"${escapeHtml(step.angleMeta || w.definition || '')}"</span>`;
+      bubbleText = `<div class="lesson-angle-meta"><span class="lesson-angle-pill">📖 ${escapeHtml(w.partOfSpeech || 'Definition')}</span>${clueHtml}</div><span class="lesson-angle-headline">"${renderHintableSentenceHtml(step.angleMeta || w.definition || '', true)}"</span>`;
     } else if (angle === 'syn_to_en') {
       promptTag = `คำที่มีความหมายใกล้เคียง (Synonym)${retryTag}`;
       promptHeading = 'เลือกคำศัพท์ที่มีความหมายใกล้เคียงกัน';
       bubbleClass += ' is-angle-card';
-      bubbleText = `<div class="lesson-angle-meta"><span class="lesson-angle-pill is-syn">≈ Synonym</span>${step.angleThClue ? `<span class="lesson-angle-clue">${escapeHtml(w.partOfSpeech || '')} · แนวความหมาย "${escapeHtml(step.angleThClue)}"</span>` : ''}</div><span class="lesson-angle-headline">≈ ${escapeHtml(step.angleMeta || '')}</span>`;
+      bubbleText = `<div class="lesson-angle-meta"><span class="lesson-angle-pill is-syn">≈ Synonym</span>${step.angleThClue ? `<span class="lesson-angle-clue">${escapeHtml(w.partOfSpeech || '')} · แนวความหมาย "${escapeHtml(step.angleThClue)}"</span>` : ''}</div><span class="lesson-angle-headline">≈ ${renderHintableSentenceHtml(step.angleMeta || '')}</span>`;
     } else if (angle === 'ant_to_en') {
       promptTag = `คำที่มีความหมายตรงข้าม (Antonym)${retryTag}`;
       promptHeading = 'เลือกคำศัพท์ที่มีความหมายตรงข้าม';
       bubbleClass += ' is-angle-card';
-      bubbleText = `<div class="lesson-angle-meta"><span class="lesson-angle-pill is-ant">↔ Antonym</span><span class="lesson-angle-clue">${escapeHtml(w.partOfSpeech || '')}</span></div><span class="lesson-angle-headline">ตรงข้ามกับ "${escapeHtml(step.angleMeta || '')}"</span>`;
+      bubbleText = `<div class="lesson-angle-meta"><span class="lesson-angle-pill is-ant">↔ Antonym</span><span class="lesson-angle-clue">${escapeHtml(w.partOfSpeech || '')}</span></div><span class="lesson-angle-headline">ตรงข้ามกับ "${renderHintableSentenceHtml(step.angleMeta || '')}"</span>`;
     } else if (angle === 'colloc_to_en') {
       promptTag = `เติมวลีที่ใช้คู่กัน (Collocation)${retryTag}`;
       promptHeading = 'เลือกคำศัพท์ที่เติมในวลีนี้ได้ถูกต้อง';
       bubbleClass += ' is-angle-card';
-      bubbleText = `<div class="lesson-angle-meta"><span class="lesson-angle-pill is-colloc">🔗 Collocation</span>${step.angleThClue ? `<span class="lesson-angle-clue">หมายถึง: ${escapeHtml(step.angleThClue)}</span>` : ''}</div><span class="lesson-angle-headline">"${escapeHtml(step.angleMasked || '______')}"</span>`;
+      bubbleText = `<div class="lesson-angle-meta"><span class="lesson-angle-pill is-colloc">🔗 Collocation</span>${step.angleThClue ? `<span class="lesson-angle-clue">หมายถึง: ${escapeHtml(step.angleThClue)}</span>` : ''}</div><span class="lesson-angle-headline">"${renderHintableSentenceHtml(step.angleMasked || '______', true)}"</span>`;
     } else if (angle === 'th_to_en') {
       bubbleText = `<span>${escapeHtml(w.translation)}</span>`;
     } else {
-      bubbleText = `<button type="button" class="glass-btn-icon small speak-btn lesson-speak-btn" title="ฟังเสียงอ่าน (กด R)" aria-label="ฟังเสียงอ่าน (กด R)">${oxIcon('speaker', 15)}</button><span>${escapeHtml(w.word)} <small style="color:var(--text-muted); font-weight:600;">${escapeHtml(w.phonetic || '')}</small></span>`;
+      bubbleText = `<button type="button" class="glass-btn-icon small speak-btn lesson-speak-btn" title="ฟังเสียงอ่าน (กด R)" aria-label="ฟังเสียงอ่าน (กด R)">${oxIcon('speaker', 15)}</button><span><button type="button" class="hint-word-btn is-audio-only" data-hint-token="${escapeHtml(w.word)}" data-hint-audio-only="1" title="ชี้หรือแตะเพื่อฟังเสียง">${escapeHtml(w.word)}</button> <small style="color:var(--text-muted); font-weight:600;">${escapeHtml(w.phonetic || '')}</small></span>`;
     }
 
     const optsHtml = (step.options || []).map((optIdx, n) => {
@@ -18084,6 +19256,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ${buildCoachHelperHtml(w)}
         `;
     wireCoachHelper(body);
+    wireHintButtons(body);
     const spk = body.querySelector('.lesson-speak-btn');
     if (spk) {
       spk.addEventListener('click', () => speakWordOverride(w.word, true, spk));
@@ -18096,8 +19269,12 @@ document.addEventListener('DOMContentLoaded', () => {
         step.selectedChoice = chosenIdx;
         body.querySelectorAll('.lesson-opt-btn').forEach(b => b.classList.toggle('is-selected', b instanceof HTMLElement && Number(b.dataset.optIdx) === chosenIdx));
         OxMotion.springPop(btn);
-        const av = body.querySelector('.lesson-cast-avatar');
-        if (av instanceof HTMLElement) OxMotion.pulseClass(av, 'is-listening-nod', 320);
+        if (OxMascotChoreographer) {
+          OxMascotChoreographer.onOptionPick(body);
+        } else {
+          const av = body.querySelector('.lesson-cast-avatar');
+          if (av instanceof HTMLElement) OxMotion.pulseClass(av, 'is-listening-nod', 320);
+        }
         SoundFX.tick();
         if (isEnOptions && !isSoundMuted && wordsData[chosenIdx]?.word) {
           speakWordBankTile(wordsData[chosenIdx].word);
@@ -18105,6 +19282,7 @@ document.addEventListener('DOMContentLoaded', () => {
         syncLessonCheckButton();
       });
     });
+    applyStepV2Decorations(step);
   }
 
   function evaluateCurrentStep(isSkip = false) {
@@ -18254,14 +19432,24 @@ document.addEventListener('DOMContentLoaded', () => {
         ? (nextCombo >= 3 ? `คอมโบ x${nextCombo}! 🔥` : cheers[activeLesson.index % cheers.length])
         : (isSkip ? 'ข้ามข้อนี้' : 'ลองใหม่ได้!'));
 
-    body.querySelectorAll('.lesson-cast-avatar').forEach((av, idx) => {
-      if (!(av instanceof HTMLElement)) return;
-      const cIdx = Number(av.dataset.castIdx ?? step.castIdx ?? idx);
-      av.innerHTML = renderCastAvatar(cIdx, evalRes.isCorrect ? 'happy' : 'retry', idx === 0 ? reactLabel : '');
-      av.classList.remove('mood-happy', 'mood-retry', 'is-listening-nod');
-      av.classList.add(evalRes.isCorrect ? 'mood-happy' : 'mood-retry');
-      OxMotion.springPop(av);
-    });
+    if (OxMascotChoreographer) {
+      OxMascotChoreographer.onFeedback(body, {
+        isCorrect: evalRes.isCorrect,
+        combo: nextCombo,
+        stepIndex: activeLesson.index,
+        isSkip,
+        reactLabel
+      });
+    } else {
+      body.querySelectorAll('.lesson-cast-avatar').forEach((av, idx) => {
+        if (!(av instanceof HTMLElement)) return;
+        const cIdx = Number(av.dataset.castIdx ?? step.castIdx ?? idx);
+        av.innerHTML = renderCastAvatar(cIdx, evalRes.isCorrect ? 'happy' : 'retry', idx === 0 ? reactLabel : '');
+        av.classList.remove('mood-happy', 'mood-retry', 'is-listening-nod');
+        av.classList.add(evalRes.isCorrect ? 'mood-happy' : 'mood-retry');
+        OxMotion.springPop(av);
+      });
+    }
 
     const illEl = body.querySelector('.lesson-cloze-illustration');
     if (illEl instanceof HTMLElement && !illEl.querySelector('.lesson-cast-avatar')) {
@@ -18418,6 +19606,322 @@ document.addEventListener('DOMContentLoaded', () => {
     renderCurrentLessonStep();
   }
 
+  /**
+   * Layer B — Live In-Session Adaptive Escalation (+1) & Gentle De-Escalation (-1).
+   * Strictly mutates an upcoming eligible step in place without altering uniqueTotal, initialTotal, or progress bar invariants.
+   */
+  function adaptNextLessonStep(lesson, direction) {
+    if (!lesson || !Array.isArray(lesson.queue)) return false;
+    const distPool = Array.isArray(lesson.distractorPool) && lesson.distractorPool.length > 0
+      ? lesson.distractorPool
+      : (lesson.unit?.wordIndices || []);
+    const diffPill = $('lesson-diff-pill');
+
+    const tryAdaptAt = (targetIdx) => {
+      const nextStep = lesson.queue[targetIdx];
+      if (!nextStep || nextStep.isIntro || nextStep.requeued || nextStep.type === 'pair_match') return false;
+      const w = wordsData[nextStep.wordIdx];
+      if (!w) return false;
+      const salt = (lesson.roundNum || 1) * 23 + targetIdx + (lesson.replaySalt || 0) + (lesson.escalatedCount || 0) * 7;
+
+      if (direction > 0) {
+        const nextDelta = Math.min(2, Math.max(0, (lesson.liveAdaptiveDelta || 0) + 1));
+        const effTier = Math.min(4, (lesson.difficultyTier || 1) + Math.max(0, nextDelta));
+        const targetMaxWords = effTier >= 3 ? 16 : 11;
+        let upgraded = false;
+
+        if (nextStep.type === 'order_en_to_th') {
+          const curWc = countSentenceWords(nextStep.promptEn);
+          const sentVar = pickWordSentenceVariant(w, salt, { maxWords: targetMaxWords, preferLonger: true });
+          if (sentVar.en && countSentenceWords(sentVar.en) > curWc) {
+            const thToks = getThaiSentenceTokens(w, sentVar.th);
+            if (thToks.length >= 2) {
+              const wb = createWordBankData(thToks, nextStep.wordIdx, distPool, true, salt);
+              nextStep.promptEn = sentVar.en;
+              nextStep.answerTh = sentVar.th;
+              nextStep.sentenceSource = sentVar.source;
+              nextStep.answerTokens = wb.answerTokens;
+              nextStep.bankItems = wb.bankItems;
+              nextStep.expectedVariants = [sentVar.th, thToks.join('')];
+              nextStep.chosenIds = [];
+              nextStep.keyboardVal = '';
+              upgraded = true;
+            }
+          }
+        } else if (nextStep.type === 'order_th_to_en') {
+          const curWc = countSentenceWords(nextStep.answerEn);
+          const sentVar = pickWordSentenceVariant(w, salt + 1, { maxWords: targetMaxWords, preferLonger: true });
+          if (sentVar.en && countSentenceWords(sentVar.en) > curWc) {
+            const enToks = tokenizeEnglishSentence(sentVar.en);
+            if (enToks.length >= 2 && sentVar.th) {
+              const wb = createWordBankData(enToks, nextStep.wordIdx, distPool, false, salt);
+              nextStep.promptTh = sentVar.th;
+              nextStep.answerEn = sentVar.en;
+              nextStep.sentenceSource = sentVar.source;
+              nextStep.answerTokens = wb.answerTokens;
+              nextStep.bankItems = wb.bankItems;
+              nextStep.expectedVariants = [sentVar.en, enToks.join(' ')];
+              nextStep.chosenIds = [];
+              nextStep.keyboardVal = '';
+              upgraded = true;
+            }
+          }
+        } else if (nextStep.type === 'sentence_cloze_inline') {
+          const curWc = countSentenceWords(nextStep.maskedSentence);
+          const longerCloze = findBestClozeVariant(w, salt, { maxWords: targetMaxWords, preferLonger: true });
+          if (longerCloze && countSentenceWords(longerCloze.masked) > curWc) {
+            nextStep.maskedSentence = longerCloze.masked;
+            nextStep.targetSurface = longerCloze.surface;
+            nextStep.subTranslation = longerCloze.thText;
+            nextStep.clozeContextTag = longerCloze.tag;
+            nextStep.clozeSource = longerCloze.source;
+            upgraded = true;
+          }
+          const isBaseForm = String(nextStep.targetSurface || '').toLowerCase() === String(w.word || '').toLowerCase();
+          if (effTier >= 4 || !isBaseForm) {
+            nextStep._useKeyboard = true;
+            nextStep.options = null;
+            nextStep.selectedChoice = null;
+            nextStep.hintRevealCount = 0;
+            upgraded = true;
+          } else if (!nextStep._useKeyboard) {
+            const dist = pickDistractorIndices(nextStep.wordIdx, distPool, 3, salt, effTier);
+            nextStep.options = shuffle([nextStep.wordIdx, ...dist]);
+            nextStep.selectedChoice = null;
+            upgraded = true;
+          }
+        } else if (nextStep.type === 'choice_bubble_match') {
+          const upgradeTier = Math.max(2, effTier);
+          const angleObj = pickChoiceBubbleVariant(w, salt, upgradeTier);
+          let dist = pickDistractorIndices(nextStep.wordIdx, distPool, 5, salt, upgradeTier);
+          if ((angleObj.quizAngle === 'syn_to_en' || angleObj.quizAngle === 'ant_to_en') && angleObj.angleMeta) {
+            const metaLow = angleObj.angleMeta.toLowerCase();
+            dist = dist.filter(dIdx => String(wordsData[dIdx]?.word || '').trim().toLowerCase() !== metaLow);
+          }
+          dist = dist.slice(0, 3);
+          nextStep.direction = angleObj.direction;
+          nextStep.quizAngle = angleObj.quizAngle;
+          nextStep.angleMeta = angleObj.angleMeta || '';
+          nextStep.angleMasked = angleObj.angleMasked || '';
+          nextStep.angleThClue = angleObj.angleThClue || '';
+          nextStep.options = shuffle([nextStep.wordIdx, ...dist]);
+          nextStep.selectedChoice = null;
+          upgraded = true;
+        } else if (nextStep.type === 'listening_word_bank') {
+          const curWc = countSentenceWords(nextStep.audioText);
+          const rebuilt = buildListeningStepData(nextStep.wordIdx, distPool, salt, effTier, { maxWords: Math.min(11, targetMaxWords), preferLonger: true });
+          if (countSentenceWords(rebuilt.audioText) > curWc || rebuilt._useKeyboard) {
+            nextStep.audioText = rebuilt.audioText;
+            nextStep.translationNote = rebuilt.translationNote;
+            nextStep.answerTokens = rebuilt.answerTokens;
+            nextStep.bankItems = rebuilt.bankItems;
+            nextStep.expectedVariants = rebuilt.expectedVariants;
+            nextStep.chosenIds = [];
+            nextStep.keyboardVal = '';
+            nextStep._useKeyboard = rebuilt._useKeyboard;
+            upgraded = true;
+          }
+        } else if (nextStep.type === 'speak_repeat') {
+          const curWc = countSentenceWords(nextStep.targetEn);
+          const tgt = pickSpeakTargetForWord(w, salt, { maxWords: Math.min(12, targetMaxWords), preferLonger: true });
+          if (tgt.en && countSentenceWords(tgt.en) > curWc) {
+            nextStep.targetEn = tgt.en;
+            nextStep.targetTh = tgt.th;
+            upgraded = true;
+          }
+        } else if (nextStep.type === 'dialogue_complete') {
+          const allDists = Array.isArray(nextStep.dialogue?.distractors) ? nextStep.dialogue.distractors.filter(Boolean) : [];
+          if (allDists.length >= 3 && (!Array.isArray(nextStep.choiceTexts) || nextStep.choiceTexts.length < 4)) {
+            const rawOpts = [nextStep.dialogue.answerEn, ...shuffle(allDists).slice(0, 3)];
+            const order = shuffle(rawOpts.map((txt, oi) => ({ txt, isCorrect: oi === 0 })));
+            nextStep.choiceTexts = order.map(o => o.txt);
+            nextStep.correctChoiceIdx = order.findIndex(o => o.isCorrect);
+            nextStep.selectedChoice = null;
+            upgraded = true;
+          }
+        } else if (nextStep.type === 'spelling_context') {
+          const curWc = countSentenceWords(nextStep.maskedSentence || '');
+          const longerCloze = findBestClozeVariant(w, salt, { maxWords: targetMaxWords, preferLonger: true });
+          if (longerCloze && countSentenceWords(longerCloze.masked) > curWc) {
+            nextStep.maskedSentence = longerCloze.masked;
+            nextStep.targetSurface = longerCloze.surface;
+            nextStep.subTranslation = longerCloze.thText;
+            nextStep.clozeContextTag = longerCloze.tag;
+            upgraded = true;
+          }
+        }
+
+        if (upgraded) {
+          lesson.liveAdaptiveDelta = nextDelta;
+          nextStep._adaptiveBadge = '⚡ ไต่ระดับความท้าทาย';
+          nextStep._adaptiveEscalated = true;
+          nextStep._adaptiveEased = false;
+          lesson.escalatedCount = (lesson.escalatedCount || 0) + 1;
+          if (diffPill) {
+            const meta = DIFF_TIER_META[effTier] || DIFF_TIER_META[2];
+            diffPill.hidden = false;
+            diffPill.className = `lesson-diff-pill ${meta.cls}`;
+            diffPill.textContent = `${meta.badgeText} · ⚡`;
+            if (!prefersReducedMotion()) OxMotion.springPop(diffPill);
+          }
+        }
+        return upgraded;
+      }
+
+      if (direction < 0) {
+        const nextDelta = Math.max(-1, (lesson.liveAdaptiveDelta || 0) - 1);
+        const easedTier = Math.max(1, (lesson.difficultyTier || 1) + Math.min(0, nextDelta));
+        let eased = false;
+
+        if (nextStep.type === 'order_en_to_th') {
+          const sentVar = pickWordSentenceVariant(w, 0, { maxWords: 7, preferLonger: false });
+          const thToks = getThaiSentenceTokens(w, sentVar.th);
+          if (sentVar.en && thToks.length >= 2) {
+            const wb = createWordBankData(thToks, nextStep.wordIdx, distPool, true, salt);
+            nextStep.promptEn = sentVar.en;
+            nextStep.answerTh = sentVar.th;
+            nextStep.sentenceSource = sentVar.source;
+            nextStep.answerTokens = wb.answerTokens;
+            nextStep.bankItems = wb.bankItems;
+            nextStep.expectedVariants = [sentVar.th, thToks.join('')];
+            nextStep.chosenIds = [];
+            nextStep._useKeyboard = false;
+            eased = true;
+          }
+        } else if (nextStep.type === 'order_th_to_en') {
+          const sentVar = pickWordSentenceVariant(w, 0, { maxWords: 7, preferLonger: false });
+          const enToks = tokenizeEnglishSentence(sentVar.en);
+          if (sentVar.en && enToks.length >= 2 && sentVar.th) {
+            const wb = createWordBankData(enToks, nextStep.wordIdx, distPool, false, salt);
+            nextStep.promptTh = sentVar.th;
+            nextStep.answerEn = sentVar.en;
+            nextStep.sentenceSource = sentVar.source;
+            nextStep.answerTokens = wb.answerTokens;
+            nextStep.bankItems = wb.bankItems;
+            nextStep.expectedVariants = [sentVar.en, enToks.join(' ')];
+            nextStep.chosenIds = [];
+            nextStep._useKeyboard = false;
+            eased = true;
+          }
+        } else if (nextStep.type === 'sentence_cloze_inline') {
+          const shortCloze = findBestClozeVariant(w, 0, { maxWords: 7, preferLonger: false });
+          if (shortCloze) {
+            nextStep.maskedSentence = shortCloze.masked;
+            nextStep.targetSurface = shortCloze.surface;
+            nextStep.subTranslation = shortCloze.thText;
+            nextStep.clozeContextTag = shortCloze.tag;
+            nextStep.clozeSource = shortCloze.source;
+          }
+          const isBaseForm = String(nextStep.targetSurface || '').toLowerCase() === String(w.word || '').toLowerCase();
+          if (isBaseForm) {
+            const dist = pickDistractorIndices(nextStep.wordIdx, distPool, 2, salt, 1);
+            nextStep._useKeyboard = false;
+            nextStep.options = shuffle([nextStep.wordIdx, ...dist]);
+            nextStep.selectedChoice = null;
+          } else {
+            // Inflected cloze: gently ease to clear 3-choice meaning match so choices never clash grammatically
+            const dist = pickDistractorIndices(nextStep.wordIdx, distPool, 2, salt, 1);
+            lesson.queue[targetIdx] = {
+              type: 'choice_bubble_match',
+              direction: 'en_to_th',
+              quizAngle: 'en_to_th',
+              angleMeta: '',
+              angleMasked: '',
+              angleThClue: '',
+              wordIdx: nextStep.wordIdx,
+              options: shuffle([nextStep.wordIdx, ...dist]),
+              selectedChoice: null,
+              castIdx: nextStep.castIdx || 0,
+              requeued: false
+            };
+          }
+          eased = true;
+        } else if (nextStep.type === 'choice_bubble_match') {
+          const dist = pickDistractorIndices(nextStep.wordIdx, distPool, 2, salt, 1);
+          nextStep.direction = 'en_to_th';
+          nextStep.quizAngle = 'en_to_th';
+          nextStep.angleMeta = '';
+          nextStep.angleMasked = '';
+          nextStep.angleThClue = '';
+          nextStep.options = shuffle([nextStep.wordIdx, ...dist]);
+          nextStep.selectedChoice = null;
+          eased = true;
+        } else if (nextStep.type === 'dialogue_complete') {
+          const dlg = nextStep.dialogue;
+          const allDists = Array.isArray(dlg?.distractors) ? dlg.distractors.filter(Boolean) : [];
+          if (dlg && allDists.length >= 2 && Array.isArray(nextStep.choiceTexts) && nextStep.choiceTexts.length > 3) {
+            const rawOpts = [dlg.answerEn, ...shuffle(allDists).slice(0, 2)];
+            const order = shuffle(rawOpts.map((txt, oi) => ({ txt, isCorrect: oi === 0 })));
+            nextStep.choiceTexts = order.map(o => o.txt);
+            nextStep.correctChoiceIdx = order.findIndex(o => o.isCorrect);
+            nextStep.selectedChoice = null;
+            eased = true;
+          }
+        } else if (nextStep.type === 'listening_word_bank') {
+          const rebuilt = buildListeningStepData(nextStep.wordIdx, distPool, salt, 1, { maxWords: 6, preferLonger: false, forceShort: true });
+          nextStep.audioText = rebuilt.audioText;
+          nextStep.translationNote = rebuilt.translationNote;
+          nextStep.answerTokens = rebuilt.answerTokens;
+          nextStep.bankItems = rebuilt.bankItems;
+          nextStep.expectedVariants = rebuilt.expectedVariants;
+          nextStep.chosenIds = [];
+          nextStep._useKeyboard = false;
+          eased = true;
+        } else if (nextStep.type === 'speak_repeat') {
+          const tgt = pickSpeakTargetForWord(w, 0, { maxWords: 6, preferLonger: false });
+          if (tgt.en) {
+            nextStep.targetEn = tgt.en;
+            nextStep.targetTh = tgt.th;
+            eased = true;
+          }
+        } else if (nextStep.type === 'spelling_context') {
+          const dist = pickDistractorIndices(nextStep.wordIdx, distPool, 2, salt, 1);
+          lesson.queue[targetIdx] = {
+            type: 'choice_bubble_match',
+            direction: 'en_to_th',
+            quizAngle: 'en_to_th',
+            angleMeta: '',
+            angleMasked: '',
+            angleThClue: '',
+            wordIdx: nextStep.wordIdx,
+            options: shuffle([nextStep.wordIdx, ...dist]),
+            selectedChoice: null,
+            castIdx: nextStep.castIdx || 0,
+            requeued: false
+          };
+          eased = true;
+        }
+
+        if (eased) {
+          lesson.liveAdaptiveDelta = nextDelta;
+          lesson.consecutiveWrong = 0;
+          if (lesson.queue[targetIdx]) {
+            lesson.queue[targetIdx]._adaptiveBadge = '🌿 ปรับจังหวะให้อ่านง่ายขึ้น';
+            lesson.queue[targetIdx]._adaptiveEased = true;
+            lesson.queue[targetIdx]._adaptiveEscalated = false;
+          }
+          if (diffPill) {
+            const meta = DIFF_TIER_META[easedTier] || DIFF_TIER_META[1];
+            diffPill.hidden = false;
+            diffPill.className = `lesson-diff-pill ${meta.cls}`;
+            diffPill.textContent = meta.badgeText;
+          }
+        }
+        return eased;
+      }
+
+      return false;
+    };
+
+    // Prefer immediate next step (index + 1), scanning forward up to +3 if pair_match/intro/un-upgradable
+    const maxOffset = Math.min(3, lesson.queue.length - 1 - lesson.index);
+    for (let offset = 1; offset <= maxOffset; offset++) {
+      if (tryAdaptAt(lesson.index + offset)) return true;
+    }
+    if (direction < 0) lesson.consecutiveWrong = 0;
+    return false;
+  }
+
   function handleLessonCheck(isSkip = false) {
     if (!activeLesson || activeLesson.awaitingNext) return;
     const step = activeLesson.queue[activeLesson.index];
@@ -18471,6 +19975,7 @@ document.addEventListener('DOMContentLoaded', () => {
       skipStatusUpdate: Boolean(step.isTopicDialogue)
     };
     if (evalRes.isCorrect) {
+      activeLesson.consecutiveWrong = 0;
       activeLesson.combo++;
       activeLesson.maxCombo = Math.max(activeLesson.maxCombo, activeLesson.combo);
       SoundFX.known(activeLesson.combo);
@@ -18480,11 +19985,18 @@ document.addEventListener('DOMContentLoaded', () => {
         activeLesson.clearedCount = Math.min(activeLesson.initialTotal || activeLesson.queue.length, (activeLesson.clearedCount || 0) + 1);
       }
       updateLessonProgressUI(true);
+      if (activeLesson.combo === 3 || activeLesson.combo === 5 || activeLesson.combo === 7) {
+        adaptNextLessonStep(activeLesson, +1);
+      }
     } else {
       activeLesson.combo = 0;
+      activeLesson.consecutiveWrong = (activeLesson.consecutiveWrong || 0) + 1;
       if (isSkip) SoundFX.skip();
       else SoundFX.review();
       recordLessonWordOutcome(step.wordIdx, false, outcomeOpts);
+      if (activeLesson.consecutiveWrong >= 2) {
+        adaptNextLessonStep(activeLesson, -1);
+      }
       if (step.requeued) {
         if (!step._countedProgress) {
           step._countedProgress = true;
@@ -18950,20 +20462,36 @@ document.addEventListener('DOMContentLoaded', () => {
     transitionToNextLessonStep();
   });
 
-  // Tap-to-React Character mascot & cast encouragement quips inside stage
-  const LESSON_CAST_QUIPS = ['สู้ๆ นะ! ✨', 'คุณทำได้! 💪', 'ลองออกเสียงดูสิ 🗣️', 'เก่งขึ้นทุกวัน! 🌟', 'ลุยต่อเลย! 🚀'];
-  let lessonCastQuipPtr = 0;
+  // Tap-to-React Character mascot & cast encouragement quips inside stage (Multi-Pose Choreographer)
   $('lesson-stage-body')?.addEventListener('click', (e) => {
     if (!activeLesson) return;
     const av = e.target instanceof Element ? e.target.closest('.lesson-cast-avatar') : null;
     if (!(av instanceof HTMLElement)) return;
-    const cIdx = Number(av.dataset.castIdx || 0);
-    const mood = av.classList.contains('mood-happy') ? 'happy' : (av.classList.contains('mood-retry') ? 'retry' : 'calm');
-    const quip = LESSON_CAST_QUIPS[lessonCastQuipPtr++ % LESSON_CAST_QUIPS.length];
-    av.innerHTML = renderCastAvatar(cIdx, mood, quip);
-    SoundFX.mascot();
-    OxMotion.springPop(av);
+    if (OxMascotChoreographer) {
+      OxMascotChoreographer.onMascotTap(av);
+    }
   });
+
+  // Expose Learn Mode V2 public & diagnostic API cleanly
+  /** @type {any} */ (window).OxLearnV2 = {
+    getDifficultyProfile,
+    countSentenceWords,
+    minSentenceWordCount,
+    adaptNextLessonStep,
+    getActiveLesson: () => activeLesson,
+    OxHoverSpeak,
+    OxMascotChoreographer,
+    OX_CAST_PALETTES,
+    OX_PATH_CAST_SCENES,
+    renderCastAvatar,
+    renderPathMascotScene,
+    renderClozeSceneSvg,
+    ensureRecordAudioSession,
+    releaseRecordAudioSession,
+    getRecordAudioSessionActive: () => recordAudioSessionActive,
+    handleLessonCheck,
+    renderCurrentLessonStep
+  };
 
   // Interactive self-rating chips in feedback dock (Easy / Hard / Review)
   $('lesson-rate-chips')?.addEventListener('click', (e) => {
@@ -20196,6 +21724,7 @@ document.addEventListener('DOMContentLoaded', () => {
         : (getSpeechRecSupport().message || 'เบราว์เซอร์นี้ยังไม่รองรับการรับเสียงพูด (แนะนำ Chrome / Edge / Safari บน HTTPS)');
     }
     setSwitch('more-human-audio-btn', preferHumanAudio);
+    setSwitch('prof-hover-speak-btn', hoverSpeakEnabled);
 
     syncSpeechRateUI();
     populateVoicePickerOptions();
@@ -20702,6 +22231,14 @@ document.addEventListener('DOMContentLoaded', () => {
     SoundFX.toggle(preferHumanAudio);
     renderProfile();
     showToast(preferHumanAudio ? 'เปิดใช้เสียงเจ้าของภาษา MP3 ก่อนเสียงสังเคราะห์แล้ว' : 'เปลี่ยนเป็นใช้เสียง Google / สังเคราะห์บนอุปกรณ์');
+  });
+  $('prof-hover-speak-btn')?.addEventListener('click', () => {
+    hoverSpeakEnabled = !hoverSpeakEnabled;
+    storage.setBatched(HOVER_SPEAK_KEY, hoverSpeakEnabled);
+    if (!hoverSpeakEnabled) cancelPendingHoverSpeak();
+    SoundFX.toggle(hoverSpeakEnabled);
+    renderProfile();
+    showToast(hoverSpeakEnabled ? 'เปิดชี้เมาส์อ่านคำศัพท์อัตโนมัติแล้ว' : 'ปิดชี้เมาส์อ่านคำศัพท์อัตโนมัติแล้ว');
   });
   ['US', 'UK'].forEach(acc => {
     const selId = acc === 'US' ? 'prof-voice-us' : 'prof-voice-uk';
